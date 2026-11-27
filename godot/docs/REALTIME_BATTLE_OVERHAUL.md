@@ -1,0 +1,131 @@
+# Real-time turn battles: design notes (experiment)
+
+**Status:** an idea being tried out, kept on its own branch `claude/realtime-battle-proto` (folder `C:\Users\joele\tactics-game-realtime`).
+Nothing here touches the main game branch (`claude/hollowmark-new-maps`). If we don't like it, delete the branch and folder.
+
+Written Nov 27 2026 by Claude from the owner's brief. The owner's rules are marked **(owner)**; everything else is Claude's reasoning and
+recommendation, open to change.
+
+---
+
+## 1. The idea in one paragraph
+
+Keep everything that makes the game a tactics game: the turn-order timeline, Speed, Haste and Slow, the tiles, the heights, skill shapes and
+facing. Change only what happens **inside** a turn. When a unit's turn comes up, it gets a **6-second real-time burst** in which it moves
+freely, as far as its stamina and the clock allow. Opening the Attack or Skill menu **freezes time**, so choosing is never rushed. Strong
+spells don't go off at once: they get a **countdown over the caster's head** that keeps running through other units' bursts, with the danger
+area shown on the ground, and they fire when the countdown runs out, or when the caster's next turn comes, whichever is first.
+The reference is the fan game *Pokémon Arena* (a real-time PvP take on Pokémon: move, aim, dodge), blended into a Final Fantasy Tactics-style
+turn order.
+
+## 2. What the owner asked for
+
+1. **(owner)** Turn order stays: the CT timeline at the top of the screen, Speed, Haste and Slow decide who acts when.
+2. **(owner)** Each turn is a 6-second real-time burst. No move count: move as much as you can in the burst.
+3. **(owner)** At average Speed, one tile takes **0.5 s**. Speed buffs and higher stats move you farther.
+4. **(owner)** Choosing Attack or a Skill stops time. Picking the attack direction stops time too.
+5. **(owner)** Some strong skills use a **charge timer** over the unit's head, showing the skill's area until it fires. The timer runs during
+   other units' turns. When it runs out, everyone freezes and the skill goes off, whoever's turn it is. If the caster's own turn comes
+   round first, it goes off then, however much time was left. The timer also stops while anyone is in a menu or picking a direction.
+6. **(owner)** The Move stat becomes a **stamina bar** that drains as you run, vault ledges or dodge-roll.
+7. **(owner)** Facing and flanks in real time: enemies **turn to track you** during your turn, with a turn-rate limit. Running round a heavy
+   knight to hit its back before your stamina runs out is the point.
+8. **(owner)** End-of-turn facing lock: when the timer ends or you use your main action, you choose a facing; until your next turn the unit
+   follows **reaction rules**: it parries attacks from the front, and Counter or First Strike passives fire when an enemy enters its threat cone.
+9. **(owner)** The camera drops from the overhead view into a tighter third-person or high-angle action view during the burst.
+
+## 3. How it fits the game we already have
+
+The current battle code makes this more doable than it sounds:
+
+| Already there | Where | Use in the new mode |
+|---|---|---|
+| CT turn order (Speed fills CT, act at 100; cost 100/80/60) | `TurnManager` | Unchanged. The burst happens inside a turn. |
+| Turn-order bar at the top | `TurnOrderBar` in `BattleHud` | Unchanged. |
+| Facing and FRONT / SIDE / BACK angles that change hit chance | `BattleController.angle_of`, `hit_percent_for` | Kept. The angle is worked out from a real direction instead of one of 4. |
+| Slow and Haste type effects (Speed down, `slowed`) | skill data | Also change run speed in the burst. |
+| Quick Jab reopens the walk (`walk_budget`) | `BattleController` | Becomes "refills some stamina". |
+| Free movement with WASD, Shift to run | `BaseArea` (the base) | The controls and walking code to borrow for the burst. |
+| Enemy turns are planned per tile, then walked | `EnemyAI` | Kept: the AI picks a tile and an action, then walks it in real time. |
+| Skills and attacks hit tiles (shapes, heights, terrain) | `GeometryPattern`, `StyleResolver` | Kept. Actions still land on tiles; only movement is free. |
+
+## 4. Problems with the idea, and what I recommend
+
+### 4.1 The 6 seconds and 0.5 s per tile allow 12 tiles of movement (the big balance problem)
+Today an average unit moves 4 to 5 tiles. 6 s at 0.5 s per tile is **12 tiles**, which is half the width of most maps (16 x 24). Units would
+reach anyone on turn one, and height, chokepoints and walls would stop mattering. Your own stamina rule (point 6) solves this, so the
+two limits should work together:
+
+- **Stamina** (from the Move stat) limits **how far** you go: Move 5 = 5 tiles of running. Vaulting up a level costs 1 extra tile of stamina;
+  a dodge-roll costs 1.
+- **The 6-second clock** limits **how long** you have, so you can't stand still waiting for a perfect opening.
+- **Speed** sets **how fast** you run: average Speed = 0.5 s per tile; more Speed or Haste = faster. Fast units reach the spot with time to
+  spare to circle round a target; slow units barely get there.
+
+With Move 5, an average unit uses about 2.5 s running and has about 3.5 s left to circle a knight or line up an angle. This keeps today's maps
+balanced. **Recommended.** (If you really want 12-tile bursts, the maps would need to be rebuilt bigger; I advise against it.)
+
+### 4.2 Free movement on a tile game
+Skills, heights, terrain costs and stepping onto a level all work per tile. Recommendation: **move freely, but the unit always counts as
+standing on the tile under its feet.** When you attack or the burst ends, it slides to the middle of that tile. So all of today's skill shapes
+and map rules keep working, and the movement still feels smooth. Rules kept: you can't climb 2 levels or more; water and lava still slow you
+or hurt you; you can't walk through other units.
+
+### 4.3 What the clock does between turns
+The game is not truly real time: the clock runs **only during a burst** (yours or an enemy's), never while menus are open, never during a
+skill animation. That's what makes charge timers fair: a spell with "4 s" left goes off during the next 4 s of **someone's** running.
+
+### 4.4 Charge timers (point 5)
+Recommended rules:
+- The **area stays on the ground where it was aimed** (as in FFT). The target can **run out of it** during their own burst. That's the fun.
+- The timer length depends on the skill's rank or power, for example rank C = 3 s, B = 4.5 s, A/S = 6 s.
+- If two timers hit zero at once, the one cast first goes first.
+- If the caster is knocked out, the spell is lost. (Later: a hit could knock a few seconds off, or interrupt it.)
+- When it fires: everything freezes, the spell plays, then the burst that was running carries on.
+
+### 4.5 Enemies turning to track you (point 7)
+During your burst, enemies **only turn**; they don't move. Each one turns at a limited rate: light units fast (about 270°/s), heavy
+armoured units slow (about 90°/s). The angle you hit from uses the real direction they face at that moment: within 45° of their front =
+FRONT, within 45° of their back = BACK, otherwise SIDE (the same three angles as today, so the hit chances stay the same).
+
+### 4.6 Reaction rules after your turn (point 8)
+There are no Counter, First Strike or Parry passives in the game yet; they need adding. Smallest set worth trying:
+- **Parry:** a melee attack from the FRONT has a chance to be blocked.
+- **Counter:** when hit by a melee attack and still standing, strike back once.
+- **First Strike:** when an enemy **runs into** the unit's threat cone (the tiles in front of it), freeze, strike, then let the enemy carry on.
+  This one only exists because of real-time movement; it makes facing at the end of your turn a real choice.
+
+### 4.7 The camera (point 9): conflicts with an existing owner rule
+The project's rule is a **locked battle camera** (fixed angle, lens and distance; no follow, zoom or turning by the player). The action
+view breaks that rule, and there's a second problem: the characters are **2D pixel sprites** with 4 directions. Up close or from behind
+in a third-person view they'll look blocky, and you'd mostly see their backs.
+Recommendation: **start with the locked camera** (it already looks down at a high angle, which works for real-time movement), and try a
+**mild push-in** (a little closer, same angle) during bursts later as a switch we can turn on and off. A real third-person camera only if
+the push-in feels flat. **Your call.**
+
+### 4.8 Other things to watch
+- **Controls:** WASD or a gamepad stick for running, a key for dodge-roll; the mouse still picks targets. Click-to-walk should still work
+  (it's how most of the game is played now).
+- **Pressure:** 6 s every turn for 20+ turns can be tiring. A setting for a longer burst (8 to 10 s) costs little and helps.
+- **Enemy turns:** they play as bursts too, so charge timers tick during them; the AI still chooses the way it does now.
+- **CT cost:** keep 100 / 80 / 60 (moved and acted / one / neither). Using little stamina doesn't refund CT, at least at first.
+- **Tests and story:** a new `BattleSetup.realtime` flag means only battles that turn it on change. Story battles and every existing test stay
+  as they are while we try it.
+
+## 5. Proposed build order (each step playable before the next)
+
+1. **Bursts:** a `realtime` switch on one Proving Grounds map; the 6-second clock and stamina bar on screen; free movement (WASD and
+   click); time stops in the Attack/Skill menu; units settle onto their tile. Enemies unchanged.
+2. **Real-time facing:** enemies turn toward you at their turn rate; FRONT / SIDE / BACK from the real direction; you pick your facing at
+   the end of the turn.
+3. **Charge timers:** a countdown over the caster's head, the area shown on the ground, firing on time or on the caster's next turn.
+4. **Reaction rules:** Parry, Counter, First Strike.
+5. **Polish and options:** dodge-roll, vault, the camera push-in, burst-length setting, enemy bursts, balance on a few maps.
+
+Step 1 is enough to tell whether it feels good. If it doesn't, we stop there and the main game is untouched.
+
+## 6. Decisions waiting on the owner
+
+1. Stamina from the Move stat limits distance, and the clock limits time (4.1). Recommended: yes.
+2. Camera: locked camera first, push-in later (4.7). Recommended: yes.
+3. Which map to try it on first. Suggested: a small Proving Grounds map such as Thistle Rise (`pg_1`).
