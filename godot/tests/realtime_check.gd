@@ -22,6 +22,8 @@ func _ready() -> void:
 	rules()
 	controller()
 	await burst()
+	await pad_realtime()
+	await pad_classic()
 	print("realtime checks: %d run, %d failed" % [count, fails])
 	get_tree().quit(1 if fails else 0)
 
@@ -261,5 +263,115 @@ func burst() -> void:
 		await get_tree().process_frame
 	ok(s.battle.current != bu or s.mode == BattleStage.Mode.OVER, "the turn ended")
 	ok(not s.rt.meter.visible or s.battle.current.team == 0, "the meter goes with the turn")
+	s.queue_free()
+	await get_tree().process_frame
+
+
+# ---------- the controller (BattlePad), with simulated pad input ----------
+
+func press(b: int) -> void:
+	var e := InputEventJoypadButton.new()
+	e.device = 0
+	e.button_index = b
+	e.pressed = true
+	Input.parse_input_event(e)
+	var up := InputEventJoypadButton.new()
+	up.device = 0
+	up.button_index = b
+	up.pressed = false
+	Input.parse_input_event(up)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+func stick(x: float, y: float) -> void:
+	for a in [[JOY_AXIS_LEFT_X, x], [JOY_AXIS_LEFT_Y, y]]:
+		var e := InputEventJoypadMotion.new()
+		e.device = 0
+		e.axis = a[0]
+		e.axis_value = a[1]
+		Input.parse_input_event(e)
+	await get_tree().process_frame
+
+
+func wait_player(s: BattleStage) -> bool:
+	var n := 0
+	while (s.battle.current == null or s.battle.current.team != 0 or not s.mode in [BattleStage.Mode.MOVE, BattleStage.Mode.IDLE]) and n < 3000 and s.mode != BattleStage.Mode.OVER:
+		await get_tree().process_frame
+		n += 1
+	return s.battle.current != null and s.battle.current.team == 0
+
+
+## A real-time turn on the pad: the stick runs, the D-pad picks a command, A opens it, B cancels, A ends the turn after acting.
+func pad_realtime() -> void:
+	RealtimeRules.force = true
+	var s := make_stage(true)
+	RealtimeRules.force = false
+	ok(s.pad != null, "the controller layer is there")
+	if not await wait_player(s):
+		ok(false, "a player turn for the pad")
+		s.queue_free()
+		return
+	var bu := s.battle.current
+	var st0 := s.rt.stamina
+	var from := bu.cell
+	var moved := false
+	for dir in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:  # some way is open
+		await stick(dir.x, dir.y)
+		for i in 45:
+			await get_tree().process_frame
+		await stick(0, 0)
+		if bu.cell != from:
+			moved = true
+			break
+	ok(moved, "the left stick runs the unit")
+	ok(s.rt.stamina < st0, "and spends stamina")
+	ok(s.pad.active, "the pad is the active input")
+	var menu: SteelMenu = s.hud.palette._commands
+	var first := menu.selected
+	await press(JOY_BUTTON_DPAD_DOWN)
+	ok(menu.selected != first, "the D-pad moves the lit command")
+	await press(JOY_BUTTON_DPAD_UP)
+	eq(menu.selected, first, "and back")
+	eq(menu.selected, s.hud.palette.attack_button, "Attack is lit")
+	await press(JOY_BUTTON_A)
+	ok(s.mode in [BattleStage.Mode.AIM, BattleStage.Mode.CONFIRM], "A opens the Attack aim")
+	ok(s.pad.cursor != TacticalGrid.NO_CELL, "a tile cursor to aim with")
+	var t := s.rt.time_left
+	await press(JOY_BUTTON_DPAD_RIGHT)
+	eq(s.rt.time_left, t, "no time passes while aiming on the pad")
+	await press(JOY_BUTTON_B)
+	eq(s.mode, BattleStage.Mode.MOVE, "B cancels back to the run")
+	await press(JOY_BUTTON_START)
+	for i in 3:
+		await get_tree().process_frame
+	ok(s.battle.current != bu or s.mode == BattleStage.Mode.OVER, "Start ends the turn")
+	s.queue_free()
+	await get_tree().process_frame
+
+
+## A classic turn on the pad: the stick moves the cursor, A walks there.
+func pad_classic() -> void:
+	var s := make_stage(false)
+	if not await wait_player(s):
+		ok(false, "a classic player turn for the pad")
+		s.queue_free()
+		return
+	var bu := s.battle.current
+	var from := bu.cell
+	s.pad.device = 0
+	s.pad.active = true
+	await stick(1, 0)
+	await get_tree().process_frame
+	await stick(0, 0)
+	await get_tree().process_frame
+	ok(s.pad.on_board, "the stick moved the tile cursor")
+	var target := s.pad.cursor
+	var walkable := s.highlights.shown(TileHighlights.Kind.MOVE).has(target)
+	await press(JOY_BUTTON_A)
+	if walkable:
+		eq(bu.cell, target, "A walks to the cursor")
+	else:
+		eq(bu.cell, from, "A on a tile it cannot walk to does nothing")
 	s.queue_free()
 	await get_tree().process_frame

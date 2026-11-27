@@ -67,6 +67,8 @@ var _slow_base := 1.0  ## the engine's time scale before a slow-motion beat
 var _slowed := false
 ## Real-time turns (RealtimeRules.enabled: the Proving Grounds on this branch): each turn is a timed burst of free movement. null: classic turns.
 var rt: RealtimeBurst
+## Game controller support (BattlePad): the stick, D-pad and buttons give the same commands as the mouse and keys.
+var pad: BattlePad
 
 ## Battle speed (Tab or the SPEED button): how fast the whole fight plays. Saved with the settings.
 const SPEEDS: Array[float] = [1.0, 2.0, 3.0]
@@ -152,6 +154,9 @@ func _ready() -> void:
 		rt = RealtimeBurst.new()
 		add_child(rt)
 		rt.setup(self)
+	pad = BattlePad.new()  # a game controller drives the same calls as the mouse and keys
+	add_child(pad)
+	pad.setup(self)
 	frame_board()
 	get_viewport().size_changed.connect(frame_board)
 	if animate:

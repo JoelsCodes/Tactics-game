@@ -292,7 +292,10 @@ func _unhandled_input(e: InputEvent) -> void:
 
 # ---------- running ----------
 
-## WASD / arrows in screen directions, a clicked path, or a roll.
+var pad_stick := Vector2.ZERO  ## the controller's left stick while it runs the unit (set by BattlePad every frame)
+
+
+## WASD / arrows (or the left stick) in screen directions, a clicked path, or a roll.
 func _steer(delta: float) -> void:
 	var spt := RealtimeRules.seconds_per_tile(unit)
 	var dir := Vector2.ZERO
@@ -312,6 +315,8 @@ func _steer(delta: float) -> void:
 			s.y -= 1
 		if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
 			s.y += 1
+		if s == Vector2.ZERO and pad_stick != Vector2.ZERO:
+			s = pad_stick  # a controller's left stick (BattlePad), in screen directions too
 		if s != Vector2.ZERO:
 			_walk_path.clear()
 			dir = _board_dir(s.normalized())

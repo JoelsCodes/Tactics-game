@@ -26,6 +26,22 @@ turns unless their `BattleSetup.realtime` is set. Headless tests keep the classi
 | F9 | turn length 6 / 8 / 10 seconds |
 | F10 | the optional push-in camera (off by default; the locked view otherwise) |
 
+**Game controller** (`scripts/stage/battle_pad.gd`, `BattlePad`, on every battle screen on this branch; owner, Nov 27 2026: "Could we add
+controller support?"). Xbox names; on a PlayStation pad A = Cross, B = Circle, X = Square, Y = Triangle.
+| Button | What it does |
+|---|---|
+| Left stick | real-time turn: run · classic turn: move the gold tile cursor · after acting: turn the unit |
+| D-pad | up / down: the command bars (and the open list); while aiming: move the cursor |
+| A | press the lit command / list entry; while aiming: aim at the cursor, A again confirms; classic turn: walk to the cursor; after acting: end the turn |
+| B | back / cancel |
+| X | dodge-roll (real-time run) |
+| Y | Surge |
+| LB / RB | turn the unit; in Abilities: previous / next tab |
+| LT / RT | turn the camera |
+| Start | End turn / Wait; on the results screen: continue |
+| Back / View | enemy threat range |
+Only the battle screen has it: the barracks, world map and base still need a mouse or keyboard.
+
 **On screen:** a TIME bar and STAMINA pips under the turn order; while you run, red cones on the ground show where each enemy is guarding
 (they turn to follow you, slow units slowly); a charging spell shows its name and seconds left over the caster and its red tiles on the ground;
 "First Strike!", "Counter!" and "Parry!" pop up when reactions fire.
