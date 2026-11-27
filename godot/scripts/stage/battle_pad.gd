@@ -47,6 +47,8 @@ func setup(s: BattleStage) -> void:
 func _input(e: InputEvent) -> void:
 	if stage == null:
 		return
+	if stage.rt != null and stage.rt.clash_open:  # the Clash prompt reads the pad itself (ClashOverlay)
+		return
 	if e is InputEventJoypadButton or (e is InputEventJoypadMotion and absf(e.axis_value) > DEADZONE):
 		if not active:
 			active = true

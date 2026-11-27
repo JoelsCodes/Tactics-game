@@ -587,6 +587,13 @@ func _perform() -> void:
 func _resolve(bu: BattleUnit, a: BattleAction, at: Vector2i) -> ActionResult:
 	hud.hide_forecast()
 	_clear_previews()
+	var foe := rt.clash_target(bu, a, at) if rt != null and battle.action_error(bu, a, at) == "" else null
+	if foe != null:  # a real-time Clash: two units facing each other trade a frontal blow
+		var c := await rt.clash(bu, foe)
+		if not is_inside_tree() or mode == Mode.OVER:
+			return ActionResult.refused("the battle is over")
+		if c.get("dodged", false):
+			return await _resolve_clash(bu, a, at, c)
 	var r := battle.perform(bu, a, at)
 	highlights.clear(TileHighlights.Kind.REACH)
 	highlights.clear(TileHighlights.Kind.AREA)
@@ -630,6 +637,44 @@ func _resolve(bu: BattleUnit, a: BattleAction, at: Vector2i) -> ActionResult:
 		+ ("  %s learned %s for good!" % [bu.data.display_name, r.skill_learned.display_name] if r.skill_learned != null else "")
 		+ ("  The %s breaks: the skill is %s's to keep." % [r.relic_broken.display_name, bu.data.display_name] if r.relic_broken != null else ""))
 	_skill_training(bu, r)
+	if not _fled_queue.is_empty():
+		await _play_flees()
+	return r
+
+
+## The end of a Clash whose first blow was dodged: that blow is spent and misses (SP, the turn's action), and the last counter that was not
+## dodged lands: its striker swings at the one who failed to dodge (a basic attack, cut by the front guard).
+func _resolve_clash(bu: BattleUnit, a: BattleAction, at: Vector2i, c: Dictionary) -> ActionResult:
+	battle.force_miss = c.first_defender
+	var r := battle.perform(bu, a, at)
+	battle.force_miss = null
+	highlights.clear(TileHighlights.Kind.REACH)
+	highlights.clear(TileHighlights.Kind.AREA)
+	highlights.clear(TileHighlights.Kind.AIM)
+	if not r.ok:
+		return r
+	_record(bu, r)
+	_skill_training(bu, r)
+	var by: BattleUnit = c.last_attacker
+	var to: BattleUnit = c.last_defender
+	var fu := battle.reaction_strike(by, to, 100, "Counter!")
+	if fu != null:
+		var bv: UnitView3D = views.get(by)
+		if bv:
+			bv.face(board.screen_dir(BattleController.dir_toward(by.cell, to.cell), by.cell))
+			bv.act("attack")
+		var fr := ActionResult.new()
+		fr.ok = true
+		fr.action = BattleAction.attack()
+		fr.hits.append(fu.hit)
+		hud.say("%s lands the blow on %s!" % [by.data.display_name, to.data.display_name])
+		if animate and feedback != null:
+			await get_tree().create_timer(0.18).timeout
+			feedback.play_hits(by, fr, "attack", to.cell)
+			await get_tree().create_timer(0.7).timeout
+		elif fu.hit.knocked_out and views.has(to):
+			views[to].play("ko")
+			views[to].set_gray(0.45)
 	if not _fled_queue.is_empty():
 		await _play_flees()
 	return r

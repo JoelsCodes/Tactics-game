@@ -111,6 +111,8 @@ var outcome := Outcome.ONGOING
 ## Real-time turns (RealtimeRules; the stage turns it on): facing is read from a unit's tracked `look`, strong spells are charged on a timer,
 ## and units react (Parry, Counter, First Strike). Off: every rule is exactly the classic one.
 var realtime := false
+## The unit that dodged the next performed blow in a real-time Clash (RealtimeBurst.clash): its hit misses. The stage sets it around one `perform`.
+var force_miss: BattleUnit
 
 
 ## `dm` is the player's DeploymentManager; one is created (as a child) if none is given.
@@ -581,7 +583,12 @@ func perform(bu: BattleUnit, action: BattleAction, aim: Vector2i) -> ActionResul
 	if (SupportRules.is_support(action.skill) or SkillFx.needs_target(action.skill)) and r.hits.is_empty():
 		return ActionResult.refused("no valid target there")
 	for h in r.hits:
-		if not h.heal and not SkillFx.never_misses(action.skill) and rng.randf() < miss_chance_for(bu, h.target, action):
+		if not h.heal and h.target == force_miss:  # a real-time Clash: this target dodged the blow
+			h.missed = true
+			h.amount = 0
+			h.blocked = false
+			h.knocked_out = false
+		elif not h.heal and not SkillFx.never_misses(action.skill) and rng.randf() < miss_chance_for(bu, h.target, action):
 			h.missed = true
 			h.resisted = action.skill != null and action.skill.category == Proficiency.Category.STATUS
 			h.amount = 0

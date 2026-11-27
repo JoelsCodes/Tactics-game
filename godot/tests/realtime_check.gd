@@ -24,6 +24,7 @@ func _ready() -> void:
 	await burst()
 	await pad_realtime()
 	await pad_classic()
+	await clash()
 	print("realtime checks: %d run, %d failed" % [count, fails])
 	get_tree().quit(1 if fails else 0)
 
@@ -396,5 +397,71 @@ func pad_classic() -> void:
 		eq(bu.cell, target, "A walks to the cursor")
 	else:
 		eq(bu.cell, from, "A on a tile it cannot walk to does nothing")
+	s.queue_free()
+	await get_tree().process_frame
+
+
+# ---------- the Clash (frontal blows between units facing each other) ----------
+
+func clash() -> void:
+	RealtimeRules.force = true
+	var s := make_stage(true)
+	RealtimeRules.force = false
+	if not await wait_player(s):
+		ok(false, "a player turn for the clash")
+		s.queue_free()
+		return
+	var b := s.battle
+	var me := b.current
+	var foe: BattleUnit = null
+	for e in b.enemies:
+		if not e.is_down():
+			foe = e
+			break
+	# stand next to the foe on a tile the attack really hits, the two facing each other
+	var aim := TacticalGrid.NO_CELL
+	for d in [Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 0), Vector2i(-1, 0)]:
+		var c: Vector2i = foe.cell + d
+		if not s.grid.in_bounds(c) or not s.grid.can_stand(c):
+			continue
+		s.grid.move_occupant(me, c)
+		me.cell = c
+		me.facing = -d
+		foe.facing = d
+		foe.look = Vector2.ZERO
+		if b.preview(me, BattleAction.attack(), foe.cell).hits.any(func(h): return h.target == foe):
+			aim = foe.cell
+			break
+	if aim == TacticalGrid.NO_CELL:
+		ok(true, "no tile where this attack style reaches the foe: clash checks skipped")
+		s.queue_free()
+		return
+	eq(s.rt.clash_target(me, BattleAction.attack(), aim), foe, "facing each other: a clash")
+	foe.facing = -foe.facing
+	eq(s.rt.clash_target(me, BattleAction.attack(), aim), null, "a foe turned away: no clash")
+	foe.facing = -foe.facing
+	foe.statuses[BattleUnit.STUN] = 1
+	eq(s.rt.clash_target(me, BattleAction.attack(), aim), null, "a stunned foe cannot clash")
+	foe.statuses.erase(BattleUnit.STUN)
+	# a round: the player (attacker) picks, the foe picks by itself
+	var seen := []
+	get_tree().create_timer(0.2).timeout.connect(func():
+		seen.append(s.rt.clash_open and s.rt.clash_ui.visible)
+		seen.append(s.rt.clash_ui.player_side)
+		s.rt.clash_ui.choose("left"))
+	var picks: Array = await s.rt._clash_round(me, foe)
+	ok(seen.size() == 2 and seen[0], "the bars and the prompt show")
+	ok(seen.size() == 2 and seen[1] == 0, "the player is the attacker")
+	eq(picks[0], "left", "the player's pick")
+	ok(ClashOverlay.SIDES.has(picks[1]), "the foe picked a side")
+	ok(not s.rt.clash_open, "the prompt closes")
+	# the outcome: the first blow dodged, the foe's counter lands
+	var foe_hp := foe.hp
+	var my_hp := me.hp
+	var r: ActionResult = await s._resolve_clash(me, BattleAction.attack(), aim, {"dodged": true, "first_defender": foe, "last_attacker": foe, "last_defender": me})
+	ok(r.ok, "the dodged blow is still the turn's action")
+	eq(foe.hp, foe_hp, "the dodged blow misses")
+	ok(me.hp < my_hp, "the counter lands")
+	ok(b.acted, "the attacker has acted")
 	s.queue_free()
 	await get_tree().process_frame

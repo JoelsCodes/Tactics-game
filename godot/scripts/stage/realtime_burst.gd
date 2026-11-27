@@ -50,6 +50,9 @@ func setup(s: BattleStage) -> void:
 	meter = BurstMeter.new()
 	s.hud.root.add_child(meter)
 	meter.visible = false
+	clash_ui = ClashOverlay.new()
+	s.hud.root.add_child(clash_ui)
+	clash_ui.setup(s)
 
 
 # ---------- the turn ----------
@@ -712,6 +715,128 @@ func enemy_walk(bu: BattleUnit, to: Vector2i) -> void:
 		v.position = board.top_point(bu.cell.x, bu.cell.y)
 	_hide_wedges()
 	mover = null
+
+
+# ---------- the Clash: frontal blows between units facing each other ----------
+# (owner, Nov 27 2026) Both get CLASH_SECONDS to pick a side (Left, Back, Right). The same side: the defender side- or back-steps (an afterimage where
+# it stood, its facing unchanged), "Dodged!", the blow misses, and "Counter!": the defender strikes back under the same rules. It goes on until one
+# fails to dodge; that blow lands. The stage (BattleStage._resolve) applies the outcome.
+
+const CLASH_SECONDS := 2.0
+const CLASH_MAX_ROUNDS := 10
+var clash_ui: ClashOverlay
+var clash_open := false
+
+
+## The unit `bu`'s action at `at` clashes with, or null: a basic attack or physical skill on exactly one foe, the two facing each other (each in
+## the other's front) and both able to react.
+func clash_target(bu: BattleUnit, a: BattleAction, at: Vector2i) -> BattleUnit:
+	if a == null or a.item != null or not (a.is_attack() or (a.skill != null and a.skill.is_physical())):
+		return null
+	var foes := battle.preview(bu, a, at).hits.filter(func(h): return not h.heal and h.target.team != bu.team)
+	if foes.size() != 1:
+		return null
+	var t: BattleUnit = foes[0].target
+	if not RealtimeRules.can_react(t) or not RealtimeRules.can_react(bu):
+		return null
+	if BattleController.angle_of(bu, t) != BattleController.Angle.FRONT or BattleController.angle_of(t, bu) != BattleController.Angle.FRONT:
+		return null
+	return t
+
+
+## Plays the clash. Returns {dodged: the first blow was dodged, first_defender, last_attacker, last_defender (whose blow lands on whom)}.
+func clash(attacker: BattleUnit, defender: BattleUnit) -> Dictionary:
+	_busy = true
+	var first := defender
+	var dodged := false
+	stage.hud.say("%s and %s face each other: CLASH!" % [attacker.data.display_name, defender.data.display_name])
+	stage.focus_cell(defender.cell)  # the two in the middle of the view
+	var meter_was := meter.visible
+	meter.visible = false  # nothing over the duel
+	if stage.animate:
+		stage.hud.callouts.callout("CLASH", HudStyle.GOLD, 52)
+	for i in CLASH_MAX_ROUNDS:
+		var picks: Array = await _clash_round(attacker, defender)
+		if not is_inside_tree():
+			return {}
+		if picks[0] != picks[1]:
+			break
+		dodged = true
+		await _dodge(attacker, defender, picks[1])
+		var tmp := attacker
+		attacker = defender
+		defender = tmp
+		if stage.feedback != null:
+			stage.feedback.number(attacker, "Counter!", "note")
+		stage.hud.say("%s dodged, and counters!" % attacker.data.display_name)
+		await get_tree().create_timer(0.45).timeout
+	_busy = false
+	meter.visible = meter_was
+	return {"dodged": dodged, "first_defender": first, "last_attacker": attacker, "last_defender": defender}
+
+
+## One round: the bars, both picks (the player's from the prompt, the other side at random), then both shown. Returns [attacker's, defender's].
+func _clash_round(attacker: BattleUnit, defender: BattleUnit) -> Array:
+	clash_open = true
+	clash_ui.open(attacker, defender, CLASH_SECONDS)
+	var picks := ["", ""]
+	var mine := [""]
+	var on_pick := func(s: String): mine[0] = s
+	clash_ui.picked.connect(on_pick)
+	var ai_at := [randf_range(0.35, 1.5), randf_range(0.35, 1.5)]
+	var start := Time.get_ticks_msec()
+	while true:
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return picks
+		var t := (Time.get_ticks_msec() - start) / 1000.0  # real seconds, whatever the battle speed
+		clash_ui.left_time = maxf(0.0, CLASH_SECONDS - t)
+		for i in 2:
+			if i == clash_ui.player_side:
+				if mine[0] != "":
+					picks[i] = mine[0]
+			elif picks[i] == "" and t >= ai_at[i]:
+				picks[i] = ClashOverlay.SIDES.pick_random()
+				clash_ui.chosen[i] = true
+		if (picks[0] != "" and picks[1] != "") or t >= CLASH_SECONDS:
+			break
+	clash_ui.picked.disconnect(on_pick)
+	if picks[0] == "":
+		picks[0] = ClashOverlay.SIDES.pick_random()  # an attacker who did not choose swings anywhere; a defender who did not choose is hit
+	clash_ui.reveal = picks.duplicate()
+	clash_ui.left_time = 0.0
+	await get_tree().create_timer(0.6, true, false, true).timeout
+	clash_ui.close()
+	clash_open = false
+	return picks
+
+
+## The attacker swings; the defender steps `side` (sideways or back) and returns, leaving an afterimage, its facing unchanged; "Dodged!".
+func _dodge(attacker: BattleUnit, defender: BattleUnit, side: String) -> void:
+	var av: UnitView3D = stage.views.get(attacker)
+	var dv: UnitView3D = stage.views.get(defender)
+	if av:
+		av.face(board.screen_dir(BattleController.dir_toward(attacker.cell, defender.cell), attacker.cell))
+		av.act("attack")
+	if stage.animate:
+		CombatAudio.play(stage, "swing_sword", 1.05)
+	var d := -Vector2(defender.facing)
+	if side != "back":
+		var s := BattlePad.board_step(board, defender.cell, Vector2(-1 if side == "left" else 1, 0))
+		if s == defender.facing or s == -defender.facing:
+			s = Vector2i(-defender.facing.y, defender.facing.x) * (1 if side == "left" else -1)
+		d = Vector2(s)
+	if stage.feedback != null:
+		stage.feedback.number(defender, "Dodged!", "note")
+	if dv == null or not stage.animate:
+		return
+	var base := board.top_point(defender.cell.x, defender.cell.y)
+	dv.afterimages(0.5, Color(0.7, 0.9, 1.0, 0.55))
+	var tw := stage.create_tween()
+	tw.tween_property(dv, "position", base + Vector3(d.x, 0, d.y) * 0.55, 0.09)
+	tw.tween_interval(0.22)
+	tw.tween_property(dv, "position", base, 0.16)
+	await tw.finished
 
 
 # ---------- the optional push-in (F10) ----------

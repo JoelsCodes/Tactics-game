@@ -39,6 +39,36 @@ func _ready() -> void:
 		s._on_action_chosen(BattleAction.attack())
 		await get_tree().create_timer(0.5).timeout
 	_save(out + "/rt_3_menu.png")
+	await get_tree().create_timer(0.3).timeout
+	# 4 a Clash: Alaric next to the Watchman, the two facing each other
+	s.cancel()
+	for d in [Vector2i(0, -1), Vector2i(0, 1), Vector2i(1, 0), Vector2i(-1, 0)]:
+		var c: Vector2i = foe.cell + d
+		if s.grid.in_bounds(c) and s.grid.can_stand(c):
+			s.grid.move_occupant(me, c)
+			me.cell = c
+			me.facing = -d
+			foe.facing = d
+			foe.look = Vector2.ZERO
+			s.views[me].position = s.board.top_point(c.x, c.y)
+			s.views[me].face(s.board.screen_dir(me.facing, c))
+			s.views[foe].face(s.board.screen_dir(foe.facing, foe.cell))
+			s.focus_cell(c)
+			if s.rt.clash_target(me, BattleAction.attack(), foe.cell) != null:
+				break
+	await get_tree().create_timer(0.8).timeout
+	if s.rt.clash_target(me, BattleAction.attack(), foe.cell) != null:
+		s._resolve(me, BattleAction.attack(), foe.cell)
+		await get_tree().create_timer(0.7).timeout
+		_save(out + "/rt_4_clash.png")
+		s.rt.clash_ui.choose("back")
+		await get_tree().create_timer(0.75).timeout
+		_save(out + "/rt_5_reveal.png")
+		await get_tree().create_timer(0.45).timeout
+		_save(out + "/rt_6_after.png")
+		await get_tree().create_timer(2.5).timeout
+	else:
+		print("no clash possible with this attack style")
 	print("saved ", out, " at ", me.cell, " foe ", foe.cell)
 	get_tree().quit()
 
