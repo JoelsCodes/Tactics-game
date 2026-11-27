@@ -65,6 +65,8 @@ var _surge_for: BattleUnit  ## the unit a Surge is armed on (its Momentum comes 
 var _slow_id := 0
 var _slow_base := 1.0  ## the engine's time scale before a slow-motion beat
 var _slowed := false
+## Real-time turns (RealtimeRules.enabled: the Proving Grounds on this branch): each turn is a timed burst of free movement. null: classic turns.
+var rt: RealtimeBurst
 
 ## Battle speed (Tab or the SPEED button): how fast the whole fight plays. Saved with the settings.
 const SPEEDS: Array[float] = [1.0, 2.0, 3.0]
@@ -95,9 +97,14 @@ func _ready() -> void:
 	battle.deployment.unit_deployed.connect(_add_view)
 	battle.unit_fled.connect(func(u): _fled_queue.append(u))
 	battle.telegraph_set.connect(func(u, tiles):
-		highlights.show_cells(TileHighlights.Kind.WARNING, tiles)
-		hud.say("%s begins a judgment: leave the marked ground!" % u.data.display_name)
-		_float(u, "Judgment! Move off the red tiles", Color(1.0, 0.4, 0.3), true)
+		show_warnings()
+		if battle.realtime and battle.telegraphs.size() > 0 and is_finite(float(battle.telegraphs[-1].get("time", INF))):
+			var t: Dictionary = battle.telegraphs[-1]
+			hud.say("%s charges %s: it lands in %.1f seconds of anyone's run, or on %s's next turn. Get off the red tiles!" % [u.data.display_name, t.action.display_name(), float(t.time), u.data.display_name])
+			_float(u, "Charging! %.1fs" % float(t.time), Color(1.0, 0.6, 0.3), true)
+		else:
+			hud.say("%s begins a judgment: leave the marked ground!" % u.data.display_name)
+			_float(u, "Judgment! Move off the red tiles", Color(1.0, 0.4, 0.3), true)
 		if animate:
 			CombatAudio.play(self, "warning")
 			hud.callouts.callout("DANGER", Color("#ff5a4a"), 52))
@@ -141,6 +148,10 @@ func _ready() -> void:
 		for c in battle.hide_treasures(2, battle.drop_rng):
 			_add_glint(c)
 	battle.start()
+	if animate and RealtimeRules.enabled(setup):  # headless tests keep the classic turns: they drive taps, not a clock
+		rt = RealtimeBurst.new()
+		add_child(rt)
+		rt.setup(self)
 	frame_board()
 	get_viewport().size_changed.connect(frame_board)
 	if animate:
@@ -172,6 +183,8 @@ func next_turn() -> void:
 		battle.surge_unit = null
 		momentum.refund()
 	var bu := battle.next_turn()
+	if rt != null:
+		rt.on_turn(bu)
 	hud.bars.current = bu
 	if bu == null:
 		_check_end()
@@ -235,6 +248,8 @@ func _on_turn_ended(bu: BattleUnit) -> void:
 func end_turn() -> void:
 	if battle.current == null or mode == Mode.OVER:
 		return
+	if rt != null:
+		rt.finish()
 	highlights.clear_all()
 	_clear_previews()
 	battle.end_turn()
@@ -248,6 +263,8 @@ func defend() -> void:
 	var bu := battle.current
 	if bu == null or mode == Mode.OVER or bu.team != 0:
 		return
+	if rt != null:
+		rt.finish()
 	highlights.clear_all()
 	_clear_previews()
 	if not battle.defend(bu):
@@ -265,6 +282,9 @@ func _on_move_pressed() -> void:
 	var bu := battle.current
 	if bu == null or battle.moved:
 		return
+	if rt != null and rt.owns(bu):  # a real-time turn: the run is already open
+		_player_commands()
+		return
 	var cells := battle.move_range(bu).cells().filter(func(c): return c != bu.cell)
 	highlights.clear(TileHighlights.Kind.REACH)
 	highlights.show_cells(TileHighlights.Kind.MOVE, cells)
@@ -275,6 +295,8 @@ func _on_move_pressed() -> void:
 ## Takes back this turn's walk, before anything else is done (Cancel / Esc with no menu open).
 func undo_move() -> bool:
 	var bu := battle.current
+	if rt != null and rt.owns(bu):
+		return false  # real time cannot be taken back
 	if bu == null or bu.team != 0 or not mode in [Mode.IDLE, Mode.MOVE, Mode.AIM, Mode.CONFIRM] or not battle.undo_move(bu):
 		return false
 	action = null
@@ -321,6 +343,12 @@ func _refresh_threat() -> void:
 func _player_commands() -> void:
 	_refresh_threat()
 	var bu := battle.current
+	if rt != null and bu != null and rt.commands(bu):  # a real-time turn: the run, then the facing (RealtimeBurst)
+		_refresh_threat()
+		hud.palette.show_commands(bu, battle)
+		hud.card.show_unit(bu)
+		_refresh_gauge()
+		return
 	_face_view(bu)
 	highlights.clear_all()
 	action = null
@@ -358,6 +386,8 @@ const TURN_ORDER: Array[Vector2i] = [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1
 ## Turns the acting unit a quarter turn (+1 clockwise on the board's steps, -1 back) at any time before it acts (owner, Nov 2026: Q and E, or a click on the
 ## unit itself): while aiming, the reach, the aim and the preview are redrawn for the new direction. Returns true when it turned.
 func turn_current(step: int) -> bool:
+	if rt != null and rt.turn(step):  # a real-time turn's facing after the action
+		return true
 	var bu := battle.current
 	if bu == null or bu.team != 0 or mode in [Mode.BUSY, Mode.OVER, Mode.ENEMY]:
 		return false
@@ -403,6 +433,8 @@ func face_cell(c: Vector2i) -> bool:
 
 ## What a tap on a board cell does in the current mode.
 func tap_cell(c: Vector2i) -> void:
+	if rt != null and rt.tap(c):  # a real-time turn: a run to the tile, or the facing after the action
+		return
 	var me := battle.current
 	if me != null and me.team == 0 and c == me.cell and mode in [Mode.IDLE, Mode.MOVE, Mode.AIM, Mode.CONFIRM] \
 			and not (mode in [Mode.AIM, Mode.CONFIRM] and highlights.shown(TileHighlights.Kind.REACH).has(c)):  # a tap on the unit turns it (a self-target is aimed instead)
@@ -602,7 +634,7 @@ func _resolve(bu: BattleUnit, a: BattleAction, at: Vector2i) -> ActionResult:
 func _land_telegraphs(bu: BattleUnit) -> void:
 	var aims: Array = battle.telegraphs.filter(func(t): return t.user == bu).map(func(t): return t.aim)
 	var results := battle.land_telegraphs(bu)
-	highlights.clear(TileHighlights.Kind.WARNING)
+	show_warnings()  # the other casters' marks stay
 	for i in results.size():
 		var r: ActionResult = results[i]
 		if not r.ok:
@@ -614,6 +646,35 @@ func _land_telegraphs(bu: BattleUnit) -> void:
 		hud.say("%s's judgment falls!" % bu.data.display_name)
 	if animate:
 		await get_tree().create_timer(1.2).timeout
+
+
+## Every charge still waiting marks its tiles.
+func show_warnings() -> void:
+	var tiles := []
+	for t in battle.telegraphs:
+		for c in t.tiles:
+			if not tiles.has(c):
+				tiles.append(c)
+	highlights.show_cells(TileHighlights.Kind.WARNING, tiles)
+
+
+## A real-time charge whose countdown ran out lands now, whoever's turn it is (RealtimeBurst): everything waits while it plays.
+func land_charge(t: Dictionary) -> void:
+	var bu: BattleUnit = t.user
+	var r := battle.land_charge(t)
+	show_warnings()
+	if not r.ok:
+		return
+	var v: UnitView3D = views.get(bu)
+	if v:
+		v.act("cast")
+	focus_cell(t.aim)
+	hud.say("%s's %s goes off!" % [bu.data.display_name, t.action.display_name()])
+	if animate:
+		hud.callouts.callout("RELEASE", Color("#ffb070"), 44)
+	_show_hits(bu, r, "cast", t.aim)
+	if animate:
+		await get_tree().create_timer(1.1).timeout
 
 
 ## A fleeing unit (Vesper at 40% HP): after the blow has shown, it throws a smoke bomb, says its line and is gone from the field.
@@ -786,7 +847,7 @@ func _show_followups(r: ActionResult) -> void:
 			var d := Vector2i(signi(t.cell.x - fu.unit.cell.x), signi(t.cell.y - fu.unit.cell.y))
 			fv.face(board.screen_dir(d, fu.unit.cell))
 			fv.act("attack")
-		feedback.number(fu.unit, "Follow-up!", "note")
+		feedback.number(fu.unit, fu.label if fu.label != "" else "Follow-up!", "note")
 		CombatAudio.play(self, "swing_sword", 1.1)
 		await get_tree().create_timer(0.18).timeout
 		if not is_inside_tree():
@@ -811,8 +872,14 @@ func _enemy_turn(bu: BattleUnit) -> void:
 	if enemy_delay > 0.0:
 		await get_tree().create_timer(enemy_delay * 0.5).timeout
 	if p.moves():
-		await walk(bu, p.move_to)
-	if not is_inside_tree() or battle.current != bu:
+		if rt != null:
+			await rt.enemy_walk(bu, p.move_to)  # real time: it runs, the clock ticks, the party tracks it and may strike first
+		else:
+			await walk(bu, p.move_to)
+	if not is_inside_tree() or battle.current != bu or mode == Mode.OVER:
+		return
+	if bu.is_down():  # struck down on the way (First Strike)
+		end_turn()
 		return
 	if p.face != Vector2i.ZERO and battle.face(bu, p.face):  # it turns toward its target before striking
 		var ev: UnitView3D = views.get(bu)
@@ -836,7 +903,10 @@ func _enemy_turn(bu: BattleUnit) -> void:
 		if battle.walk_budget >= 0 and not battle.moved and battle.current == bu:
 			var again: EnemyAI.Plan = await EnemyAI.plan_async(battle, bu)
 			if again.moves():
-				await walk(bu, again.move_to)
+				if rt != null:
+					await rt.enemy_walk(bu, again.move_to)
+				else:
+					await walk(bu, again.move_to)
 			if not is_inside_tree() or battle.current != bu:
 				return
 	elif p.defend and battle.defend(bu):
@@ -1285,6 +1355,15 @@ func _process(delta: float) -> void:
 		_status_clock = 0.12
 		_sync_statuses()
 	if not scrolling or board == null or board.cam == null:
+		return
+	if rt != null and rt.phase == RealtimeBurst.Phase.BURST:  # WASD and the arrows steer the runner; the camera follows it
+		var k := 1.0 - exp(-SCROLL_EASE * delta)
+		var was := Vector2(_cam_z, _cam_x)
+		_cam_z = lerpf(_cam_z, _goal_z, k) if _z_scrolls() else _cam_z
+		_cam_x = lerpf(_cam_x, _goal_x, k) if _x_scrolls() else _cam_x
+		if was.distance_to(Vector2(_cam_z, _cam_x)) > 0.0005:
+			var vw := get_viewport().get_visible_rect().size
+			board.scroll_to(_cam_z, scroll_range, free_rect(vw), vw, _cam_x, scroll_range_x)
 		return
 	# the keys and the mouse at the screen's edge move the view the way they point on screen: left / right (arrows, A / D) and
 	# up / down (arrows, W / S), each moving whichever board axis runs that way on screen in this view, if that axis scrolls

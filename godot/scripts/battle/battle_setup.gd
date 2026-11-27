@@ -45,12 +45,19 @@ var temp_allies: Array[CoCaptainData] = []
 ## A companion's name that is the only one who fights in this battle, whatever party was chosen (chapter five, Battle 4: Lyra is the only one who can stay). It changes
 ## nothing in the save.
 var force_co_captain := ""
+## Real-time turns (RealtimeRules, the experiment on branch claude/realtime-battle-proto): each turn is a timed burst of free movement.
+## Proving Grounds battles use them anyway (RealtimeRules.on_for_proving_grounds).
+var realtime := false
+## The King fights alone: nobody from the party is deployed (the real-time test duel, scenes/realtime_test.tscn).
+var solo := false
 
 
 ## Who fights beside the King: the remembered party, or only the named companion when the battle forces one (`force_co_captain`),
 ## then the battle's own temporary allies.
 func party_for(game: SaveGame) -> Array[UnitData]:
 	var out: Array[UnitData] = []
+	if solo:
+		return out
 	if force_co_captain != "":
 		for c in game.roster.co_captains:
 			if c.display_name == force_co_captain:

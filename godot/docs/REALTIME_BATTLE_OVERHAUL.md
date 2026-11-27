@@ -6,6 +6,52 @@ Nothing here touches the main game branch (`claude/hollowmark-new-maps`). If we 
 Written Nov 27 2026 by Claude from the owner's brief. The owner's rules are marked **(owner)**; everything else is Claude's reasoning and
 recommendation, open to change.
 
+**Owner's decisions (Nov 27 2026):** "use your camera rule" (the locked camera; the push-in only as a switch), "add onto our current battle
+system, don't start from scratch", "do all the steps".
+
+## 0. What is built (all five steps), and how to play it
+
+**Where it is on:** every **Proving Grounds** battle on this branch (`RealtimeRules.on_for_proving_grounds`); story battles keep the classic
+turns unless their `BattleSetup.realtime` is set. Headless tests keep the classic turns (they drive taps, not a clock).
+
+**Controls in a real-time turn**
+| Key | What it does |
+|---|---|
+| WASD / arrows | run (in screen directions; works in any of the four camera views) |
+| Click a glowing tile | run there |
+| Shift | dodge-roll (1.5 tiles, 1 stamina; rolls slip through threat cones) |
+| Attack / Abilities / Items | open the menu: **the clock stops** until you act or Cancel |
+| Q / E or click a tile beside the unit | turn (after acting: the end-of-turn facing) |
+| Enter or End turn | end the turn |
+| F9 | turn length 6 / 8 / 10 seconds |
+| F10 | the optional push-in camera (off by default; the locked view otherwise) |
+
+**On screen:** a TIME bar and STAMINA pips under the turn order; while you run, red cones on the ground show where each enemy is guarding
+(they turn to follow you, slow units slowly); a charging spell shows its name and seconds left over the caster and its red tiles on the ground;
+"First Strike!", "Counter!" and "Parry!" pop up when reactions fire.
+
+**Code (all additions to the existing battle):**
+| File | What |
+|---|---|
+| `scripts/battle/realtime_rules.gd` (new) | every number and rule: run speed, turn rate, which spells charge and for how long, reactions, angles, cones |
+| `scripts/stage/realtime_burst.gd` (new) | the turn on screen: clock, stamina, free running, click-runs, rolls, tracking, cones, First Strike, charge countdowns, enemy runs, the meter, the push-in |
+| `scripts/battle/battle_controller.gd` | `realtime` switch; `angle_of` reads a tracked `look`; Parry in `perform`; Counter (`_counters`); `reaction_strike`, `first_strikers`; charges with a time (`tick_charges`, `land_charge`); `run_step`, `lock_facing` |
+| `scripts/stage/battle_stage.gd` | creates the burst for real-time battles and hands it the turn's moments (commands, taps, turning, enemy walks, end of turn); `land_charge`, `show_warnings` |
+| `scripts/units/battle_unit.gd` | `look` (a free angle while tracking) |
+| `scripts/battle/battle_setup.gd`, `action_result.gd`, `stage/hit_feedback.gd` | `realtime` flag; `Hit.parried`, `FollowUp.label`; "Parry!" text |
+| `tests/realtime_check.tscn` (new) | rules, controller and an animated real-time turn |
+
+**Decisions made while building (easy to change, all in `RealtimeRules`):**
+- When time runs out you **stop where you are but may still act** (menus are untimed), turn, or end the turn. The strict reading ("time up =
+  turn over") is a one-line change in `RealtimeBurst._stop`.
+- Stamina is paid **per tile entered** (terrain cost; a climb +1); a roll pays 1 up front and its tiles are free.
+- Charged spells: elemental and void spells of rank B (3 s), A (4.5 s), S (6 s), plus any "telegraph" skill. Heals, buffs, status and physical
+  skills go off at once.
+- Reactions until reactions can be equipped: everyone Parries (25%, melee from the front); Counter (75% of a basic attack) comes with Physical
+  rank B or better; First Strike (a full basic attack, once per runner per turn) with rank A or better.
+- Enemies only **turn** during your run (they do not move); when they run, your units turn and strike first the same way.
+- No undo of a real-time run.
+
 ---
 
 ## 1. The idea in one paragraph

@@ -1,0 +1,172 @@
+class_name RealtimeRules
+extends RefCounted
+## The rules of the real-time turn experiment (owner, Nov 27 2026; design in docs/REALTIME_BATTLE_OVERHAUL.md). Only numbers and pure
+## functions live here, so the stage (RealtimeBurst) and the rules (BattleController) agree and the tests can read them.
+##
+## The turn order is the usual CT timeline. Inside a turn the acting unit gets a burst: BURST_SECONDS of real time (frozen while a menu is
+## open) and a stamina of Move tiles; it runs freely until either runs out. Speed sets how fast it runs. Strong spells are charged: they
+## wait CHARGE_SECONDS of burst time (anyone's) or until their caster's next turn, whichever comes first. Units not acting turn toward a
+## unit running near them at their turn rate, and react with Parry, Counter and First Strike.
+
+## Seconds of free movement in a turn. The F9 key cycles BURST_CHOICES (a calmer pace); saved for the session only.
+const BURST_CHOICES: Array[float] = [6.0, 8.0, 10.0]
+static var burst_seconds := 6.0
+
+## At average Speed one tile takes this long (owner: 0.5 s).
+const SECONDS_PER_TILE := 0.5
+const AVERAGE_SPEED := 6.0  ## CharacterStats.speed starts at 6
+const FASTEST_TILE := 0.25  ## nobody runs a tile faster than this...
+const SLOWEST_TILE := 0.9  ## ...or slower than this
+
+## Climbing a level (a vault) costs this much stamina on top of the step; a dodge-roll costs ROLL_COST and carries ROLL_TILES.
+const VAULT_COST := 1
+const ROLL_COST := 1
+const ROLL_TILES := 1.5
+const ROLL_SECONDS := 0.25
+
+## Turn rate (degrees a second) of a unit tracking a runner: Speed-based, so heavy, slow units are easy to get round.
+const TURN_RATE_AT_AVERAGE := 200.0
+const TURN_RATE_MIN := 90.0
+const TURN_RATE_MAX := 330.0
+
+## FRONT within this many degrees of where a unit looks, BACK within it of the opposite way, SIDE between.
+const FRONT_HALF_ANGLE := 45.0
+
+## Reactions (until a unit's next turn).
+const PARRY_CHANCE := 0.25  ## a melee blow from the front
+const COUNTER_PERCENT := 75  ## of the counter-attacker's basic attack
+const FIRST_STRIKE_PERCENT := 100
+const CONE_HALF_ANGLE := 60.0  ## the threat cone First Strike watches (one tile deep)
+
+## Proving Grounds battles use the new turns on this branch; story battles only when their setup asks (BattleSetup.realtime).
+static var on_for_proving_grounds := true
+## Tests and tools may force it on for any battle.
+static var force := false
+
+
+static func enabled(setup: BattleSetup) -> bool:
+	if force:
+		return true
+	if setup == null:
+		return false
+	return setup.realtime or (on_for_proving_grounds and setup.map_id.begins_with("pg_"))
+
+
+## Next burst length (F9), wrapping round.
+static func cycle_burst() -> float:
+	var i := BURST_CHOICES.find(burst_seconds)
+	burst_seconds = BURST_CHOICES[(i + 1) % BURST_CHOICES.size()]
+	return burst_seconds
+
+
+## Seconds `bu` takes to run one tile: 0.5 at average Speed, less when faster (Haste and buffs count through `stat`).
+static func seconds_per_tile(bu: BattleUnit) -> float:
+	var spd := float(maxi(1, bu.stat(StatModifier.Stat.SPEED)))  # Haste (+50%) and Slowed (-40%) are already in the stat
+	return clampf(SECONDS_PER_TILE * AVERAGE_SPEED / spd, FASTEST_TILE, SLOWEST_TILE)
+
+
+## Degrees a second `bu` can turn while tracking a runner.
+static func turn_rate(bu: BattleUnit) -> float:
+	var spd := float(maxi(1, bu.stat(StatModifier.Stat.SPEED)))
+	return clampf(TURN_RATE_AT_AVERAGE * spd / AVERAGE_SPEED, TURN_RATE_MIN, TURN_RATE_MAX)
+
+
+## Whether a skill is charged (a countdown over the caster, the area marked) when cast in a real-time battle: the strong elemental and void
+## spells (rank B and up) and any skill already marked "telegraph". Heals, buffs and status skills go off at once.
+static func charges(skill: SkillData) -> bool:
+	if skill == null:
+		return false
+	if SkillFx.flag(skill, "telegraph"):
+		return true
+	if SupportRules.is_support(skill):
+		return false
+	if not skill.category in [Proficiency.Category.ELEMENTAL, Proficiency.Category.VOID]:
+		return false
+	return skill.rank >= SkillData.Rank.B
+
+
+## How long a charged skill waits, in seconds of burst time.
+static func charge_seconds(skill: SkillData) -> float:
+	if skill == null:
+		return 4.5
+	match skill.rank:
+		SkillData.Rank.S:
+			return 6.0
+		SkillData.Rank.A:
+			return 4.5
+		SkillData.Rank.B:
+			return 3.0
+	return 4.5
+
+
+## The reactions a unit has until its next turn. Everyone parries; Counter comes with a Physical rank of B or better and First Strike with A
+## or better (a stand-in until reactions can be equipped).
+static func reactions(bu: BattleUnit) -> Array[String]:
+	var out: Array[String] = ["parry"]
+	var rank := TacticalMath.Rank.C
+	if bu.data != null and bu.data.stats != null:
+		rank = bu.data.stats.rank_of(Proficiency.Category.PHYSICAL)
+	if rank <= TacticalMath.Rank.B:
+		out.append("counter")
+	if rank <= TacticalMath.Rank.A:
+		out.append("first_strike")
+	return out
+
+
+static func has_reaction(bu: BattleUnit, what: String) -> bool:
+	return reactions(bu).has(what)
+
+
+## A unit that can react right now: standing, on the field, awake and not stunned.
+static func can_react(bu: BattleUnit) -> bool:
+	return bu != null and bu.on_field and not bu.is_down() and not bu.fled and not bu.loses_turn()
+
+
+## Where `bu` looks as a unit vector on the board (x, y): its tracked look, or its facing.
+static func look_of(bu: BattleUnit) -> Vector2:
+	if bu.look != Vector2.ZERO:
+		return bu.look.normalized()
+	return Vector2(bu.facing).normalized()
+
+
+## FRONT / SIDE / BACK of an attacker standing at `from` against a target at `at` looking `look` (board vectors).
+static func angle_from(from: Vector2, at: Vector2, look: Vector2) -> BattleController.Angle:
+	var d := from - at
+	if d.length_squared() < 0.0001 or look == Vector2.ZERO:
+		return BattleController.Angle.SIDE
+	var c := d.normalized().dot(look.normalized())
+	var lim := cos(deg_to_rad(FRONT_HALF_ANGLE))
+	if c > lim + 0.0001:
+		return BattleController.Angle.FRONT
+	if c < -lim - 0.0001:
+		return BattleController.Angle.BACK
+	return BattleController.Angle.SIDE
+
+
+## The four-way facing nearest a look vector.
+static func snap(look: Vector2) -> Vector2i:
+	if look == Vector2.ZERO:
+		return Vector2i(0, 1)
+	if absf(look.x) >= absf(look.y):
+		return Vector2i(signi(int(signf(look.x))), 0)
+	return Vector2i(0, int(signf(look.y)))
+
+
+## Turns `look` toward `want` by at most `max_deg` degrees; both board vectors. Returns the new unit vector.
+static func turn_toward(look: Vector2, want: Vector2, max_deg: float) -> Vector2:
+	if want == Vector2.ZERO:
+		return look
+	if look == Vector2.ZERO:
+		return want.normalized()
+	var a := look.angle()
+	var diff := wrapf(want.angle() - a, -PI, PI)
+	var step := clampf(diff, -deg_to_rad(max_deg), deg_to_rad(max_deg))
+	return Vector2.from_angle(a + step)
+
+
+## Whether `cell` is inside the threat cone of a unit at `at` looking `look`: one tile deep (the 8 tiles round it), within CONE_HALF_ANGLE.
+static func in_cone(at: Vector2i, look: Vector2, cell: Vector2i) -> bool:
+	var d := cell - at
+	if d == Vector2i.ZERO or absi(d.x) > 1 or absi(d.y) > 1:
+		return false
+	return Vector2(d).normalized().dot(look.normalized()) >= cos(deg_to_rad(CONE_HALF_ANGLE)) - 0.0001

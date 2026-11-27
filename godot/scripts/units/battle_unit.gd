@@ -14,6 +14,7 @@ var sp := 0
 var cell := TacticalGrid.NO_CELL
 var on_field := false
 var facing := Vector2i(0, 1)  ## board direction it faces (Pawn footprints, sprites)
+var look := Vector2.ZERO  ## real-time battles (RealtimeRules): where it is turned while tracking a runner, any angle; ZERO = its facing
 var ct := 0  ## charge time for the turn order (TurnManager)
 var guarding := false  ## chose Defend: takes half damage until its next turn starts
 var slow := 0  ## movement points lost on its next turn (Hamstring Cut); cleared when that turn ends

@@ -1,0 +1,265 @@
+extends Node
+## Headless checks for the real-time turn experiment (RealtimeRules, the real-time parts of BattleController, RealtimeBurst on the battle screen).
+## godot --headless --path godot res://tests/realtime_check.tscn
+
+var fails := 0
+var count := 0
+
+
+func ok(cond: bool, what: String) -> void:
+	count += 1
+	if not cond:
+		fails += 1
+		printerr("FAIL ", what)
+
+
+func eq(a, b, what: String) -> void:
+	ok(a == b, "%s: got %s, want %s" % [what, a, b])
+
+
+func _ready() -> void:
+	SaveSystem.dir = "user://test_saves_realtime"
+	rules()
+	controller()
+	await burst()
+	print("realtime checks: %d run, %d failed" % [count, fails])
+	get_tree().quit(1 if fails else 0)
+
+
+func unit_with(speed: int, rank := TacticalMath.Rank.C) -> BattleUnit:
+	var d := EnemyData.new()
+	d.display_name = "Dummy"
+	d.stats = CharacterStats.new()
+	d.stats.speed = speed
+	d.stats.physical_rank = rank
+	var bu := BattleUnit.new(d, 1)
+	bu.on_field = true
+	bu.hp = 10
+	return bu
+
+
+func rules() -> void:
+	ok(absf(RealtimeRules.seconds_per_tile(unit_with(6)) - 0.5) < 0.001, "average Speed runs a tile in 0.5 s (owner)")
+	ok(absf(RealtimeRules.seconds_per_tile(unit_with(12)) - 0.25) < 0.001, "twice the Speed, twice as fast")
+	ok(absf(RealtimeRules.seconds_per_tile(unit_with(2)) - RealtimeRules.SLOWEST_TILE) < 0.001, "the slowest pace is capped")
+	var hasted := unit_with(6)
+	hasted.statuses[BattleUnit.HASTE] = 2
+	ok(RealtimeRules.seconds_per_tile(hasted) < 0.5, "Haste runs faster")
+	ok(RealtimeRules.turn_rate(unit_with(3)) < RealtimeRules.turn_rate(unit_with(9)), "a slow unit turns slower")
+	var fire := SkillData.new()
+	fire.category = Proficiency.Category.ELEMENTAL
+	fire.rank = SkillData.Rank.A
+	ok(RealtimeRules.charges(fire), "a rank A elemental spell charges")
+	eq(RealtimeRules.charge_seconds(fire), 4.5, "rank A charges 4.5 s")
+	fire.rank = SkillData.Rank.D
+	ok(not RealtimeRules.charges(fire), "a weak spell goes off at once")
+	var slash := SkillData.new()
+	slash.category = Proficiency.Category.PHYSICAL
+	slash.rank = SkillData.Rank.S
+	ok(not RealtimeRules.charges(slash), "physical skills never charge")
+	var front := RealtimeRules.angle_from(Vector2(0, 2), Vector2(0, 0), Vector2(0, 1))
+	eq(front, BattleController.Angle.FRONT, "in front of where it looks")
+	eq(RealtimeRules.angle_from(Vector2(0, -2), Vector2(0, 0), Vector2(0, 1)), BattleController.Angle.BACK, "behind")
+	eq(RealtimeRules.angle_from(Vector2(2, 0), Vector2(0, 0), Vector2(0, 1)), BattleController.Angle.SIDE, "beside")
+	eq(RealtimeRules.angle_from(Vector2(2, 1), Vector2(0, 0), Vector2(1, 1).normalized()), BattleController.Angle.FRONT, "a turned unit's front follows its look")
+	eq(RealtimeRules.snap(Vector2(0.9, 0.3)), Vector2i(1, 0), "snap to the nearest of four")
+	var turned := RealtimeRules.turn_toward(Vector2(0, 1), Vector2(0, -1), 90.0)
+	ok(absf(turned.angle_to(Vector2(0, 1))) > deg_to_rad(89.0) and absf(turned.angle_to(Vector2(0, 1))) < deg_to_rad(91.0), "turns at most its rate")
+	ok(RealtimeRules.in_cone(Vector2i(5, 5), Vector2(0, 1), Vector2i(5, 6)), "the tile in front is in the cone")
+	ok(RealtimeRules.in_cone(Vector2i(5, 5), Vector2(0, 1), Vector2i(6, 6)), "a front diagonal too")
+	ok(not RealtimeRules.in_cone(Vector2i(5, 5), Vector2(0, 1), Vector2i(6, 5)), "not beside it")
+	ok(not RealtimeRules.in_cone(Vector2i(5, 5), Vector2(0, 1), Vector2i(5, 7)), "only one tile deep")
+	eq(RealtimeRules.reactions(unit_with(6, TacticalMath.Rank.C)), ["parry"] as Array[String], "rank C: Parry only")
+	eq(RealtimeRules.reactions(unit_with(6, TacticalMath.Rank.B)), ["parry", "counter"] as Array[String], "rank B: Counter too")
+	eq(RealtimeRules.reactions(unit_with(6, TacticalMath.Rank.S)), ["parry", "counter", "first_strike"] as Array[String], "rank A and S: First Strike too")
+	var pg := BattleSetup.new()
+	pg.map_id = "pg_1"
+	ok(RealtimeRules.enabled(pg), "Proving Grounds use real-time turns on this branch")
+	var story := BattleSetup.new()
+	story.map_id = "rf_1"
+	ok(not RealtimeRules.enabled(story), "story battles keep the classic turns")
+	story.realtime = true
+	ok(RealtimeRules.enabled(story), "unless their setup asks")
+
+
+func make_stage(animate: bool) -> BattleStage:
+	var s: BattleStage = load("res://scenes/battle.tscn").instantiate()
+	s.enemy_delay = 0.0
+	s.animate = animate
+	add_child(s)
+	s.battle.miss_chance = 0.0
+	s.battle.crit_scale = 0.0
+	return s
+
+
+## Puts `bu` on a free tile next to `other` (returns the tile, or NO_CELL).
+func next_to(s: BattleStage, bu: BattleUnit, other: BattleUnit) -> Vector2i:
+	for d in [Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 0), Vector2i(-1, 0)]:
+		var c: Vector2i = other.cell + d
+		if s.grid.in_bounds(c) and s.grid.can_stand(c):
+			s.grid.move_occupant(bu, c)
+			bu.cell = c
+			return c
+	return TacticalGrid.NO_CELL
+
+
+func controller() -> void:
+	var s := make_stage(false)
+	var b := s.battle
+	b.realtime = true
+	var king := b.deployment.king
+	var foe: BattleUnit = null
+	for e in b.enemies:
+		if not e.is_down():
+			foe = e
+			break
+	ok(king != null and foe != null, "a king and a foe")
+	if king == null or foe == null:
+		s.queue_free()
+		return
+	var spot := next_to(s, king, foe)
+	ok(spot != TacticalGrid.NO_CELL, "the king stands next to the foe")
+	var toward := Vector2(king.cell - foe.cell)
+	foe.look = toward
+	eq(BattleController.angle_of(king, foe), BattleController.Angle.FRONT, "a foe that has turned to the king sees him in front")
+	foe.look = -toward
+	eq(BattleController.angle_of(king, foe), BattleController.Angle.BACK, "turned away: the king is behind it")
+	foe.look = Vector2(-toward.y, toward.x)
+	eq(BattleController.angle_of(king, foe), BattleController.Angle.SIDE, "turned aside")
+	foe.look = toward
+	ok(b.parries(king, foe, BattleAction.attack()), "a melee blow from the front can be parried")
+	foe.look = -toward
+	ok(not b.parries(king, foe, BattleAction.attack()), "not from behind")
+	foe.look = toward
+	foe.statuses[BattleUnit.SLEEP] = 2
+	ok(not b.parries(king, foe, BattleAction.attack()), "a sleeper cannot parry")
+	foe.statuses.erase(BattleUnit.SLEEP)
+	# Counter: a rank B fighter struck in melee hits back
+	foe.data.stats.physical_rank = TacticalMath.Rank.B
+	var r := ActionResult.new()
+	var h := ActionResult.Hit.new()
+	h.target = foe
+	h.amount = 1
+	r.hits.append(h)
+	var king_hp := king.hp
+	b._counters(king, BattleAction.attack(), r)
+	eq(r.followups.size(), 1, "the foe counters")
+	if r.followups.size() == 1:
+		eq(r.followups[0].label, "Counter!", "named on screen")
+		ok(king.hp < king_hp or r.followups[0].hit.missed, "the counter hurts")
+	foe.data.stats.physical_rank = TacticalMath.Rank.C
+	var r2 := ActionResult.new()
+	r2.hits.append(h)
+	b._counters(king, BattleAction.attack(), r2)
+	eq(r2.followups.size(), 0, "rank C has no Counter")
+	# First Strike: a rank A fighter strikes a unit stepping into its cone
+	foe.data.stats.physical_rank = TacticalMath.Rank.A
+	foe.look = toward
+	eq(b.first_strikers(king, king.cell, {}), [foe] as Array[BattleUnit], "the king steps into the foe's cone")
+	eq(b.first_strikers(king, king.cell, {foe: true}), [] as Array[BattleUnit], "once a turn")
+	foe.look = -toward
+	eq(b.first_strikers(king, king.cell, {}), [] as Array[BattleUnit], "not behind it")
+	foe.data.stats.physical_rank = TacticalMath.Rank.C
+	foe.look = Vector2.ZERO
+	# a charge counts down in burst time and lands on time, whoever's turn it is
+	foe.facing = BattleController.dir_toward(foe.cell, king.cell)
+	var aim := king.cell
+	for c in b.highlights(foe, BattleAction.attack()):  # an aim of the foe's attack whose area takes in the king
+		if b.preview(foe, BattleAction.attack(), c).hits.any(func(x): return x.target == king):
+			aim = c
+			break
+	var t := {"user": foe, "action": BattleAction.attack(), "aim": aim, "tiles": [king.cell], "time": 1.0, "total": 1.0}
+	b.telegraphs.append(t)
+	eq(b.tick_charges(0.4).size(), 0, "not yet")
+	eq(b.tick_charges(0.7), [t], "due after a second")
+	var before_hp := king.hp
+	var was_acted := b.acted
+	var lr := b.land_charge(t)
+	ok(lr.ok, "it lands " + lr.error)
+	ok(king.hp < before_hp, "on the king")
+	eq(b.acted, was_acted, "the turn in progress keeps what it did")
+	ok(b.telegraphs.is_empty(), "gone from the list")
+	# a run step is the turn's walk
+	b.current = king
+	b.moved = false
+	var free := TacticalGrid.NO_CELL
+	for d in [Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 0), Vector2i(-1, 0)]:
+		var c: Vector2i = king.cell + d
+		if s.grid.in_bounds(c) and s.grid.can_stand(c) and s.grid.step_cost(king.cell, c, 3) >= 0:
+			free = c
+			break
+	if free != TacticalGrid.NO_CELL:
+		ok(b.run_step(king, free), "a run step")
+		eq(king.cell, free, "the king is on the new tile")
+		ok(b.moved, "it counts as moving for the turn order")
+	ok(b.lock_facing(king, Vector2i(1, 0)), "the end-of-turn facing")
+	eq(king.facing, Vector2i(1, 0), "faces that way")
+	s.queue_free()
+	await get_tree().process_frame
+
+
+## The battle screen with real-time turns (animated, as in the game).
+func burst() -> void:
+	RealtimeRules.force = true
+	BattleStage.show_intro = false
+	var s := make_stage(true)
+	RealtimeRules.force = false
+	ok(s.rt != null, "the burst is on")
+	if s.rt == null:
+		s.queue_free()
+		return
+	var n := 0
+	while (s.battle.current == null or s.battle.current.team != 0 or s.rt.phase == RealtimeBurst.Phase.NONE) and n < 3000 and s.mode != BattleStage.Mode.OVER:
+		await get_tree().process_frame
+		n += 1
+	var bu := s.battle.current
+	ok(bu != null and bu.team == 0, "a player turn")
+	if bu == null or bu.team != 0:
+		s.queue_free()
+		return
+	eq(s.rt.phase, RealtimeBurst.Phase.BURST, "it starts with the run")
+	ok(s.rt.meter.visible, "the clock and stamina show")
+	eq(s.rt.stamina, s.battle.move_budget(bu), "stamina is the Move")
+	var targets := s.highlights.shown(TileHighlights.Kind.MOVE)
+	ok(not targets.is_empty(), "tiles to run to")
+	var goal := TacticalGrid.NO_CELL
+	for c in targets:
+		if absi(c.x - bu.cell.x) + absi(c.y - bu.cell.y) == 1:
+			goal = c
+			break
+	if goal == TacticalGrid.NO_CELL and not targets.is_empty():
+		goal = targets[0]
+	var t0 := s.rt.time_left
+	var st0 := s.rt.stamina
+	s.tap_cell(goal)
+	n = 0
+	while bu.cell != goal and n < 600 and s.rt.phase == RealtimeBurst.Phase.BURST:
+		await get_tree().process_frame
+		n += 1
+	eq(bu.cell, goal, "the click ran there")
+	ok(s.rt.stamina < st0, "running spent stamina")
+	ok(s.rt.time_left < t0, "the clock ran")
+	ok(s.battle.moved, "the run counts as the turn's move")
+	# the clock stops in a menu
+	s._on_action_chosen(BattleAction.attack())
+	var frozen := s.rt.time_left
+	for i in 20:
+		await get_tree().process_frame
+	eq(s.rt.time_left, frozen, "no time passes while aiming")
+	s.cancel()
+	for i in 5:
+		await get_tree().process_frame
+	ok(s.rt.time_left < frozen, "the clock runs again after Cancel (mode %s phase %s palette %s action %s busy %s)" % [s.mode, s.rt.phase, s.hud.palette.state, s.action, s.rt._busy])
+	# time runs out: the unit stands and may still act
+	s.rt.time_left = 0.02
+	for i in 10:
+		await get_tree().process_frame
+	eq(s.rt.phase, RealtimeBurst.Phase.STILL, "time up: it stands")
+	eq(s.mode, BattleStage.Mode.IDLE, "the commands are open")
+	s.end_turn()
+	for i in 3:
+		await get_tree().process_frame
+	ok(s.battle.current != bu or s.mode == BattleStage.Mode.OVER, "the turn ended")
+	ok(not s.rt.meter.visible or s.battle.current.team == 0, "the meter goes with the turn")
+	s.queue_free()
+	await get_tree().process_frame

@@ -108,6 +108,9 @@ var bag: ItemBag
 ## hides a couple on the Proving Grounds (`hide_treasures`) and marks them with a faint glint.
 var treasures := {}
 var outcome := Outcome.ONGOING
+## Real-time turns (RealtimeRules; the stage turns it on): facing is read from a unit's tracked `look`, strong spells are charged on a timer,
+## and units react (Parry, Counter, First Strike). Off: every rule is exactly the classic one.
+var realtime := false
 
 
 ## `dm` is the player's DeploymentManager; one is created (as a child) if none is given.
@@ -127,7 +130,7 @@ func setup(board: TacticalGrid, dm: DeploymentManager = null) -> void:
 var swords := {}
 ## BattleUnit -> percent of max HP: such a unit is never knocked out; at or below the percent it flees (see _flee).
 var fleeing := {}
-var telegraphs: Array = []  ## charged attacks waiting for their caster's next turn: {user, action, aim, tiles}
+var telegraphs: Array = []  ## charged attacks waiting for their caster's next turn: {user, action, aim, tiles, time (seconds left in a real-time battle, INF otherwise)}
 var _landing := false
 var drop_chapter := 1  ## the chapter whose skill ranks the dropped relics carry (the stage sets it from the map)
 var drop_rng := RandomNumberGenerator.new()
@@ -434,7 +437,7 @@ func action_error(bu: BattleUnit, action: BattleAction, aim: Vector2i) -> String
 		return "the battle is over"
 	if _landing:
 		return ""  # a telegraphed attack lands as it was aimed
-	if action.skill != null and SkillFx.flag(action.skill, "telegraph") and telegraphs.any(func(t): return t.user == bu):
+	if action.skill != null and _charged(action.skill) and telegraphs.any(func(t): return t.user == bu):
 		return "already charging"
 	if not is_turn_of(bu):
 		return "not this unit's turn"
@@ -558,12 +561,14 @@ func perform(bu: BattleUnit, action: BattleAction, aim: Vector2i) -> ActionResul
 		return ActionResult.refused(err)
 	if action.item != null:
 		return _use_item(bu, action, aim)
-	if action.skill != null and SkillFx.flag(action.skill, "telegraph") and not _landing:
+	if action.skill != null and _charged(action.skill) and not _landing:
 		# a telegraphed attack (the Soul Warden's Final Absolution): the aim is marked now, the blow lands when the caster's next turn comes
+		# (in a real-time battle every strong spell charges, and it also lands when its countdown of burst time runs out: tick_charges)
 		var pre := preview(bu, action, aim)
 		bu.sp -= pre.sp_spent
 		acted = true
-		telegraphs.append({"user": bu, "action": action, "aim": aim, "tiles": pre.area.tiles.duplicate()})
+		telegraphs.append({"user": bu, "action": action, "aim": aim, "tiles": pre.area.tiles.duplicate(),
+			"time": RealtimeRules.charge_seconds(action.skill) if realtime else INF, "total": RealtimeRules.charge_seconds(action.skill) if realtime else INF})
 		telegraph_set.emit(bu, pre.area.tiles)
 		pre.hits.clear()
 		pre.ok = true
@@ -577,6 +582,12 @@ func perform(bu: BattleUnit, action: BattleAction, aim: Vector2i) -> ActionResul
 		if not h.heal and not SkillFx.never_misses(action.skill) and rng.randf() < miss_chance_for(bu, h.target, action):
 			h.missed = true
 			h.resisted = action.skill != null and action.skill.category == Proficiency.Category.STATUS
+			h.amount = 0
+			h.blocked = false
+			h.knocked_out = false
+		elif realtime and not h.heal and h.amount > 0 and parries(bu, h.target, action) and rng.randf() < RealtimeRules.PARRY_CHANCE:
+			h.missed = true  # the real-time reaction: a melee blow from the front is turned aside
+			h.parried = true
 			h.amount = 0
 			h.blocked = false
 			h.knocked_out = false
@@ -624,6 +635,8 @@ func perform(bu: BattleUnit, action: BattleAction, aim: Vector2i) -> ActionResul
 			if fleeing.has(h.target) and h.target.hp * 100 <= h.target.max_hp() * int(fleeing[h.target]):
 				_flee(h.target)
 	_flank_followups(bu, r)
+	if realtime:
+		_counters(bu, action, r)
 	if SkillFx.has(action.skill):
 		SkillFx.apply(self, bu, action.skill, r, rng)
 	_push_back(bu, action, r)
@@ -720,6 +733,160 @@ func land_telegraphs(bu: BattleUnit) -> Array[ActionResult]:
 		telegraph_landed.emit(bu, t.tiles)
 		out.append(r)
 	return out
+
+
+# ---------- real-time turns (RealtimeRules) ----------
+
+## Whether a skill waits on a charge: a "telegraph" skill always; in a real-time battle every strong spell (RealtimeRules.charges).
+func _charged(skill: SkillData) -> bool:
+	if skill == null:
+		return false
+	return SkillFx.flag(skill, "telegraph") or (realtime and RealtimeRules.charges(skill))
+
+
+## Runs the charges' countdowns by `delta` seconds of burst time; returns the ones that are due, oldest first (the stage lands them).
+func tick_charges(delta: float) -> Array:
+	var due := []
+	for t in telegraphs:
+		if t.has("time") and is_finite(float(t.time)):
+			t.time = float(t.time) - delta
+			if float(t.time) <= 0.0:
+				due.append(t)
+	return due
+
+
+## Lands one charge now, whoever's turn it is (its countdown ran out). The turn in progress keeps what it had done.
+func land_charge(t: Dictionary) -> ActionResult:
+	if not telegraphs.has(t):
+		return ActionResult.refused("already landed")
+	telegraphs.erase(t)
+	var bu: BattleUnit = t.user
+	if bu.is_down() or not bu.on_field:
+		return ActionResult.refused("the caster is down")
+	var keep := {"acted": acted, "moved": moved, "walked": walked, "budget": walk_budget}
+	_landing = true
+	acted = false
+	var r := perform(bu, t.action, t.aim)
+	_landing = false
+	acted = keep.acted
+	moved = keep.moved
+	walked = keep.walked
+	walk_budget = keep.budget
+	bu.sp += r.sp_spent  # it was paid for when the aim was marked
+	telegraph_landed.emit(bu, t.tiles)
+	return r
+
+
+## Whether `target` would parry `bu`'s blow (before the dice): a melee blow, from its front, and it can react.
+func parries(bu: BattleUnit, target: BattleUnit, action: BattleAction) -> bool:
+	if target == bu or target.team == bu.team or not _melee(bu, target, action):
+		return false
+	if not RealtimeRules.can_react(target) or not RealtimeRules.has_reaction(target, "parry"):
+		return false
+	return angle_of(bu, target) == Angle.FRONT
+
+
+## A blow struck from the next tile with the basic attack or a physical skill.
+func _melee(bu: BattleUnit, target: BattleUnit, action: BattleAction) -> bool:
+	if action == null or action.item != null:
+		return false
+	if not (action.is_attack() or (action.skill != null and action.skill.is_physical())):
+		return false
+	return absi(bu.cell.x - target.cell.x) + absi(bu.cell.y - target.cell.y) == 1
+
+
+## Counter: every unit `bu` struck in melee that is still standing, can react and has Counter strikes back once (RealtimeRules.COUNTER_PERCENT).
+func _counters(bu: BattleUnit, action: BattleAction, r: ActionResult) -> void:
+	var done := {}
+	for h in r.hits.duplicate():
+		var t: BattleUnit = h.target
+		if done.has(t) or h.heal or t.team == bu.team or bu.is_down() or not bu.on_field:
+			continue
+		if h.amount <= 0 and not h.parried:
+			continue
+		if not _melee(bu, t, action) or not RealtimeRules.can_react(t) or not RealtimeRules.has_reaction(t, "counter"):
+			continue
+		done[t] = true
+		var fu := reaction_strike(t, bu, RealtimeRules.COUNTER_PERCENT, "Counter!", false)
+		if fu != null:
+			r.followups.append(fu)
+
+
+## One reaction blow: `by` strikes `target` with its basic attack for `percent` of its damage (it rolls the usual miss chance, never crits and never
+## finishes a fleeing unit). Used by Counter and First Strike. Returns the follow-up (to be shown), or null when nothing could be struck.
+## `announce` false leaves the knock-out signal to the caller (perform announces its follow-ups itself).
+func reaction_strike(by: BattleUnit, target: BattleUnit, percent: int, label: String, announce := true) -> ActionResult.FollowUp:
+	if by == null or target == null or target.is_down() or not target.on_field or by.is_down():
+		return null
+	var atk := BattleAction.attack()
+	var fh := ActionResult.Hit.new()
+	fh.target = target
+	fh.tile = target.cell
+	var area := TargetArea.new()
+	area.origin = by.cell
+	area.aim = target.cell
+	area.tiles = [target.cell]
+	var full := DamageFormula.amount(by, target, atk, skill_level(by, null), area, target.cell)
+	if full > 0 and rng.randf() < miss_chance_for(by, target, atk):
+		fh.missed = true
+	elif full > 0:
+		fh.amount = maxi(1, full * percent / 100)
+		fh.amount = mini(fh.amount, target.hp - 1 if fleeing.has(target) else target.hp)
+		fh.blocked = target.guarding
+		fh.knocked_out = fh.amount >= target.hp and not fleeing.has(target)
+		target.hp -= fh.amount
+		if fh.amount > 0:
+			target.statuses.erase(BattleUnit.SLEEP)
+		if fleeing.has(target) and target.hp * 100 <= target.max_hp() * int(fleeing[target]):
+			_flee(target)
+	var fu := ActionResult.FollowUp.new()
+	fu.unit = by
+	fu.hit = fh
+	fu.label = label
+	if fh.knocked_out and announce:
+		unit_knocked_out.emit(target)
+		_drop_sword(target)
+		_check_outcome()
+	return fu
+
+
+## The units whose First Strike fires as `mover` steps onto `cell`: the other side's, able to react, with First Strike, and `cell` in their threat
+## cone (RealtimeRules.in_cone). `spent` holds the ones that already struck this burst.
+func first_strikers(mover: BattleUnit, cell: Vector2i, spent: Dictionary) -> Array[BattleUnit]:
+	var out: Array[BattleUnit] = []
+	for u in all_units():
+		if u == mover or u.team == mover.team or spent.has(u) or not RealtimeRules.can_react(u):
+			continue
+		if not RealtimeRules.has_reaction(u, "first_strike"):
+			continue
+		if RealtimeRules.in_cone(u.cell, RealtimeRules.look_of(u), cell):
+			out.append(u)
+	return out
+
+
+## Turns `bu` at the end of its real-time turn (after it acted or its time ran out): any of the four directions.
+func lock_facing(bu: BattleUnit, dir: Vector2i) -> bool:
+	if not is_turn_of(bu) or absi(dir.x) + absi(dir.y) != 1:
+		return false
+	bu.facing = dir
+	bu.look = Vector2.ZERO
+	unit_faced.emit(bu)
+	return true
+
+
+## A step of a real-time run: `bu` goes from its tile to the neighbouring `to` (the stage checks the rules and pays the stamina). It counts as
+## the turn's walk for the turn order.
+func run_step(bu: BattleUnit, to: Vector2i) -> bool:
+	if not is_turn_of(bu) or not grid.move_occupant(bu, to):
+		return false
+	var from := bu.cell
+	bu.cell = to
+	bu.facing = dir_toward(from, to)
+	bu.look = Vector2.ZERO
+	moved = true
+	walked += 1
+	_undo = {}
+	return true
 
 
 ## A fleeing unit reaches its HP percent: it leaves the field alive (counted as beaten, no sword), and the stage is told.
@@ -826,6 +993,8 @@ static func angle_of(bu: BattleUnit, target: BattleUnit) -> Angle:
 	var d := bu.cell - target.cell
 	if d == Vector2i.ZERO:
 		return Angle.SIDE
+	if target.look != Vector2.ZERO:  # a real-time battle: the target has turned to some angle tracking a runner (RealtimeRules)
+		return RealtimeRules.angle_from(Vector2(bu.cell), Vector2(target.cell), target.look)
 	var along := d.x * target.facing.x + d.y * target.facing.y  # positive: the attacker is on the side the target faces
 	var across := absi(d.x * target.facing.y - d.y * target.facing.x)
 	if absi(along) <= across:
