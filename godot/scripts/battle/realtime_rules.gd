@@ -6,7 +6,7 @@ extends RefCounted
 ## The turn order is the usual CT timeline. Inside a turn the acting unit gets a burst: BURST_SECONDS of real time (frozen while a menu is
 ## open) and a stamina of Move tiles; it runs freely until either runs out. Speed sets how fast it runs. Strong spells are charged: they
 ## wait CHARGE_SECONDS of burst time (anyone's) or until their caster's next turn, whichever comes first. Units not acting turn toward a
-## unit running near them at their turn rate, and react with Parry, Counter and First Strike.
+## unit running near them at their turn rate, guard by direction (no hit chance: FRONT_GUARD...) and react with Counter and First Strike.
 
 ## Seconds of free movement in a turn. The F9 key cycles BURST_CHOICES (a calmer pace); saved for the session only.
 const BURST_CHOICES: Array[float] = [6.0, 8.0, 10.0]
@@ -32,8 +32,19 @@ const TURN_RATE_MAX := 330.0
 ## FRONT within this many degrees of where a unit looks, BACK within it of the opposite way, SIDE between.
 const FRONT_HALF_ANGLE := 45.0
 
+## No hit chance in a real-time battle (owner, Nov 27 2026: "remove hit chance and instead add damage reduction per direction"): every blow
+## lands, and the target's guard cuts it by where the attacker stands. A unit that cannot react (asleep, stunned) guards nothing.
+const FRONT_GUARD := 30  ## percent of the damage a target turns aside when struck from the front
+const SIDE_GUARD := 15
+const BACK_GUARD := 0
+## What used to move the hit chance now moves the damage: height (2 or more levels apart) 5% a level up to 10%, a blinded attacker deals 30% less
+## (mildly blinded 15%), a marked target takes 10% more from physical blows.
+const HEIGHT_DAMAGE := 5
+const BLIND_DAMAGE := 30
+const MILD_BLIND_DAMAGE := 15
+const MARK_DAMAGE := 10
+
 ## Reactions (until a unit's next turn).
-const PARRY_CHANCE := 0.25  ## a melee blow from the front
 const COUNTER_PERCENT := 75  ## of the counter-attacker's basic attack
 const FIRST_STRIKE_PERCENT := 100
 const CONE_HALF_ANGLE := 60.0  ## the threat cone First Strike watches (one tile deep)
@@ -99,10 +110,39 @@ static func charge_seconds(skill: SkillData) -> float:
 	return 4.5
 
 
-## The reactions a unit has until its next turn. Everyone parries; Counter comes with a Physical rank of B or better and First Strike with A
+## The percent of a blow a target turns aside from this angle (FRONT_GUARD...), or 0 when it cannot react.
+static func guard_percent(angle: BattleController.Angle, can: bool) -> int:
+	if not can:
+		return 0
+	match angle:
+		BattleController.Angle.FRONT:
+			return FRONT_GUARD
+		BattleController.Angle.SIDE:
+			return SIDE_GUARD
+	return BACK_GUARD
+
+
+## The percent of its damage `bu`'s blow on `target` does: the target's guard by direction, height, blindness and a mark. At least 10.
+static func damage_percent(grid: TacticalGrid, bu: BattleUnit, target: BattleUnit, action: BattleAction) -> int:
+	if target == bu:
+		return 100
+	var pct := 100 - guard_percent(BattleController.angle_of(bu, target), can_react(target))
+	var dh := grid.height(bu.cell) - grid.height(target.cell)
+	if absf(dh) >= BattleController.HEIGHT_MIN:
+		pct += int(clampf(dh * HEIGHT_DAMAGE, -2.0 * HEIGHT_DAMAGE, 2.0 * HEIGHT_DAMAGE))
+	if bu.has_status(BattleUnit.BLIND):
+		pct -= BLIND_DAMAGE
+	elif bu.has_status(BattleUnit.MILD_BLIND):
+		pct -= MILD_BLIND_DAMAGE
+	if target.has_status(BattleUnit.MARKED) and action != null and action.category() == Proficiency.Category.PHYSICAL:
+		pct += MARK_DAMAGE
+	return maxi(pct, 10)
+
+
+## The reactions a unit has until its next turn. Everyone guards by direction; Counter comes with a Physical rank of B or better and First Strike with A
 ## or better (a stand-in until reactions can be equipped).
 static func reactions(bu: BattleUnit) -> Array[String]:
-	var out: Array[String] = ["parry"]
+	var out: Array[String] = ["guard"]
 	var rank := TacticalMath.Rank.C
 	if bu.data != null and bu.data.stats != null:
 		rank = bu.data.stats.rank_of(Proficiency.Category.PHYSICAL)

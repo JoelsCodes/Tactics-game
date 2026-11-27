@@ -12,7 +12,6 @@ class Hit:
 	var missed := false  ## rolled a miss: nothing lands on this target
 	var resisted := false  ## the miss was a status skill shrugged off (shown as "Resisted"); presentation only
 	var blocked := false  ## the target was guarding (Defend) and took reduced damage; presentation only
-	var parried := false  ## real-time battles: the target parried a melee blow from the front (a miss shown as "Parry!")
 	var crit := false  ## a critical blow (BattleController.crit_percent_for): 1.5x damage
 	var crit_percent := 0.0  ## the chance this hit had to be critical, as shown in a forecast
 	var revived := false  ## an item (Phoenix Down) brought the knocked-out target back

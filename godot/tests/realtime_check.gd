@@ -71,9 +71,9 @@ func rules() -> void:
 	ok(RealtimeRules.in_cone(Vector2i(5, 5), Vector2(0, 1), Vector2i(6, 6)), "a front diagonal too")
 	ok(not RealtimeRules.in_cone(Vector2i(5, 5), Vector2(0, 1), Vector2i(6, 5)), "not beside it")
 	ok(not RealtimeRules.in_cone(Vector2i(5, 5), Vector2(0, 1), Vector2i(5, 7)), "only one tile deep")
-	eq(RealtimeRules.reactions(unit_with(6, TacticalMath.Rank.C)), ["parry"] as Array[String], "rank C: Parry only")
-	eq(RealtimeRules.reactions(unit_with(6, TacticalMath.Rank.B)), ["parry", "counter"] as Array[String], "rank B: Counter too")
-	eq(RealtimeRules.reactions(unit_with(6, TacticalMath.Rank.S)), ["parry", "counter", "first_strike"] as Array[String], "rank A and S: First Strike too")
+	eq(RealtimeRules.reactions(unit_with(6, TacticalMath.Rank.C)), ["guard"] as Array[String], "rank C: the guard only")
+	eq(RealtimeRules.reactions(unit_with(6, TacticalMath.Rank.B)), ["guard", "counter"] as Array[String], "rank B: Counter too")
+	eq(RealtimeRules.reactions(unit_with(6, TacticalMath.Rank.S)), ["guard", "counter", "first_strike"] as Array[String], "rank A and S: First Strike too")
 	var pg := BattleSetup.new()
 	pg.map_id = "pg_1"
 	ok(RealtimeRules.enabled(pg), "Proving Grounds use real-time turns on this branch")
@@ -128,14 +128,31 @@ func controller() -> void:
 	eq(BattleController.angle_of(king, foe), BattleController.Angle.BACK, "turned away: the king is behind it")
 	foe.look = Vector2(-toward.y, toward.x)
 	eq(BattleController.angle_of(king, foe), BattleController.Angle.SIDE, "turned aside")
+	# no hit chance: the guard by direction cuts the damage instead
+	eq(b.hit_percent_for(king, foe, BattleAction.attack()), 100.0, "every blow lands")
+	var same_level := absf(s.grid.height(king.cell) - s.grid.height(foe.cell)) < BattleController.HEIGHT_MIN
 	foe.look = toward
-	ok(b.parries(king, foe, BattleAction.attack()), "a melee blow from the front can be parried")
+	if same_level:
+		eq(RealtimeRules.damage_percent(s.grid, king, foe, BattleAction.attack()), 100 - RealtimeRules.FRONT_GUARD, "from the front: the guard cuts 30%")
+	var front_dmg := b.preview(king, BattleAction.attack(), foe.cell).hits
 	foe.look = -toward
-	ok(not b.parries(king, foe, BattleAction.attack()), "not from behind")
+	if same_level:
+		eq(RealtimeRules.damage_percent(s.grid, king, foe, BattleAction.attack()), 100, "from behind: all of it")
+	var back_dmg := b.preview(king, BattleAction.attack(), foe.cell).hits
+	foe.look = Vector2(-toward.y, toward.x)
+	if same_level:
+		eq(RealtimeRules.damage_percent(s.grid, king, foe, BattleAction.attack()), 100 - RealtimeRules.SIDE_GUARD, "from the side: 15% off")
+	var foe_hits := func(hs): return hs.filter(func(x): return x.target == foe)
+	if not foe_hits.call(front_dmg).is_empty() and not foe_hits.call(back_dmg).is_empty():
+		ok(foe_hits.call(back_dmg)[0].amount > foe_hits.call(front_dmg)[0].amount, "a blow in the back does more than one in the face")
 	foe.look = toward
 	foe.statuses[BattleUnit.SLEEP] = 2
-	ok(not b.parries(king, foe, BattleAction.attack()), "a sleeper cannot parry")
+	if same_level:
+		eq(RealtimeRules.damage_percent(s.grid, king, foe, BattleAction.attack()), 100, "a sleeper guards nothing")
 	foe.statuses.erase(BattleUnit.SLEEP)
+	king.statuses[BattleUnit.BLIND] = 2
+	ok(RealtimeRules.damage_percent(s.grid, king, foe, BattleAction.attack()) < 100 - RealtimeRules.FRONT_GUARD or not same_level, "a blinded attacker does less")
+	king.statuses.erase(BattleUnit.BLIND)
 	# Counter: a rank B fighter struck in melee hits back
 	foe.data.stats.physical_rank = TacticalMath.Rank.B
 	var r := ActionResult.new()
@@ -165,11 +182,17 @@ func controller() -> void:
 	foe.look = Vector2.ZERO
 	# a charge counts down in burst time and lands on time, whoever's turn it is
 	foe.facing = BattleController.dir_toward(foe.cell, king.cell)
-	var aim := king.cell
-	for c in b.highlights(foe, BattleAction.attack()):  # an aim of the foe's attack whose area takes in the king
+	var aim := TacticalGrid.NO_CELL
+	for c in b.highlights(foe, BattleAction.attack()):  # a tile the foe's (randomly styled) attack really hits: the king stands there
+		if c != king.cell and not s.grid.can_stand(c):
+			continue
+		if c != king.cell:
+			s.grid.move_occupant(king, c)
+			king.cell = c
 		if b.preview(foe, BattleAction.attack(), c).hits.any(func(x): return x.target == king):
 			aim = c
 			break
+	ok(aim != TacticalGrid.NO_CELL, "a tile the foe's attack reaches")
 	var t := {"user": foe, "action": BattleAction.attack(), "aim": aim, "tiles": [king.cell], "time": 1.0, "total": 1.0}
 	b.telegraphs.append(t)
 	eq(b.tick_charges(0.4).size(), 0, "not yet")

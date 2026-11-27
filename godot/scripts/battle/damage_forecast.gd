@@ -9,6 +9,7 @@ class Line:
 	var target: BattleUnit
 	var heal := false
 	var hit_percent := 100  ## chance the hit lands (heals never miss)
+	var guard := -1  ## real-time battles (no hit chance): the percent the target's guard cuts from this direction; -1 = not shown
 	var angle := -1  ## BattleController.Angle: where the user stands against the target's facing (-1 for a heal)
 	var crit_percent := 0  ## chance a damaging hit is critical (BattleController.crit_percent_for)
 	var pincer := ""  ## the ally that would follow up across the target ("" when none)
@@ -59,6 +60,8 @@ static func make(battle: BattleController, bu: BattleUnit, action: BattleAction,
 		l.low = mini(l.low, l.high)
 		l.hit_percent = 100 if h.heal or action.item != null else roundi(battle.hit_percent_for(bu, h.target, action))  # an item never misses
 		l.angle = -1 if h.heal or h.target == bu else int(BattleController.angle_of(bu, h.target))
+		if battle.realtime and not h.heal and h.target != bu and action.item == null:
+			l.guard = RealtimeRules.guard_percent(BattleController.angle_of(bu, h.target), RealtimeRules.can_react(h.target))
 		if not h.heal:
 			l.crit_percent = roundi(h.crit_percent * battle.crit_scale)
 			var fl: Array = battle.flankers(bu, h.target) if action.item == null else []

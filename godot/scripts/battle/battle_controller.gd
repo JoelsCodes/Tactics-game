@@ -544,6 +544,8 @@ func preview(bu: BattleUnit, action: BattleAction, aim: Vector2i, mult := -1.0, 
 		var ground := TerrainRules.adjust(grid, t, action, h.amount)  # water conducts lightning, snow feeds ice... (TerrainRules)
 		h.amount = int(ground[0])
 		h.terrain_note = String(ground[1])
+		if realtime and not h.heal and h.amount > 0 and effect == DamageFormula.Effect.DAMAGE:  # no hit chance: the target's guard by direction cuts it
+			h.amount = maxi(1, h.amount * RealtimeRules.damage_percent(grid, bu, target, action) / 100)
 		if action.skill != null and action.skill.spare and not h.heal:
 			h.amount = mini(h.amount, maxi(0, target.hp - 1))  # Pity Pity: never takes the target below 1 HP
 		h.knocked_out = not h.heal and h.amount >= target.hp
@@ -582,12 +584,6 @@ func perform(bu: BattleUnit, action: BattleAction, aim: Vector2i) -> ActionResul
 		if not h.heal and not SkillFx.never_misses(action.skill) and rng.randf() < miss_chance_for(bu, h.target, action):
 			h.missed = true
 			h.resisted = action.skill != null and action.skill.category == Proficiency.Category.STATUS
-			h.amount = 0
-			h.blocked = false
-			h.knocked_out = false
-		elif realtime and not h.heal and h.amount > 0 and parries(bu, h.target, action) and rng.randf() < RealtimeRules.PARRY_CHANCE:
-			h.missed = true  # the real-time reaction: a melee blow from the front is turned aside
-			h.parried = true
 			h.amount = 0
 			h.blocked = false
 			h.knocked_out = false
@@ -777,15 +773,6 @@ func land_charge(t: Dictionary) -> ActionResult:
 	return r
 
 
-## Whether `target` would parry `bu`'s blow (before the dice): a melee blow, from its front, and it can react.
-func parries(bu: BattleUnit, target: BattleUnit, action: BattleAction) -> bool:
-	if target == bu or target.team == bu.team or not _melee(bu, target, action):
-		return false
-	if not RealtimeRules.can_react(target) or not RealtimeRules.has_reaction(target, "parry"):
-		return false
-	return angle_of(bu, target) == Angle.FRONT
-
-
 ## A blow struck from the next tile with the basic attack or a physical skill.
 func _melee(bu: BattleUnit, target: BattleUnit, action: BattleAction) -> bool:
 	if action == null or action.item != null:
@@ -802,7 +789,7 @@ func _counters(bu: BattleUnit, action: BattleAction, r: ActionResult) -> void:
 		var t: BattleUnit = h.target
 		if done.has(t) or h.heal or t.team == bu.team or bu.is_down() or not bu.on_field:
 			continue
-		if h.amount <= 0 and not h.parried:
+		if h.amount <= 0:
 			continue
 		if not _melee(bu, t, action) or not RealtimeRules.can_react(t) or not RealtimeRules.has_reaction(t, "counter"):
 			continue
@@ -827,6 +814,8 @@ func reaction_strike(by: BattleUnit, target: BattleUnit, percent: int, label: St
 	area.aim = target.cell
 	area.tiles = [target.cell]
 	var full := DamageFormula.amount(by, target, atk, skill_level(by, null), area, target.cell)
+	if realtime and full > 0:
+		full = maxi(1, full * RealtimeRules.damage_percent(grid, by, target, atk) / 100)  # the target's guard by direction
 	if full > 0 and rng.randf() < miss_chance_for(by, target, atk):
 		fh.missed = true
 	elif full > 0:
@@ -1008,6 +997,8 @@ static func angle_name(a: Angle) -> String:
 
 ## The chance (percent, 0 to 100) that a hit by `bu` on `target` lands. See the header of this section for the rule.
 func hit_percent_for(bu: BattleUnit, target: BattleUnit, action: BattleAction) -> float:
+	if realtime:
+		return 100.0  # no hit chance in a real-time battle: the guard by direction cuts the damage instead (RealtimeRules.damage_percent)
 	if surge_unit == bu:
 		return 100.0
 	if miss_chance <= 0.0:

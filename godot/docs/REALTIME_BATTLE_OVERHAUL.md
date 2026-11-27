@@ -44,17 +44,17 @@ Only the battle screen has it: the barracks, world map and base still need a mou
 
 **On screen:** a TIME bar and STAMINA pips under the turn order; while you run, red cones on the ground show where each enemy is guarding
 (they turn to follow you, slow units slowly); a charging spell shows its name and seconds left over the caster and its red tiles on the ground;
-"First Strike!", "Counter!" and "Parry!" pop up when reactions fire.
+"First Strike!" and "Counter!" pop up when reactions fire; the damage preview shows **Guard -30% / -15% / 0%** instead of a hit chance.
 
 **Code (all additions to the existing battle):**
 | File | What |
 |---|---|
 | `scripts/battle/realtime_rules.gd` (new) | every number and rule: run speed, turn rate, which spells charge and for how long, reactions, angles, cones |
 | `scripts/stage/realtime_burst.gd` (new) | the turn on screen: clock, stamina, free running, click-runs, rolls, tracking, cones, First Strike, charge countdowns, enemy runs, the meter, the push-in |
-| `scripts/battle/battle_controller.gd` | `realtime` switch; `angle_of` reads a tracked `look`; Parry in `perform`; Counter (`_counters`); `reaction_strike`, `first_strikers`; charges with a time (`tick_charges`, `land_charge`); `run_step`, `lock_facing` |
+| `scripts/battle/battle_controller.gd` | `realtime` switch; `angle_of` reads a tracked `look`; no hit chance (`hit_percent_for` 100) and the guard by direction in `preview` and `reaction_strike`; Counter (`_counters`); `reaction_strike`, `first_strikers`; charges with a time (`tick_charges`, `land_charge`); `run_step`, `lock_facing` |
 | `scripts/stage/battle_stage.gd` | creates the burst for real-time battles and hands it the turn's moments (commands, taps, turning, enemy walks, end of turn); `land_charge`, `show_warnings` |
 | `scripts/units/battle_unit.gd` | `look` (a free angle while tracking) |
-| `scripts/battle/battle_setup.gd`, `action_result.gd`, `stage/hit_feedback.gd` | `realtime` flag; `Hit.parried`, `FollowUp.label`; "Parry!" text |
+| `scripts/battle/battle_setup.gd`, `action_result.gd`, `stage/hit_feedback.gd` | `realtime` flag; `FollowUp.label`; the Guard column in the damage preview (`damage_forecast.gd`, `ui/hud/forecast_panel.gd`) |
 | `tests/realtime_check.tscn` (new) | rules, controller and an animated real-time turn |
 
 **Decisions made while building (easy to change, all in `RealtimeRules`):**
@@ -63,8 +63,13 @@ Only the battle screen has it: the barracks, world map and base still need a mou
 - Stamina is paid **per tile entered** (terrain cost; a climb +1); a roll pays 1 up front and its tiles are free.
 - Charged spells: elemental and void spells of rank B (3 s), A (4.5 s), S (6 s), plus any "telegraph" skill. Heals, buffs, status and physical
   skills go off at once.
-- Reactions until reactions can be equipped: everyone Parries (25%, melee from the front); Counter (75% of a basic attack) comes with Physical
-  rank B or better; First Strike (a full basic attack, once per runner per turn) with rank A or better.
+- **No hit chance (owner, Nov 27 2026: "remove hit chance and instead add damage reduction per direction").** Every blow and status lands.
+  The target's guard cuts the damage by where the attacker stands: **front -30%, side -15%, back 0%** (`RealtimeRules.FRONT_GUARD`...). A unit
+  that is asleep or stunned guards nothing. What used to move the hit chance now moves the damage: 2+ levels of height ±5% a level (up to
+  10%), a blinded attacker -30% (mildly -15%), a marked target +10% from physical blows. Critical hits still roll. Parry (a 25% chance to
+  miss) is gone: the front guard replaces it. Classic battles keep their hit chance.
+- Reactions until reactions can be equipped: Counter (75% of a basic attack) comes with Physical rank B or better; First Strike (a full basic
+  attack, once per runner per turn) with rank A or better. Both are cut by the guard too.
 - Enemies only **turn** during your run (they do not move); when they run, your units turn and strike first the same way.
 - No undo of a real-time run.
 

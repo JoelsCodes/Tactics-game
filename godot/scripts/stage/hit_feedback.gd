@@ -241,7 +241,7 @@ func _hit(attacker: BattleUnit, a: BattleAction, h: ActionResult.Hit, anim: Stri
 	var av: UnitView3D = views.get(attacker)
 	var dist := absi(attacker.cell.x - h.target.cell.x) + absi(attacker.cell.y - h.target.cell.y)
 	if h.missed:
-		number(h.target, "Parry!" if h.parried else ("Resisted" if h.resisted else "Miss"), "resist" if h.resisted or h.parried else "miss")
+		number(h.target, "Resisted" if h.resisted else "Miss", "resist" if h.resisted else "miss")
 		CombatAudio.play(self, "miss")
 	elif h.heal:
 		number(h.target, "+%d" % h.amount if h.amount > 0 else "", "heal")

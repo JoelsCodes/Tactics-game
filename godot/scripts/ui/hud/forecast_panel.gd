@@ -109,8 +109,14 @@ func show_forecast(f: DamageForecast) -> void:
 	hp_label.text = "%d  →  %d" % [l.hp_before, l.hp_low] if l.low == l.high else "%d  →  %d-%d" % [l.hp_before, l.hp_low, l.hp_high]
 	hp_label.add_theme_color_override("font_color", HudStyle.HP if l.heal else Color("#cfe6ff"))
 	bar.set_forecast(l)
-	hit_value.text = "%d%%" % l.hit_percent
-	hit_value.add_theme_color_override("font_color", Color("#f0f6ff") if l.hit_percent >= 85 else AMBER)
+	if l.guard >= 0:  # a real-time battle: no hit chance; how much the target's guard cuts from this side
+		hit_tag.text = "Guard"
+		hit_value.text = ("-%d%%" % l.guard) if l.guard > 0 else "0%"
+		hit_value.add_theme_color_override("font_color", AMBER if l.guard >= 30 else (Color("#f0f6ff") if l.guard > 0 else HudStyle.ICE))
+	else:
+		hit_tag.text = "Hit"
+		hit_value.text = "%d%%" % l.hit_percent
+		hit_value.add_theme_color_override("font_color", Color("#f0f6ff") if l.hit_percent >= 85 else AMBER)
 	big.text = l.headline
 	big.add_theme_color_override("font_color", HudStyle.HP.lightened(0.25) if l.heal else Color("#f0f6ff"))
 	big.add_theme_font_size_override("font_size", 64 if l.headline.length() <= 5 else 44)
@@ -162,7 +168,7 @@ func _other_row(x: DamageForecast.Line) -> HBoxContainer:
 	Typography.apply(n, Typography.Role.BODY, Color("#9eacbd"))
 	row.add_child(n)
 	var h := Label.new()
-	h.text = "%d%%  " % x.hit_percent
+	h.text = ("guard -%d%%  " % x.guard) if x.guard >= 0 else ("%d%%  " % x.hit_percent)
 	Typography.apply(h, Typography.Role.NUMBER, Color("#9eacbd"))
 	row.add_child(h)
 	var a := Label.new()
