@@ -68,15 +68,17 @@ Only the battle screen has it: the barracks, world map and base still need a mou
   that is asleep or stunned guards nothing. What used to move the hit chance now moves the damage: 2+ levels of height ±5% a level (up to
   10%), a blinded attacker -30% (mildly -15%), a marked target +10% from physical blows. Critical hits still roll. Parry (a 25% chance to
   miss) is gone: the front guard replaces it. Classic battles keep their hit chance.
-- **The Clash (owner, Nov 27 2026).** When a basic attack or physical skill aimed at one foe is struck by a unit facing that foe while the foe
-  faces it back (each in the other's front, both able to react), everything stops and each gets a **2-second bar over its head**. Each picks
-  **Left, Back or Right** (the buttons, ← ↓ → or A / S / D, the D-pad or the left stick; the computer's side picks at random). The prompt
-  closes early once both have picked. **Same side:** the defender side- or back-steps (an afterimage where it stood, its facing unchanged)
-  and returns, **"Dodged!"**, the blow misses, then **"Counter!"**: the defender becomes the attacker and the same rules apply. It goes on
-  (at most 10 rounds) until someone guesses wrong; that blow lands. A defender who does not pick in time is hit; an attacker who does not
-  pick swings at random. If the first blow lands it is the normal attack; if it was dodged, the attack is spent (SP, the turn's action) and
-  the last undodged counter (a basic attack, cut by the front guard) lands. Code: `RealtimeBurst.clash_target / clash`, `ClashOverlay`
-  (`scripts/stage/clash_overlay.gd`), `BattleStage._resolve_clash`, `BattleController.force_miss`.
+- **The Clash (owner, Nov 27 2026; made small on the owner's word: "subtle so everything is smooth and fast", arrows like FFT's end-turn
+  facing).** When a basic attack or physical skill aimed at one foe is struck by a unit facing that foe while the foe faces it back (both
+  able to react), everything waits: three small glass arrows lie on the ground round each unit, a small CLASH hangs over each head with a
+  thin 2-second bar under it. The **attacker picks forward, left or right; the defender back, left or right**. Picks are board directions, so
+  **attacker forward + defender back is a dodge**, and so is the same side (the two face each other: the attacker's left is the defender's
+  right). One press picks (arrows / WASD in screen directions, the D-pad or stick, or a click on an arrow); the computer picks at random.
+  **A dodge:** the defender steps that way and back (an afterimage, its facing unchanged), "Dodged!", the blow misses, then "Counter!": the
+  roles swap under the same rules, until someone guesses wrong (at most 10 rounds) and that blow lands. A defender who does not pick is hit;
+  an attacker who does not pick swings at random. First blow landed: the normal attack (no Counter reaction on top). First blow dodged: the
+  attack is spent (SP, the turn's action) and the last undodged counter (a basic attack, cut by the front guard) lands. Code:
+  `RealtimeBurst.clash_target / clash`, `ClashOverlay`, `BattleStage._resolve_clash`, `BattleController.force_miss / no_counter`.
 - Reactions until reactions can be equipped: Counter (75% of a basic attack) comes with Physical rank B or better; First Strike (a full basic
   attack, once per runner per turn) with rank A or better. Both are cut by the guard too.
 - Enemies only **turn** during your run (they do not move); when they run, your units turn and strike first the same way.
