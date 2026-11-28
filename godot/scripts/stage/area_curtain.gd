@@ -1,7 +1,7 @@
 class_name AreaCurtain
 extends Node3D
-## The finished-look beams over a skill's damage tiles (owner, Nov 28 2026: shape, moving texture, grounding). Tried on Lightning Lance first
-## (a skill asks for it with fx "beam": "curtain"); other skills keep Board3D's plain light columns.
+## The finished-look beams over a skill's damage tiles (owner, Nov 28 2026: shape, moving texture, grounding), for every skill
+## (BattleStage.wants_curtain); the basic attack and items keep Board3D's plain light columns.
 ##   shape    one wall of light round the outline of the whole area, none between its tiles, with a ragged top that fades out
 ##   texture  pixel streaks rising at two speeds, brightest at the foot (the textures are drawn here, so they tile without seams)
 ##   ground   a patterned border inside the outline, coloured light on the ground and units, and sparks rising from the tiles

@@ -791,9 +791,10 @@ func show_warnings() -> void:
 	highlights.show_cells(TileHighlights.Kind.WARNING, tiles, curtained)
 
 
-## Whether a skill's damage tiles get the curtain of light (fx "beam": "curtain"; Lightning Lance for now).
+## Whether an action's damage tiles get the curtain of light: every skill's do (owner, Nov 28 2026); the basic attack and items keep the
+## plain columns.
 static func wants_curtain(a: BattleAction) -> bool:
-	return a != null and a.skill != null and String(a.skill.fx.get("beam", "")) == "curtain"
+	return a != null and a.skill != null
 
 
 ## A real-time charge whose countdown ran out lands now, whoever's turn it is (RealtimeBurst): everything waits while it plays.
@@ -1035,7 +1036,7 @@ func _enemy_turn(bu: BattleUnit) -> void:
 	if p.acts():
 		if enemy_delay > 0.0:
 			var area := battle.preview(bu, p.action, p.aim).area
-			highlights.show_cells(TileHighlights.Kind.AREA, area.tiles)
+			highlights.show_cells(TileHighlights.Kind.AREA, area.tiles, area.tiles if wants_curtain(p.action) else [])
 			highlights.show_cells(TileHighlights.Kind.AIM, [p.aim])
 			await get_tree().create_timer(enemy_delay).timeout
 			if not is_inside_tree() or battle.current != bu:

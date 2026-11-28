@@ -47,7 +47,7 @@ static func line_skills() -> Array[SkillData]:
 	lance.base_power = 14
 	lance.animation = "cast"
 	lance.enemies_only = true
-	lance.fx = {"line": 6, "charge": 4.0, "look": "spark", "beam": "curtain"}
+	lance.fx = {"line": 6, "charge": 4.0, "look": "spark"}
 	var thrust := SkillData.new()
 	thrust.id = &"rt_piercing_thrust"
 	thrust.display_name = "Piercing Thrust"

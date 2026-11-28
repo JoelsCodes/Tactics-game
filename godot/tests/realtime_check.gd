@@ -437,6 +437,8 @@ func burst() -> void:
 		eq(bu.facing, want, "facing the spell")
 		if s.battle.is_charging(bu) and not s.battle.telegraphs.is_empty():
 			ok(s.board.curtain("warning") != null, "the charging lance stands in a curtain of light")
+		ok(BattleStage.wants_curtain(BattleAction.use(RealtimeTest.line_skills()[1])), "every skill gets the curtain")
+		ok(not BattleStage.wants_curtain(BattleAction.attack()), "the basic attack keeps the plain columns")
 		eq(AreaCurtain.outline([Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0)]).size(), 8, "one wall round a line, none between its tiles")
 		ok(s.battle.is_charging(bu) or s.mode == BattleStage.Mode.OVER, "still charging into the next turns")
 		eq(SkillLook.art(lance), "spark", "the lance is drawn as lightning")
