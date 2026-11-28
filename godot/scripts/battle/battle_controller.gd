@@ -109,7 +109,7 @@ var bag: ItemBag
 var treasures := {}
 var outcome := Outcome.ONGOING
 ## Real-time turns (RealtimeRules; the stage turns it on): facing is read from a unit's tracked `look`, strong spells are charged on a timer,
-## and units react (Parry, Counter, First Strike). Off: every rule is exactly the classic one.
+## and units react (Counter). Off: every rule is exactly the classic one.
 var realtime := false
 ## The unit that dodged the next performed blow in a real-time Clash (RealtimeBurst.clash): its hit misses. The stage sets it around one `perform`.
 var force_miss: BattleUnit
@@ -873,7 +873,7 @@ func _counters(bu: BattleUnit, action: BattleAction, r: ActionResult) -> void:
 
 
 ## One reaction blow: `by` strikes `target` with its basic attack for `percent` of its damage (it rolls the usual miss chance, never crits and never
-## finishes a fleeing unit). Used by Counter and First Strike. Returns the follow-up (to be shown), or null when nothing could be struck.
+## finishes a fleeing unit). Used by Counter and the Clash. Returns the follow-up (to be shown), or null when nothing could be struck.
 ## `announce` false leaves the knock-out signal to the caller (perform announces its follow-ups itself).
 func reaction_strike(by: BattleUnit, target: BattleUnit, percent: int, label: String, announce := true) -> ActionResult.FollowUp:
 	if by == null or target == null or target.is_down() or not target.on_field or by.is_down():
@@ -910,20 +910,6 @@ func reaction_strike(by: BattleUnit, target: BattleUnit, percent: int, label: St
 		_drop_sword(target)
 		_check_outcome()
 	return fu
-
-
-## The units whose First Strike fires as `mover` steps onto `cell`: the other side's, able to react, with First Strike, and `cell` in their threat
-## cone (RealtimeRules.in_cone). `spent` holds the ones that already struck this burst.
-func first_strikers(mover: BattleUnit, cell: Vector2i, spent: Dictionary) -> Array[BattleUnit]:
-	var out: Array[BattleUnit] = []
-	for u in all_units():
-		if u == mover or u.team == mover.team or spent.has(u) or not RealtimeRules.can_react(u):
-			continue
-		if not RealtimeRules.has_reaction(u, "first_strike"):
-			continue
-		if RealtimeRules.in_cone(u.cell, RealtimeRules.look_of(u), cell):
-			out.append(u)
-	return out
 
 
 ## Turns `bu` at the end of its real-time turn (after it acted or its time ran out): any of the four directions.

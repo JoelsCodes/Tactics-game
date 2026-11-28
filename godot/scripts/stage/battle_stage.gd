@@ -976,7 +976,7 @@ func _enemy_turn(bu: BattleUnit) -> void:
 			await walk(bu, p.move_to)
 	if not is_inside_tree() or battle.current != bu or mode == Mode.OVER:
 		return
-	if bu.is_down():  # struck down on the way (First Strike)
+	if bu.is_down():  # struck down on the way (a charge that went off mid-run)
 		end_turn()
 		return
 	if p.face != Vector2i.ZERO and battle.face(bu, p.face):  # it turns toward its target before striking

@@ -56,14 +56,14 @@ Only the battle screen has it: the barracks, world map and base still need a mou
 
 **On screen:** a TIME bar and STAMINA pips under the turn order; while you run, red cones on the ground show where each enemy is guarding
 (they turn to follow you, slow units slowly); a charging spell shows its name and seconds left over the caster and its red tiles on the ground;
-"First Strike!" and "Counter!" pop up when reactions fire; the damage preview shows **Guard -30% / -15% / 0%** instead of a hit chance.
+"Counter!" pops up when it fires; the damage preview shows **Guard -30% / -15% / 0%** instead of a hit chance.
 
 **Code (all additions to the existing battle):**
 | File | What |
 |---|---|
-| `scripts/battle/realtime_rules.gd` (new) | every number and rule: run speed, turn rate, which spells charge and for how long, reactions, angles, cones |
-| `scripts/stage/realtime_burst.gd` (new) | the turn on screen: clock, stamina, free running, click-runs, rolls, tracking, cones, First Strike, charge countdowns, enemy runs, the meter, the push-in |
-| `scripts/battle/battle_controller.gd` | `realtime` switch; `angle_of` reads a tracked `look`; no hit chance (`hit_percent_for` 100) and the guard by direction in `preview` and `reaction_strike`; Counter (`_counters`); `reaction_strike`, `first_strikers`; charges with a time (`tick_charges`, `land_charge`); `run_step`, `lock_facing` |
+| `scripts/battle/realtime_rules.gd` (new) | every number and rule: run speed, turn rate, which spells charge and for how long, reactions, angles |
+| `scripts/stage/realtime_burst.gd` (new) | the turn on screen: clock, stamina, free running, click-runs, rolls, tracking, cones, charge countdowns, enemy runs, the meter, the push-in |
+| `scripts/battle/battle_controller.gd` | `realtime` switch; `angle_of` reads a tracked `look`; no hit chance (`hit_percent_for` 100) and the guard by direction in `preview` and `reaction_strike`; Counter (`_counters`); `reaction_strike`; charges with a time (`tick_charges`, `land_charge`); `run_step`, `lock_facing` |
 | `scripts/stage/battle_stage.gd` | creates the burst for real-time battles and hands it the turn's moments (commands, taps, turning, enemy walks, end of turn); `land_charge`, `show_warnings` |
 | `scripts/units/battle_unit.gd` | `look` (a free angle while tracking) |
 | `scripts/battle/battle_setup.gd`, `action_result.gd`, `stage/hit_feedback.gd` | `realtime` flag; `FollowUp.label`; the Guard column in the damage preview (`damage_forecast.gd`, `ui/hud/forecast_panel.gd`) |
@@ -91,9 +91,10 @@ Only the battle screen has it: the barracks, world map and base still need a mou
   an attacker who does not pick swings at random. First blow landed: the normal attack (no Counter reaction on top). First blow dodged: the
   attack is spent (SP, the turn's action) and the last undodged counter (a basic attack, cut by the front guard) lands. Code:
   `RealtimeBurst.clash_target / clash`, `ClashOverlay`, `BattleStage._resolve_clash`, `BattleController.force_miss / no_counter`.
-- Reactions until reactions can be equipped: Counter (75% of a basic attack) comes with Physical rank B or better; First Strike (a full basic
-  attack, once per runner per turn) with rank A or better. Both are cut by the guard too.
-- Enemies only **turn** during your run (they do not move); when they run, your units turn and strike first the same way.
+- Reactions until reactions can be equipped: Counter (75% of a basic attack, cut by the guard) comes with Physical rank B or better.
+- **No First Strike (owner, Nov 27 2026: "remove first strike as an option").** Running into an enemy's front is safe until a blow is
+  struck. The design sections below still mention it as the original proposal.
+- Enemies only **turn** during your run (they do not move); when they run, your units turn to track them the same way.
 - No undo of a real-time run.
 
 ---

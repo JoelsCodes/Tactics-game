@@ -69,13 +69,9 @@ func rules() -> void:
 	eq(RealtimeRules.snap(Vector2(0.9, 0.3)), Vector2i(1, 0), "snap to the nearest of four")
 	var turned := RealtimeRules.turn_toward(Vector2(0, 1), Vector2(0, -1), 90.0)
 	ok(absf(turned.angle_to(Vector2(0, 1))) > deg_to_rad(89.0) and absf(turned.angle_to(Vector2(0, 1))) < deg_to_rad(91.0), "turns at most its rate")
-	ok(RealtimeRules.in_cone(Vector2i(5, 5), Vector2(0, 1), Vector2i(5, 6)), "the tile in front is in the cone")
-	ok(RealtimeRules.in_cone(Vector2i(5, 5), Vector2(0, 1), Vector2i(6, 6)), "a front diagonal too")
-	ok(not RealtimeRules.in_cone(Vector2i(5, 5), Vector2(0, 1), Vector2i(6, 5)), "not beside it")
-	ok(not RealtimeRules.in_cone(Vector2i(5, 5), Vector2(0, 1), Vector2i(5, 7)), "only one tile deep")
 	eq(RealtimeRules.reactions(unit_with(6, TacticalMath.Rank.C)), ["guard"] as Array[String], "rank C: the guard only")
 	eq(RealtimeRules.reactions(unit_with(6, TacticalMath.Rank.B)), ["guard", "counter"] as Array[String], "rank B: Counter too")
-	eq(RealtimeRules.reactions(unit_with(6, TacticalMath.Rank.S)), ["guard", "counter", "first_strike"] as Array[String], "rank A and S: First Strike too")
+	eq(RealtimeRules.reactions(unit_with(6, TacticalMath.Rank.S)), ["guard", "counter"] as Array[String], "rank A and S: the same, no First Strike")
 	var pg := BattleSetup.new()
 	pg.map_id = "pg_1"
 	ok(RealtimeRules.enabled(pg), "Proving Grounds use real-time turns on this branch")
@@ -173,14 +169,6 @@ func controller() -> void:
 	r2.hits.append(h)
 	b._counters(king, BattleAction.attack(), r2)
 	eq(r2.followups.size(), 0, "rank C has no Counter")
-	# First Strike: a rank A fighter strikes a unit stepping into its cone
-	foe.data.stats.physical_rank = TacticalMath.Rank.A
-	foe.look = toward
-	eq(b.first_strikers(king, king.cell, {}), [foe] as Array[BattleUnit], "the king steps into the foe's cone")
-	eq(b.first_strikers(king, king.cell, {foe: true}), [] as Array[BattleUnit], "once a turn")
-	foe.look = -toward
-	eq(b.first_strikers(king, king.cell, {}), [] as Array[BattleUnit], "not behind it")
-	foe.data.stats.physical_rank = TacticalMath.Rank.C
 	foe.look = Vector2.ZERO
 	# a charge counts down in burst time and lands on time, whoever's turn it is
 	foe.facing = BattleController.dir_toward(foe.cell, king.cell)

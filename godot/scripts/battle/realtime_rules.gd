@@ -6,7 +6,7 @@ extends RefCounted
 ## The turn order is the usual CT timeline. Inside a turn the acting unit gets a burst: BURST_SECONDS of real time (frozen while a menu is
 ## open) and a stamina of Move tiles; it runs freely until either runs out. Speed sets how fast it runs. Strong spells are charged: they
 ## wait CHARGE_SECONDS of burst time (anyone's) or until their caster's next turn, whichever comes first. Units not acting turn toward a
-## unit running near them at their turn rate, guard by direction (no hit chance: FRONT_GUARD...) and react with Counter and First Strike.
+## unit running near them at their turn rate, guard by direction (no hit chance: FRONT_GUARD...) and react with Counter.
 
 ## Seconds of free movement in a turn. The F9 key cycles BURST_CHOICES (a calmer pace); saved for the session only.
 const BURST_CHOICES: Array[float] = [6.0, 8.0, 10.0]
@@ -46,8 +46,6 @@ const MARK_DAMAGE := 10
 
 ## Reactions (until a unit's next turn).
 const COUNTER_PERCENT := 75  ## of the counter-attacker's basic attack
-const FIRST_STRIKE_PERCENT := 100
-const CONE_HALF_ANGLE := 60.0  ## the threat cone First Strike watches (one tile deep)
 
 ## Proving Grounds battles use the new turns on this branch; story battles only when their setup asks (BattleSetup.realtime).
 static var on_for_proving_grounds := true
@@ -141,8 +139,8 @@ static func damage_percent(grid: TacticalGrid, bu: BattleUnit, target: BattleUni
 	return maxi(pct, 10)
 
 
-## The reactions a unit has until its next turn. Everyone guards by direction; Counter comes with a Physical rank of B or better and First Strike with A
-## or better (a stand-in until reactions can be equipped).
+## The reactions a unit has until its next turn. Everyone guards by direction; Counter comes with a Physical rank of B or better
+## (a stand-in until reactions can be equipped).
 static func reactions(bu: BattleUnit) -> Array[String]:
 	var out: Array[String] = ["guard"]
 	var rank := TacticalMath.Rank.C
@@ -150,8 +148,6 @@ static func reactions(bu: BattleUnit) -> Array[String]:
 		rank = bu.data.stats.rank_of(Proficiency.Category.PHYSICAL)
 	if rank <= TacticalMath.Rank.B:
 		out.append("counter")
-	if rank <= TacticalMath.Rank.A:
-		out.append("first_strike")
 	return out
 
 
@@ -204,11 +200,3 @@ static func turn_toward(look: Vector2, want: Vector2, max_deg: float) -> Vector2
 	var diff := wrapf(want.angle() - a, -PI, PI)
 	var step := clampf(diff, -deg_to_rad(max_deg), deg_to_rad(max_deg))
 	return Vector2.from_angle(a + step)
-
-
-## Whether `cell` is inside the threat cone of a unit at `at` looking `look`: one tile deep (the 8 tiles round it), within CONE_HALF_ANGLE.
-static func in_cone(at: Vector2i, look: Vector2, cell: Vector2i) -> bool:
-	var d := cell - at
-	if d == Vector2i.ZERO or absi(d.x) > 1 or absi(d.y) > 1:
-		return false
-	return Vector2(d).normalized().dot(look.normalized()) >= cos(deg_to_rad(CONE_HALF_ANGLE)) - 0.0001

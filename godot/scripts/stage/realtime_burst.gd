@@ -7,7 +7,7 @@ extends Node
 ##   BURST   the clock (RealtimeRules.burst_seconds) runs and the unit runs freely: WASD / arrows steer (in screen directions), a click on a
 ##           glowing tile runs there, Shift dodge-rolls. Each tile entered costs stamina (Move; a climb costs more). The clock stops while the
 ##           Attack / Abilities / Items menus are open or a tile is being aimed. Charged spells count down and units of the other side turn to
-##           track the runner; one with First Strike hits it when it steps into its threat cone (a roll slips through).
+##           track the runner.
 ##   STILL   time or stamina has run out: the unit stays where it is; it may still act (menus are untimed), turn (Q / E) or end its turn.
 ##   FACING  it has acted: pick the way it faces until its next turn (a glowing tile, Q / E), then End turn (or Enter).
 ## Enemy turns walk in real time too, so charges tick and the party's units track them and strike first.
@@ -29,8 +29,7 @@ var mover_pos := Vector2.ZERO
 var _walk_path: Array[Vector2i] = []  ## a clicked run, tile by tile
 var _roll_left := 0.0
 var _roll_dir := Vector2.ZERO
-var _busy := false  ## a charge landing or a First Strike is playing: everything waits
-var _spent := {}  ## units that already used First Strike on this turn's runner
+var _busy := false  ## a charge landing or a Clash is playing: everything waits
 var _running_anim := false
 var _settle_y := 0.0
 var meter: BurstMeter
@@ -57,13 +56,12 @@ func setup(s: BattleStage) -> void:
 
 # ---------- the turn ----------
 
-## Every turn starts here (BattleStage.next_turn): the new unit looks where it faces; First Strikes are ready again.
+## Every turn starts here (BattleStage.next_turn): the new unit looks where it faces.
 func on_turn(bu: BattleUnit) -> void:
 	_finish_motion()
 	phase = Phase.NONE
 	unit = null
 	mover = null
-	_spent.clear()
 	_walk_path.clear()
 	if bu != null:
 		bu.look = Vector2.ZERO
@@ -370,7 +368,7 @@ func _advance(dir: Vector2, dist: float, rolling: bool) -> void:
 	mover_pos = pos
 
 
-## Whether the runner may step onto `to` now, and if so it does (pays the stamina, triggers First Strike).
+## Whether the runner may step onto `to` now, and if so it does (pays the stamina).
 func _enter(to: Vector2i, rolling: bool) -> bool:
 	var g := stage.grid
 	if not g.in_bounds(to) or g.is_occupied(to):
@@ -394,12 +392,10 @@ func _enter(to: Vector2i, rolling: bool) -> bool:
 				v.spawn_fx("smoke", v.position + Vector3(0, 0.05, 0), 0.4)
 	stage.highlights.clear(TileHighlights.Kind.MOVE)
 	_show_reach()
-	if not rolling:
-		_first_strikes(unit, to)
 	return true
 
 
-## Shift: a dodge-roll of ROLL_TILES the way the unit is going (or facing), for ROLL_COST stamina. It slips through threat cones.
+## Shift: a dodge-roll of ROLL_TILES the way the unit is going (or facing), for ROLL_COST stamina.
 func _roll() -> bool:
 	if phase != Phase.BURST or unit == null or battle.current != unit or not _clock_free() or _roll_left > 0.0 or stamina < RealtimeRules.ROLL_COST or battle.is_charging(unit):
 		return false
@@ -555,52 +551,6 @@ func _wedge(col: Color) -> MeshInstance3D:
 	return mi
 
 
-# ---------- First Strike ----------
-
-## `runner` stepped onto `cell`: every unit of the other side whose threat cone covers it and that has First Strike hits it once this turn.
-func _first_strikes(runner: BattleUnit, cell: Vector2i) -> void:
-	var strikers := battle.first_strikers(runner, cell, _spent)
-	if strikers.is_empty():
-		return
-	_play_strikes(runner, strikers)
-
-
-func _play_strikes(runner: BattleUnit, strikers: Array[BattleUnit]) -> void:
-	_busy = true
-	for u in strikers:
-		_spent[u] = true
-		if runner.is_down():
-			break
-		var uv: UnitView3D = stage.views.get(u)
-		if uv:
-			uv.face(board.screen_dir(BattleController.dir_toward(u.cell, runner.cell), u.cell))
-			uv.act("attack")
-		var fu := battle.reaction_strike(u, runner, RealtimeRules.FIRST_STRIKE_PERCENT, "First Strike!")
-		if fu == null:
-			continue
-		stage.hud.say("%s strikes first as %s comes into reach!" % [u.data.display_name, runner.data.display_name])
-		if stage.animate and stage.feedback != null:
-			stage.feedback.number(u, "First Strike!", "note")
-			await get_tree().create_timer(0.18).timeout
-			var fr := ActionResult.new()
-			fr.ok = true
-			fr.action = BattleAction.attack()
-			fr.hits.append(fu.hit)
-			stage.feedback.play_hits(u, fr, "attack", runner.cell)
-			await get_tree().create_timer(0.75).timeout
-		elif fu.hit.knocked_out and stage.views.has(runner):
-			stage.views[runner].play("ko")
-	_busy = false
-	if not is_inside_tree():
-		return
-	if stage._check_end():
-		return
-	if runner.is_down() and runner == unit and battle.current == unit:
-		_walk_path.clear()
-		phase = Phase.NONE
-		stage.end_turn()
-
-
 # ---------- charged spells ----------
 
 func _tick_charges(delta: float) -> void:
@@ -661,8 +611,7 @@ func _sync_charges() -> void:
 
 # ---------- enemy turns in real time ----------
 
-## An enemy (or an unruly unit) walks to `to` tile by tile at its running speed; the clock runs while it does (charges tick, the party tracks it,
-## First Strike can stop it).
+## An enemy (or an unruly unit) walks to `to` tile by tile at its running speed; the clock runs while it does (charges tick, the party tracks it).
 func enemy_walk(bu: BattleUnit, to: Vector2i) -> void:
 	var path := battle.move_range(bu).path_to(to)
 	if path.size() < 2 and (path.is_empty() or path[0] == bu.cell):
@@ -705,7 +654,6 @@ func enemy_walk(bu: BattleUnit, to: Vector2i) -> void:
 			_tick_charges(dt)
 		if stage.animate:
 			CombatAudio.play(stage, "step", randf_range(0.85, 1.15), -2.0)
-		_first_strikes(bu, step)
 		while _busy:
 			await get_tree().process_frame
 			if not is_inside_tree():

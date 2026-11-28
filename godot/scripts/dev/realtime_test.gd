@@ -1,8 +1,8 @@
 class_name RealtimeTest
 extends Node
 ## The real-time turn test duel (owner, Nov 27 2026: "only have Alaric and one enemy on the biggest open map"): Alaric alone against one Town
-## Watchman in the Colosseum (pg_12: 22 x 22, one open sand floor), with real-time turns on. The Watchman has Physical rank A, so it guards,
-## Counters and strikes first: every reaction can be seen. Run scenes/realtime_test.tscn (in the editor: open it and press F6; or
+## Watchman in the Colosseum (pg_12: 22 x 22, one open sand floor), with real-time turns on. The Watchman has Physical rank A, so it guards and
+## Counters: every reaction can be seen. Run scenes/realtime_test.tscn (in the editor: open it and press F6; or
 ## Godot --path godot res://scenes/realtime_test.tscn). Its saves go to their own folder, never over the game's.
 
 func _ready() -> void:
