@@ -294,15 +294,19 @@ func lines() -> void:
 		eq(float(t.time), 4.0, "4 seconds on its timer")
 		ok(t.tiles.has(foe.cell), "the foe stands on the marked line")
 		eq(b.tick_charges(3.9).size(), 0, "not at 3.9 s")
-		eq(b.tick_charges(0.2).size(), 1, "due at 4 s")
-		# the caster walks off: the bolt still runs down the line it marked
+		# the caster is locked on its tile while it charges
+		ok(b.is_charging(king), "the king is charging")
+		eq(b.move_budget(king), 0, "no stamina while charging")
 		var side := start + Vector2i(dir.y, dir.x)
-		if s.grid.can_stand(side):
-			s.grid.move_occupant(king, side)
-			king.cell = side
+		b.moved = false
+		ok(not b.run_step(king, side), "cannot run while charging")
+		ok(not b.move(king, side), "cannot walk while charging")
+		eq(king.cell, start, "still on its tile")
+		eq(b.tick_charges(0.2).size(), 1, "due at 4 s")
 		var hp := foe.hp
 		var lr := b.land_charge(t)
 		ok(lr.ok and foe.hp < hp, "it lands on the foe " + lr.error)
+		ok(not b.is_charging(king) and b.move_budget(king) > 0, "released: free to move again")
 	# a foe that steps off the line dodges it
 	b.acted = false
 	s.grid.move_occupant(king, start)

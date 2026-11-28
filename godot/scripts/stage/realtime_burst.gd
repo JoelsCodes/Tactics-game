@@ -401,7 +401,7 @@ func _enter(to: Vector2i, rolling: bool) -> bool:
 
 ## Shift: a dodge-roll of ROLL_TILES the way the unit is going (or facing), for ROLL_COST stamina. It slips through threat cones.
 func _roll() -> bool:
-	if phase != Phase.BURST or unit == null or battle.current != unit or not _clock_free() or _roll_left > 0.0 or stamina < RealtimeRules.ROLL_COST:
+	if phase != Phase.BURST or unit == null or battle.current != unit or not _clock_free() or _roll_left > 0.0 or stamina < RealtimeRules.ROLL_COST or battle.is_charging(unit):
 		return false
 	var d := _last_dir if _last_dir != Vector2.ZERO else Vector2(unit.facing)
 	stamina -= RealtimeRules.ROLL_COST

@@ -301,7 +301,7 @@ func threat_cells() -> Array[Vector2i]:
 
 ## The move points a walk may use now: the full MOVE stat, or what a reopened walk has left.
 func move_budget(bu: BattleUnit) -> int:
-	if bu.has_status(BattleUnit.ROOT):
+	if bu.has_status(BattleUnit.ROOT) or is_charging(bu):
 		return 0
 	var base := walk_budget if walk_budget >= 0 else bu.stat(StatModifier.Stat.MOVE)
 	return maxi(0, base - bu.slow)
@@ -310,7 +310,7 @@ func move_budget(bu: BattleUnit) -> int:
 ## Walks the current unit to `cell` (once per turn; a skill with allows_move_after reopens it after the action,
 ## with the move points the walk left). Returns false if not allowed.
 func move(bu: BattleUnit, cell: Vector2i) -> bool:
-	if not is_turn_of(bu) or moved or cell == bu.cell:
+	if not is_turn_of(bu) or moved or cell == bu.cell or is_charging(bu):
 		return false
 	var r := move_range(bu)
 	if not r.can_reach(cell):
@@ -435,7 +435,8 @@ func _line_aims(bu: BattleUnit, n: int) -> Array[Vector2i]:
 	return out
 
 
-## A charged line lands on the tiles it marked, from where the caster stood when it began (it may have walked off since).
+## A charged line lands on the tiles it marked, from where the caster stood when it began (a charging caster cannot walk, but a push or a
+## pull can still move it).
 func _line_area(bu: BattleUnit, n: int, aim: Vector2i) -> TargetArea:
 	var from := _land_from if _landing and _land_from != TacticalGrid.NO_CELL else bu.cell
 	var area := TargetArea.new()
@@ -771,6 +772,12 @@ func _flank_followups(bu: BattleUnit, r: ActionResult) -> void:
 
 
 ## Lands every telegraphed attack `bu` charged on its last turn (call at the start of its turn); returns what each one did.
+## A caster charging a spell is locked on its tile (owner, Nov 27 2026): no walk, run or roll until the spell goes off, by its countdown or
+## at the start of the caster's next turn. It may still turn.
+func is_charging(bu: BattleUnit) -> bool:
+	return telegraphs.any(func(t): return t.user == bu)
+
+
 func land_telegraphs(bu: BattleUnit) -> Array[ActionResult]:
 	var out: Array[ActionResult] = []
 	for t in telegraphs.filter(func(t): return t.user == bu):
@@ -926,7 +933,7 @@ func lock_facing(bu: BattleUnit, dir: Vector2i) -> bool:
 ## A step of a real-time run: `bu` goes from its tile to the neighbouring `to` (the stage checks the rules and pays the stamina). It counts as
 ## the turn's walk for the turn order.
 func run_step(bu: BattleUnit, to: Vector2i) -> bool:
-	if not is_turn_of(bu) or not grid.move_occupant(bu, to):
+	if not is_turn_of(bu) or is_charging(bu) or not grid.move_occupant(bu, to):
 		return false
 	var from := bu.cell
 	bu.cell = to
