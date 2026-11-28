@@ -61,16 +61,19 @@ func _ready() -> void:
 		meshes[k] = mi
 
 
-## Shows `kind` on these cells (replacing what that kind showed before).
-func show_cells(kind: Kind, list: Array) -> void:
+## Shows `kind` on these cells (replacing what that kind showed before). The cells also in `curtained` get one curtain of light round
+## them (AreaCurtain) instead of a column on each.
+func show_cells(kind: Kind, list: Array, curtained: Array = []) -> void:
 	var typed: Array[Vector2i] = []
 	typed.assign(list)
 	cells[kind] = typed
 	_draw(kind)
-	if kind == Kind.AREA and board != null:
-		board.show_columns(typed)  # columns of light over the area that would be hit (owner, Nov 2026)
-	elif kind == Kind.WARNING and board != null:
-		board.show_columns(typed, Board3D.COLUMN_WARNING, "warning")  # and red ones where a charging spell will land
+	if board != null and kind in [Kind.AREA, Kind.WARNING]:
+		# light over the area that would be hit (owner, Nov 2026), red where a charging spell will land
+		var layer := "area" if kind == Kind.AREA else "warning"
+		var color: Color = Board3D.COLUMN_DAMAGE if kind == Kind.AREA else Board3D.COLUMN_WARNING
+		board.show_columns(typed.filter(func(c): return not curtained.has(c)), color, layer)
+		board.show_curtain(typed.filter(func(c): return curtained.has(c)), color, layer)
 
 
 func clear(kind: Kind) -> void:

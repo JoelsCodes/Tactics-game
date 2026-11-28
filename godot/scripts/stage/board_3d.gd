@@ -212,6 +212,34 @@ func show_columns(cells: Array, tint := COLUMN_DAMAGE, layer := "area") -> void:
 		shown[c] = mi
 
 
+var _curtains := {}  ## layer name -> AreaCurtain: the finished-look beams shown now
+
+
+## The curtain of light round these tiles on `layer` (AreaCurtain); an empty list clears it. The same tiles and colour again leave it be.
+func show_curtain(cells: Array, tint := COLUMN_DAMAGE, layer := "area") -> void:
+	var want: Array[Vector2i] = []
+	for c in cells:
+		if in_bounds(c):
+			want.append(c)
+	var old: AreaCurtain = _curtains.get(layer)
+	if old != null:
+		if old.cells == want and old.tint == tint:
+			return
+		_curtains.erase(layer)
+		old.dismiss()
+	if want.is_empty():
+		return
+	var made := AreaCurtain.new()
+	add_child(made)
+	made.build(self, want, tint)
+	_curtains[layer] = made
+
+
+## The curtain shown on `layer`, or null.
+func curtain(layer := "area") -> AreaCurtain:
+	return _curtains.get(layer)
+
+
 ## World position of the top of a cell (cell centers at x + .5, y + .5).
 func top_point(x: int, y: int) -> Vector3:
 	return Vector3(x + .5, _top(x, y), y + .5)

@@ -435,6 +435,9 @@ func burst() -> void:
 			await get_tree().process_frame
 		ok(s.battle.current != bu or s.mode == BattleStage.Mode.OVER, "casting the charge ended the turn")
 		eq(bu.facing, want, "facing the spell")
+		if s.battle.is_charging(bu) and not s.battle.telegraphs.is_empty():
+			ok(s.board.curtain("warning") != null, "the charging lance stands in a curtain of light")
+		eq(AreaCurtain.outline([Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0)]).size(), 8, "one wall round a line, none between its tiles")
 		ok(s.battle.is_charging(bu) or s.mode == BattleStage.Mode.OVER, "still charging into the next turns")
 		eq(SkillLook.art(lance), "spark", "the lance is drawn as lightning")
 		var charge := {"user": bu, "action": BattleAction.use(lance), "origin": bu.cell, "aim": at, "tiles": [bu.cell + want, at]}

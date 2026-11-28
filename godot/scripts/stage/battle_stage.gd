@@ -602,7 +602,7 @@ func _aim_at(c: Vector2i) -> void:
 	if battle.current != null:
 		focus(float(battle.current.cell.y + c.y) / 2.0 + 0.5)  # keep the user and the aimed tile in view
 	var p := battle.preview(battle.current, action, c)
-	highlights.show_cells(TileHighlights.Kind.AREA, p.area.tiles)
+	highlights.show_cells(TileHighlights.Kind.AREA, p.area.tiles, p.area.tiles if wants_curtain(action) else [])
 	highlights.show_cells(TileHighlights.Kind.AIM, [c])
 	_clear_previews()
 	for h in p.hits:
@@ -781,11 +781,19 @@ func line_bolt(t: Dictionary) -> bool:
 ## Every charge still waiting marks its tiles.
 func show_warnings() -> void:
 	var tiles := []
+	var curtained := []
 	for t in battle.telegraphs:
 		for c in t.tiles:
 			if not tiles.has(c):
 				tiles.append(c)
-	highlights.show_cells(TileHighlights.Kind.WARNING, tiles)
+			if wants_curtain(t.get("action")) and not curtained.has(c):
+				curtained.append(c)
+	highlights.show_cells(TileHighlights.Kind.WARNING, tiles, curtained)
+
+
+## Whether a skill's damage tiles get the curtain of light (fx "beam": "curtain"; Lightning Lance for now).
+static func wants_curtain(a: BattleAction) -> bool:
+	return a != null and a.skill != null and String(a.skill.fx.get("beam", "")) == "curtain"
 
 
 ## A real-time charge whose countdown ran out lands now, whoever's turn it is (RealtimeBurst): everything waits while it plays.

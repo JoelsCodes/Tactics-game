@@ -98,6 +98,9 @@ Only the battle screen has it: the barracks, world map and base still need a mou
   `RealtimeBurst.clash_target / clash`, `ClashOverlay`, `BattleStage._resolve_clash`, `BattleController.force_miss / no_counter`.
 - **Every blow faces its target (owner, Nov 28 2026).** An attack, skill, Counter or Clash blow turns its striker toward the target unless
   the target is already in its front quarter; it stays turned that way (`BattleController._turn_to`). Real-time battles only.
+- **Curtain beams (owner, Nov 28 2026; Lightning Lance only so far, `fx.beam = "curtain"`).** One ragged wall of light round the whole damage
+  area with rising pixel streaks, a patterned ground border, coloured light and sparks (`AreaCurtain`, `area_curtain.gdshader`,
+  `area_border.gdshader`; blue while aiming, red while charging). Element styles and countdown timing are not built.
 - Reactions until reactions can be equipped: Counter (75% of a basic attack, cut by the guard) comes with Physical rank B or better.
 - **No First Strike (owner, Nov 27 2026: "remove first strike as an option").** Running into an enemy's front is safe until a blow is
   struck. The design sections below still mention it as the original proposal.
