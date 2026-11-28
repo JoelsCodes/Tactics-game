@@ -270,6 +270,20 @@ func lines() -> void:
 	ok(pr.hits.any(func(x): return x.target == foe), "aimed at the near tile, the thrust still runs through to the foe")
 	eq(pr.area.tiles.size(), 3, "3 tiles on the line")
 	ok(b.highlights(king, BattleAction.use(lance)).has(start + dir * 6), "the lance reaches 6 tiles")
+	# nobody strikes with their back turned: a blow turns the striker, and so does a reaction blow
+	b.current = king
+	b.acted = false
+	king.facing = -dir
+	var full_hp := foe.hp
+	ok(b.perform(king, BattleAction.use(thrust), start + dir).ok, "a thrust aimed behind the king")
+	eq(king.facing, dir, "he turns to strike")
+	foe.hp = full_hp
+	king.sp = 30
+	foe.facing = dir
+	var king_hp := king.hp
+	b.reaction_strike(foe, king, 10, "Counter!", false)
+	eq(foe.facing, -dir, "a counter turns to its target")
+	king.hp = king_hp
 	# the lance charges, then lands on its marked line
 	b.current = king
 	b.acted = false
@@ -376,6 +390,25 @@ func burst() -> void:
 	for i in 20:
 		await get_tree().process_frame
 	eq(s.rt.time_left, frozen, "no time passes while aiming")
+	# turning is enough to choose where it goes
+	var toward := BattleController.dir_toward(bu.cell, s.battle.nearest_foe(bu).cell)
+	var thrust_t: SkillData = RealtimeTest.line_skills()[1]
+	s.cancel()
+	var extra := s.battle.extra_skills
+	s.battle.extra_skills = [thrust_t]
+	var sp_was := bu.sp
+	bu.sp = 30
+	s._on_action_chosen(BattleAction.use(thrust_t))
+	for d in [toward, -toward]:
+		if not s.battle.line_tiles(bu.cell, d, 3).is_empty():
+			ok(s.aim_direction(d), "turn while aiming")
+			eq(bu.facing, d, "it faces that way")
+			eq(s.mode, BattleStage.Mode.CONFIRM, "and the attack is aimed, ready to confirm")
+			eq(BattleController.dir_toward(bu.cell, s.aim), d, "aimed that way")
+	s.cancel()
+	s.battle.extra_skills = extra
+	bu.sp = sp_was
+	s._on_action_chosen(BattleAction.attack())
 	s.cancel()
 	for i in 5:
 		await get_tree().process_frame

@@ -413,11 +413,50 @@ func turn_current(step: int) -> bool:
 			highlights.clear(TileHighlights.Kind.AIM)
 			highlights.show_cells(TileHighlights.Kind.REACH, battle.highlights(bu, action))
 			_set_mode(Mode.AIM)
+			if rt != null:
+				aim_facing()  # in a real-time turn the direction is the choice: turning aims that way
 		Mode.IDLE:
 			highlights.clear(TileHighlights.Kind.AIM)
 			highlights.show_cells(TileHighlights.Kind.AIM, [bu.cell + bu.facing] if grid.in_bounds(bu.cell + bu.facing) else [])
 	hud.card.show_unit(bu)
 	return true
+
+
+## Aims the chosen action the way the unit faces (owner, Nov 28 2026: "select a direction when attacking by just turning"): among the
+## reachable tiles that way, one with someone to hit, then one straight ahead, then the nearest. False when nothing lies that way.
+func aim_facing() -> bool:
+	var bu := battle.current
+	if bu == null or action == null:
+		return false
+	var best := TacticalGrid.NO_CELL
+	var best_score := INF
+	for c in battle.highlights(bu, action):
+		var d: Vector2i = c - bu.cell
+		if d != Vector2i.ZERO and BattleController.dir_toward(bu.cell, c) != bu.facing:
+			continue
+		var hit := battle.preview(bu, action, c).hits.any(func(h): return h.heal or h.target.team != bu.team)
+		var off := absi(d.x * bu.facing.y - d.y * bu.facing.x)
+		var score := (0.0 if hit else 1000.0) + off * 100.0 + absi(d.x) + absi(d.y)
+		if score < best_score:
+			best = c
+			best_score = score
+	if best == TacticalGrid.NO_CELL:
+		return false
+	_aim_at(best)
+	if pad != null:
+		pad.cursor = best  # A on the pad confirms it
+	return true
+
+
+## Turns toward one of the four board directions while aiming, and aims that way. Returns false when not aiming or it cannot turn.
+func aim_direction(dir: Vector2i) -> bool:
+	if not mode in [Mode.AIM, Mode.CONFIRM] or battle.current == null:
+		return false
+	var i := TURN_ORDER.find(dir)
+	var now := TURN_ORDER.find(battle.current.facing)
+	if i < 0 or now < 0:
+		return false
+	return turn_current(i - now)
 
 
 ## A tap on one of the four tiles beside the unit turns it that way.
@@ -1468,6 +1507,7 @@ func _process(delta: float) -> void:
 	var across := board.scroll_across()  # the long side (z) runs across the screen; the depth (x) then runs up it
 	var h := 0.0
 	var v := 0.0
+	var aiming := rt != null and mode in [Mode.AIM, Mode.CONFIRM]  # there the same keys pick the direction
 	if Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_A):
 		h -= 1.0
 	if Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D):
@@ -1476,6 +1516,9 @@ func _process(delta: float) -> void:
 		v -= 1.0
 	if Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_S):
 		v += 1.0
+	if aiming:
+		h = 0.0
+		v = 0.0
 	var view := get_viewport().get_visible_rect().size
 	if _mouse_seen and h == 0.0 and v == 0.0:
 		var mp := get_viewport().get_mouse_position()

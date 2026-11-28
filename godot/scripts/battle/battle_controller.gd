@@ -672,8 +672,10 @@ func perform(bu: BattleUnit, action: BattleAction, aim: Vector2i) -> ActionResul
 			h.knocked_out = h.amount >= h.target.hp
 	if r.surged:
 		surge_unit = null  # spent on this blow
-	bu.sp -= r.sp_spent  # attacking does not turn the unit: its facing is its last step (or where it was placed)
+	bu.sp -= r.sp_spent  # in a classic battle attacking does not turn the unit: its facing is its last step (or where it was placed)
 	acted = true
+	if realtime and not _landing and not (action.skill != null and action.skill.hop):  # a landing charge already faces its spell
+		_turn_to(bu, aim)
 	if action.skill != null and action.skill.hop:
 		r.pushed.append({"unit": bu, "from": bu.cell, "to": aim})  # the stage slides it there
 		grid.move_occupant(bu, aim)
@@ -883,6 +885,8 @@ func _counters(bu: BattleUnit, action: BattleAction, r: ActionResult) -> void:
 func reaction_strike(by: BattleUnit, target: BattleUnit, percent: int, label: String, announce := true) -> ActionResult.FollowUp:
 	if by == null or target == null or target.is_down() or not target.on_field or by.is_down():
 		return null
+	if realtime:
+		_turn_to(by, target.cell)  # nobody strikes without facing the one it strikes (owner, Nov 28 2026)
 	var atk := BattleAction.attack()
 	var fh := ActionResult.Hit.new()
 	fh.target = target
@@ -915,6 +919,20 @@ func reaction_strike(by: BattleUnit, target: BattleUnit, percent: int, label: St
 		_drop_sword(target)
 		_check_outcome()
 	return fu
+
+
+## A real-time blow turns its striker to the tile `at` (owner, Nov 28 2026: the enemy "can attack without facing the player"). A striker
+## that already has the tile in its front quarter keeps its facing.
+func _turn_to(bu: BattleUnit, at: Vector2i) -> void:
+	var d := at - bu.cell
+	if d == Vector2i.ZERO:
+		return
+	var along := d.x * bu.facing.x + d.y * bu.facing.y
+	var across := absi(d.x * bu.facing.y - d.y * bu.facing.x)
+	if along <= 0 or along < across:
+		bu.facing = dir_toward(bu.cell, at)
+	bu.look = Vector2.ZERO
+	unit_faced.emit(bu)
 
 
 ## Turns `bu` at the end of its real-time turn (after it acted or its time ran out): any of the four directions.

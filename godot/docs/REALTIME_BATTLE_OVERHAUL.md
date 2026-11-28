@@ -33,6 +33,7 @@ turns unless their `BattleSetup.realtime` is set. Headless tests keep the classi
 | Click a glowing tile | run there |
 | Attack / Abilities / Items | open the menu: **the clock stops** until you act or Cancel |
 | Q / E or click a tile beside the unit | turn (after acting: the end-of-turn facing) |
+| While aiming: WASD / arrows or Q / E, then Enter | turn and aim that way (a foe in reach first), then confirm (a click still works) |
 | Enter or End turn | end the turn |
 | F9 | turn length 6 / 8 / 10 seconds |
 | F10 | the optional push-in camera (off by default; the locked view otherwise) |
@@ -95,6 +96,8 @@ Only the battle screen has it: the barracks, world map and base still need a mou
   an attacker who does not pick swings at random. First blow landed: the normal attack (no Counter reaction on top). First blow dodged: the
   attack is spent (SP, the turn's action) and the last undodged counter (a basic attack, cut by the front guard) lands. Code:
   `RealtimeBurst.clash_target / clash`, `ClashOverlay`, `BattleStage._resolve_clash`, `BattleController.force_miss / no_counter`.
+- **Every blow faces its target (owner, Nov 28 2026).** An attack, skill, Counter or Clash blow turns its striker toward the target unless
+  the target is already in its front quarter; it stays turned that way (`BattleController._turn_to`). Real-time battles only.
 - Reactions until reactions can be equipped: Counter (75% of a basic attack, cut by the guard) comes with Physical rank B or better.
 - **No First Strike (owner, Nov 27 2026: "remove first strike as an option").** Running into an enemy's front is safe until a blow is
   struck. The design sections below still mention it as the original proposal.

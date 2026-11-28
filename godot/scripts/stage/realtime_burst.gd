@@ -271,6 +271,35 @@ func _stop(why: String) -> void:
 	stage._player_commands()
 
 
+## While an action is being aimed, WASD / arrows turn the unit and aim that way, and Enter confirms. Read before the buttons get the keys.
+func _input(e: InputEvent) -> void:
+	if not (e is InputEventKey and e.pressed and not e.echo) or clash_open or unit == null or battle.current != unit:
+		return
+	if not stage.mode in [BattleStage.Mode.AIM, BattleStage.Mode.CONFIRM] or stage.hud.palette.state == CommandPalette.State.LIST:
+		return
+	var s := Vector2.ZERO
+	match e.keycode:
+		KEY_A, KEY_LEFT:
+			s = Vector2(-1, 0)
+		KEY_D, KEY_RIGHT:
+			s = Vector2(1, 0)
+		KEY_W, KEY_UP:
+			s = Vector2(0, -1)
+		KEY_S, KEY_DOWN:
+			s = Vector2(0, 1)
+		KEY_ENTER, KEY_KP_ENTER:
+			if stage.mode == BattleStage.Mode.CONFIRM:
+				get_viewport().set_input_as_handled()
+				stage._perform()
+			return
+		_:
+			return
+	get_viewport().set_input_as_handled()
+	var dir := BattlePad.board_step(board, unit.cell, s)
+	if dir != Vector2i.ZERO:
+		stage.aim_direction(dir)
+
+
 func _unhandled_input(e: InputEvent) -> void:
 	if not (e is InputEventKey and e.pressed and not e.echo):
 		return
