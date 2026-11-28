@@ -214,8 +214,9 @@ func _rgba(c: Variant, fallback: Color) -> Color:
 func play_hits(attacker: BattleUnit, r: ActionResult, anim: String, at: Vector2i) -> void:
 	if not enabled:
 		return
+	var line := r.action != null and r.action.skill != null and SkillFx.num(r.action.skill, "line") > 0 and not physical_skill(r.action)  # its beam is the flight
 	var area_look := ""
-	if r.hits.size() > 1 and r.action != null and r.action.skill != null and fx_root != null and board != null and not physical_skill(r.action):
+	if not line and r.hits.size() > 1 and r.action != null and r.action.skill != null and fx_root != null and board != null and not physical_skill(r.action):
 		area_look = SkillLook.art(r.action.skill)
 	if area_look != "":
 		# an area skill: ONE projectile flies to the aimed tile, a ring opens there, then every target is hit together
@@ -228,7 +229,7 @@ func play_hits(attacker: BattleUnit, r: ActionResult, anim: String, at: Vector2i
 		var tp := profile_for(r.action, anim, r.hits[0].crit, absi(attacker.cell.x - at.x) + absi(attacker.cell.y - at.y))
 		run_timeline(tp, "impact", attacker, at)
 	for h in r.hits:
-		_hit(attacker, r.action, h, anim, area_look != "")
+		_hit(attacker, r.action, h, anim, line or area_look != "")
 
 
 func busy() -> bool:
@@ -269,7 +270,7 @@ func _hit(attacker: BattleUnit, a: BattleAction, h: ActionResult.Hit, anim: Stri
 			return
 		if p.has("look") and not flew_already and av != null and tv != null and av.is_inside_tree() and tv.is_inside_tree() and dist >= 2:
 			await EffectLibrary.projectile(fx_root, String(p.look), av.global_position + Vector3(0, 0.9, 0), tv.global_position + Vector3(0, 0.8, 0))
-		elif bool(p.get("projectile", false)) and av != null and tv != null and dist >= 2 and h.amount > 0:
+		elif bool(p.get("projectile", false)) and not flew_already and av != null and tv != null and dist >= 2 and h.amount > 0:
 			await _fly(av, tv, p)
 		_land(attacker, av, h, tv, p)
 		var secs := minf(float(p.get("hitstop_ms", 0.0)) / 1000.0, MAX_HITSTOP)

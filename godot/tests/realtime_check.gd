@@ -416,6 +416,11 @@ func burst() -> void:
 		ok(s.battle.current != bu or s.mode == BattleStage.Mode.OVER, "casting the charge ended the turn")
 		eq(bu.facing, want, "facing the spell")
 		ok(s.battle.is_charging(bu) or s.mode == BattleStage.Mode.OVER, "still charging into the next turns")
+		eq(SkillLook.art(lance), "spark", "the lance is drawn as lightning")
+		var charge := {"user": bu, "action": BattleAction.use(lance), "origin": bu.cell, "aim": at, "tiles": [bu.cell + want, at]}
+		var made := s.feedback.fx_root.get_child_count()
+		ok(s.line_bolt(charge), "the lance draws its bolt down the line")
+		ok(s.feedback.fx_root.get_child_count() > made, "the bolt is on the board")
 	else:
 		s.end_turn()
 		for i in 3:

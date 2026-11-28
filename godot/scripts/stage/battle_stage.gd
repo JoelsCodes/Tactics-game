@@ -509,6 +509,9 @@ func walk(bu: BattleUnit, c: Vector2i) -> void:
 
 ## Seconds per tile when walking / running, and the path length from which a unit runs.
 const WALK_STEP := 0.3
+const BOLT_HEIGHT := 0.8  ## tiles above the ground a line spell's beam runs
+const BOLT_SECONDS := 0.55
+const BOLT_THICK := 2.4  ## a charged line spell's beam: thick enough to read at the battle camera
 const RUN_STEP := 0.17
 const RUN_FROM := 4
 
@@ -694,9 +697,13 @@ func _resolve_clash(bu: BattleUnit, a: BattleAction, at: Vector2i, c: Dictionary
 
 ## A telegraphed attack lands (BattleController.land_telegraphs): the marked tiles flash and everyone standing on them takes the blow.
 func _land_telegraphs(bu: BattleUnit) -> void:
-	var aims: Array = battle.telegraphs.filter(func(t): return t.user == bu).map(func(t): return t.aim)
+	var due: Array = battle.telegraphs.filter(func(t): return t.user == bu)
+	var aims: Array = due.map(func(t): return t.aim)
 	var results := battle.land_telegraphs(bu)
 	show_warnings()  # the other casters' marks stay
+	if not bu.is_down():
+		for t in due:
+			line_bolt(t)
 	for i in results.size():
 		var r: ActionResult = results[i]
 		if not r.ok:
@@ -708,6 +715,28 @@ func _land_telegraphs(bu: BattleUnit) -> void:
 		hud.say("%s's judgment falls!" % bu.data.display_name)
 	if animate:
 		await get_tree().create_timer(1.2).timeout
+
+
+## A line spell going off (Lightning Lance): its look's beam runs from where it was cast to the far end of the marked line, whether or not
+## anyone is still standing on it. Returns whether a beam was drawn.
+func line_bolt(t: Dictionary) -> bool:
+	var a: BattleAction = t.action
+	if a.skill == null or a.skill.is_physical() or SkillFx.num(a.skill, "line") <= 0 or feedback == null or feedback.fx_root == null or board == null:
+		return false
+	var look := SkillLook.art(a.skill)
+	var from_cell: Vector2i = t.get("origin", t.user.cell)
+	var end := from_cell
+	for c in t.tiles:
+		if (c - from_cell).length_squared() > (end - from_cell).length_squared():
+			end = c
+	if look == "" or end == from_cell:
+		return false
+	var up := Vector3(0, BOLT_HEIGHT, 0)
+	var from := board.to_global(board.top_point(from_cell.x, from_cell.y)) + up
+	var to := board.to_global(board.top_point(end.x, end.y)) + up
+	EffectLibrary.beam(feedback.fx_root, look, from, to, BOLT_SECONDS, BOLT_THICK)
+	EffectLibrary.burst(feedback.fx_root, look, to, 0.8)
+	return true
 
 
 ## Every charge still waiting marks its tiles.
@@ -725,6 +754,8 @@ func land_charge(t: Dictionary) -> void:
 	var bu: BattleUnit = t.user
 	var r := battle.land_charge(t)
 	show_warnings()
+	if (r.ok or r.error == "no valid target there") and not bu.is_down():
+		line_bolt(t)
 	if not r.ok:
 		if r.error == "no valid target there" and not bu.is_down():  # everyone stepped off the marked tiles
 			var cv: UnitView3D = views.get(bu)
