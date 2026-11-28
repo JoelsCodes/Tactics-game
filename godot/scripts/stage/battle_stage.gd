@@ -594,7 +594,9 @@ func _resolve(bu: BattleUnit, a: BattleAction, at: Vector2i) -> ActionResult:
 			return ActionResult.refused("the battle is over")
 		if c.get("dodged", false):
 			return await _resolve_clash(bu, a, at, c)
+	battle.no_counter = foe  # a clashed blow that landed: the clash was the counter, the Counter reaction does not fire on top
 	var r := battle.perform(bu, a, at)
+	battle.no_counter = null
 	highlights.clear(TileHighlights.Kind.REACH)
 	highlights.clear(TileHighlights.Kind.AREA)
 	highlights.clear(TileHighlights.Kind.AIM)
@@ -632,7 +634,7 @@ func _resolve(bu: BattleUnit, a: BattleAction, at: Vector2i) -> ActionResult:
 		_show_hits(bu, r, anim, at)
 	var names := r.hits.map(func(h): return h.target.data.display_name)
 	hud.say("%s used %s%s." % [bu.data.display_name, a.display_name(), (" on " + ", ".join(names)) if not names.is_empty() else ""]
-		+ "".join(r.followups.map(func(f): return "  %s follows up%s." % [f.unit.data.display_name, " and misses" if f.hit.missed else ""]))
+		+ "".join(r.followups.map(func(f): return "  %s %s%s." % [f.unit.data.display_name, "counters" if f.label != "" else "follows up", " and misses" if f.hit.missed else ""]))
 		+ ("  %s gained a skill level." % bu.data.display_name if r.skill_levels_gained > 0 else "")
 		+ ("  %s learned %s for good!" % [bu.data.display_name, r.skill_learned.display_name] if r.skill_learned != null else "")
 		+ ("  The %s breaks: the skill is %s's to keep." % [r.relic_broken.display_name, bu.data.display_name] if r.relic_broken != null else ""))
@@ -1675,7 +1677,7 @@ func _juice(bu: BattleUnit, r: ActionResult) -> void:
 	for f in r.followups:
 		if f.hit.missed or f.hit.amount <= 0:
 			continue
-		pincer = true
+		pincer = pincer or f.label == ""  # a Counter (real-time reaction) is not a pincer: no PINCER callout for it
 		if f.hit.knocked_out:
 			kos += 1
 			ally_fell = ally_fell or f.hit.target.team == 0

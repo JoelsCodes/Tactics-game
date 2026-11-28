@@ -113,6 +113,8 @@ var outcome := Outcome.ONGOING
 var realtime := false
 ## The unit that dodged the next performed blow in a real-time Clash (RealtimeBurst.clash): its hit misses. The stage sets it around one `perform`.
 var force_miss: BattleUnit
+## The unit whose Counter reaction does not fire on the next performed blow (a Clash already decided that exchange).
+var no_counter: BattleUnit
 
 
 ## `dm` is the player's DeploymentManager; one is created (as a child) if none is given.
@@ -794,7 +796,7 @@ func _counters(bu: BattleUnit, action: BattleAction, r: ActionResult) -> void:
 	var done := {}
 	for h in r.hits.duplicate():
 		var t: BattleUnit = h.target
-		if done.has(t) or h.heal or t.team == bu.team or bu.is_down() or not bu.on_field:
+		if done.has(t) or h.heal or t.team == bu.team or bu.is_down() or not bu.on_field or t == no_counter:
 			continue
 		if h.amount <= 0:
 			continue

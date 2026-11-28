@@ -749,27 +749,25 @@ func clash(attacker: BattleUnit, defender: BattleUnit) -> Dictionary:
 	_busy = true
 	var first := defender
 	var dodged := false
-	stage.hud.say("%s and %s face each other: CLASH!" % [attacker.data.display_name, defender.data.display_name])
 	stage.focus_cell(defender.cell)  # the two in the middle of the view
+	stage.hud.say("")  # no old hint over the duel
 	var meter_was := meter.visible
 	meter.visible = false  # nothing over the duel
-	if stage.animate:
-		stage.hud.callouts.callout("CLASH", HudStyle.GOLD, 52)
 	for i in CLASH_MAX_ROUNDS:
 		var picks: Array = await _clash_round(attacker, defender)
 		if not is_inside_tree():
 			return {}
-		if picks[0] != picks[1]:
+		if picks[0] != picks[1] or picks[1] == Vector2i.ZERO:  # the same board direction (forward / back, or the same side) is a dodge
 			break
 		dodged = true
 		await _dodge(attacker, defender, picks[1])
 		var tmp := attacker
 		attacker = defender
 		defender = tmp
+		await get_tree().create_timer(0.35).timeout  # "Dodged!" rises clear first: the two words never sit on each other
 		if stage.feedback != null:
 			stage.feedback.number(attacker, "Counter!", "note")
-		stage.hud.say("%s dodged, and counters!" % attacker.data.display_name)
-		await get_tree().create_timer(0.45).timeout
+		await get_tree().create_timer(0.25).timeout
 	_busy = false
 	meter.visible = meter_was
 	return {"dodged": dodged, "first_defender": first, "last_attacker": attacker, "last_defender": defender}
@@ -779,10 +777,11 @@ func clash(attacker: BattleUnit, defender: BattleUnit) -> Dictionary:
 func _clash_round(attacker: BattleUnit, defender: BattleUnit) -> Array:
 	clash_open = true
 	clash_ui.open(attacker, defender, CLASH_SECONDS)
-	var picks := ["", ""]
-	var mine := [""]
-	var on_pick := func(s: String): mine[0] = s
+	var picks := [Vector2i.ZERO, Vector2i.ZERO]  ## board directions; ZERO = no pick yet
+	var mine := [Vector2i.ZERO]
+	var on_pick := func(d: Vector2i): mine[0] = d
 	clash_ui.picked.connect(on_pick)
+	var options: Array[Vector2i] = ClashOverlay.directions(attacker, defender)
 	var ai_at := [randf_range(0.35, 1.5), randf_range(0.35, 1.5)]
 	var start := Time.get_ticks_msec()
 	while true:
@@ -793,26 +792,26 @@ func _clash_round(attacker: BattleUnit, defender: BattleUnit) -> Array:
 		clash_ui.left_time = maxf(0.0, CLASH_SECONDS - t)
 		for i in 2:
 			if i == clash_ui.player_side:
-				if mine[0] != "":
+				if mine[0] != Vector2i.ZERO:
 					picks[i] = mine[0]
-			elif picks[i] == "" and t >= ai_at[i]:
-				picks[i] = ClashOverlay.SIDES.pick_random()
+			elif picks[i] == Vector2i.ZERO and t >= ai_at[i]:
+				picks[i] = options.pick_random()
 				clash_ui.chosen[i] = true
-		if (picks[0] != "" and picks[1] != "") or t >= CLASH_SECONDS:
+		if (picks[0] != Vector2i.ZERO and picks[1] != Vector2i.ZERO) or t >= CLASH_SECONDS:
 			break
 	clash_ui.picked.disconnect(on_pick)
-	if picks[0] == "":
-		picks[0] = ClashOverlay.SIDES.pick_random()  # an attacker who did not choose swings anywhere; a defender who did not choose is hit
+	if picks[0] == Vector2i.ZERO:
+		picks[0] = options.pick_random()  # an attacker who did not choose swings anywhere; a defender who did not choose is hit
 	clash_ui.reveal = picks.duplicate()
 	clash_ui.left_time = 0.0
-	await get_tree().create_timer(0.6, true, false, true).timeout
+	await get_tree().create_timer(0.4, true, false, true).timeout
 	clash_ui.close()
 	clash_open = false
 	return picks
 
 
 ## The attacker swings; the defender steps `side` (sideways or back) and returns, leaving an afterimage, its facing unchanged; "Dodged!".
-func _dodge(attacker: BattleUnit, defender: BattleUnit, side: String) -> void:
+func _dodge(attacker: BattleUnit, defender: BattleUnit, dir: Vector2i) -> void:
 	var av: UnitView3D = stage.views.get(attacker)
 	var dv: UnitView3D = stage.views.get(defender)
 	if av:
@@ -820,12 +819,7 @@ func _dodge(attacker: BattleUnit, defender: BattleUnit, side: String) -> void:
 		av.act("attack")
 	if stage.animate:
 		CombatAudio.play(stage, "swing_sword", 1.05)
-	var d := -Vector2(defender.facing)
-	if side != "back":
-		var s := BattlePad.board_step(board, defender.cell, Vector2(-1 if side == "left" else 1, 0))
-		if s == defender.facing or s == -defender.facing:
-			s = Vector2i(-defender.facing.y, defender.facing.x) * (1 if side == "left" else -1)
-		d = Vector2(s)
+	var d := Vector2(dir)  # the way it picked: back, away from the attacker, or to a side
 	if stage.feedback != null:
 		stage.feedback.number(defender, "Dodged!", "note")
 	if dv == null or not stage.animate:

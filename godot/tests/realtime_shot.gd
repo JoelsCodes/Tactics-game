@@ -59,9 +59,9 @@ func _ready() -> void:
 	await get_tree().create_timer(0.8).timeout
 	if s.rt.clash_target(me, BattleAction.attack(), foe.cell) != null:
 		s._resolve(me, BattleAction.attack(), foe.cell)
-		await get_tree().create_timer(0.7).timeout
+		await get_tree().create_timer(0.5).timeout
 		_save(out + "/rt_4_clash.png")
-		s.rt.clash_ui.choose("back")
+		s.rt.clash_ui.choose_dir(ClashOverlay.directions(me, foe)[0])
 		await get_tree().create_timer(0.75).timeout
 		_save(out + "/rt_5_reveal.png")
 		await get_tree().create_timer(0.45).timeout

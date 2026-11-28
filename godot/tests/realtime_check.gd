@@ -448,12 +448,14 @@ func clash() -> void:
 	get_tree().create_timer(0.2).timeout.connect(func():
 		seen.append(s.rt.clash_open and s.rt.clash_ui.visible)
 		seen.append(s.rt.clash_ui.player_side)
-		s.rt.clash_ui.choose("left"))
+		s.rt.clash_ui.choose_dir(ClashOverlay.directions(me, foe)[1]))
 	var picks: Array = await s.rt._clash_round(me, foe)
 	ok(seen.size() == 2 and seen[0], "the bars and the prompt show")
 	ok(seen.size() == 2 and seen[1] == 0, "the player is the attacker")
-	eq(picks[0], "left", "the player's pick")
-	ok(ClashOverlay.SIDES.has(picks[1]), "the foe picked a side")
+	eq(picks[0], ClashOverlay.directions(me, foe)[1], "the player's pick (a side)")
+	ok(ClashOverlay.directions(me, foe).has(picks[1]), "the foe picked one of the three")
+	var dd := ClashOverlay.directions(me, foe)
+	eq(dd[0], BattleController.dir_toward(me.cell, foe.cell), "the attacker's forward is the defender's back (one board direction)")
 	ok(not s.rt.clash_open, "the prompt closes")
 	# the outcome: the first blow dodged, the foe's counter lands
 	var foe_hp := foe.hp
