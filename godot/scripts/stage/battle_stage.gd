@@ -573,13 +573,21 @@ func _aim_at(c: Vector2i) -> void:
 
 
 func _perform() -> void:
-	var r := await _resolve(battle.current, action, aim)
+	var bu := battle.current
+	var r := await _resolve(bu, action, aim)
 	action = null
 	if not r.ok:
 		hud.say(r.error.capitalize())
 		_player_commands()
 		return
 	if _check_end():
+		return
+	if rt != null and battle.current == bu and battle.is_charging(bu):  # a real-time charge ends the caster's turn, facing its spell
+		hud.say("%s is charging. The turn ends." % bu.data.display_name)
+		if animate:
+			await get_tree().create_timer(0.5).timeout
+		if is_inside_tree() and battle.current == bu and mode != Mode.OVER:
+			end_turn()
 		return
 	_player_commands()
 

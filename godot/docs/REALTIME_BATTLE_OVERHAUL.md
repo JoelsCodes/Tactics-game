@@ -18,9 +18,10 @@ turns unless their `BattleSetup.realtime` is set. Headless tests keep the classi
 `BattleSetup.test_skills` → `BattleController.extra_skills`, so no skill file or save changes):
 - **Lightning Lance** (Elemental, 5 SP): charges for **4 seconds** (`fx.charge`), then hits everyone on a **6-tile** straight line. The line
   is fixed when it is cast, and anyone who steps off the marked tiles dodges it ("... hits nothing").
-- **A charging caster is locked on its tile** (owner, Nov 27 2026; `BattleController.is_charging`): no walk, run or roll until the spell
-  goes off (its countdown, or the start of the caster's next turn). It can still pick its end-of-turn facing. This holds for every charged
-  spell, not just the lance.
+- **Casting a charge ends the turn** (owner, Nov 27 2026; `BattleController.is_charging`, `BattleStage._perform`): the caster turns to face
+  its spell and the turn ends at once (no facing pick). Until the spell goes off it cannot walk, run, roll or turn, and it does not track
+  runners. It goes off either when its countdown reaches 0 during someone else's turn (the turns then carry on as normal) or at the start
+  of the caster's next turn, which the caster then plays as usual (move and act). This holds for every charged spell, not just the lance.
 - **Piercing Thrust** (Physical rank C, 3 SP): goes off at once and hits everyone on a **3-tile** straight line ahead.
 - A line (`fx.line`: N tiles) fires along one of the four board directions, through bodies; a wall, tree, gap or a climb past the reach
   ends it. Any tile on a line aims down that line. A frontal Piercing Thrust can start a Clash like any physical blow, even from range.

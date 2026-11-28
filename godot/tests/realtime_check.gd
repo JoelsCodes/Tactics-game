@@ -286,8 +286,12 @@ func lines() -> void:
 	b.current = king
 	b.acted = false
 	king.sp = 30
+	king.facing = -dir
 	var cast := b.perform(king, BattleAction.use(lance), start + dir * 5)
 	ok(cast.ok and cast.hits.is_empty(), "casting only marks the line " + cast.error)
+	eq(king.facing, dir, "the caster turns to its spell")
+	ok(not b.lock_facing(king, -dir), "and cannot turn away while it charges")
+	eq(king.facing, dir, "still facing the spell")
 	eq(b.telegraphs.size(), 1, "one charge")
 	if b.telegraphs.size() == 1:
 		var t: Dictionary = b.telegraphs[0]
@@ -320,6 +324,19 @@ func lines() -> void:
 			var hp2 := foe.hp
 			var miss := b.land_charge(b.telegraphs[0])
 			ok(not miss.ok and foe.hp == hp2, "stepped off the line: nothing hit")
+	# still charging when its next turn comes: it goes off first, then the turn is played as usual
+	b.telegraphs.clear()
+	b.acted = false
+	s.grid.move_occupant(foe, start + dir * 2)
+	foe.cell = start + dir * 2
+	b.perform(king, BattleAction.use(lance), start + dir * 5)
+	ok(b.is_charging(king), "charging into its next turn")
+	b.acted = false  # the caster's next turn
+	b.moved = false
+	var hp3 := foe.hp
+	var landed := b.land_telegraphs(king)
+	ok(landed.size() == 1 and landed[0].ok and foe.hp < hp3, "it goes off at the start of the turn")
+	ok(not b.acted and not b.is_charging(king) and b.move_budget(king) > 0, "and the caster acts and moves as normal")
 	s.queue_free()
 	await get_tree().process_frame
 
@@ -382,9 +399,27 @@ func burst() -> void:
 		await get_tree().process_frame
 	eq(s.rt.phase, RealtimeBurst.Phase.STILL, "time up: it stands")
 	eq(s.mode, BattleStage.Mode.IDLE, "the commands are open")
-	s.end_turn()
-	for i in 3:
-		await get_tree().process_frame
+	# casting a charged spell ends the turn at once, the caster facing the spell
+	var lance: SkillData = RealtimeTest.line_skills()[0]
+	s.battle.extra_skills = [lance]
+	bu.sp = 30
+	var lance_aims := s.battle.highlights(bu, BattleAction.use(lance))
+	ok(not lance_aims.is_empty(), "somewhere to cast the lance")
+	if not lance_aims.is_empty():
+		var at: Vector2i = lance_aims[-1]
+		var want := BattleController.dir_toward(bu.cell, at)
+		s.action = BattleAction.use(lance)
+		s.aim = at
+		await s._perform()
+		for i in 3:
+			await get_tree().process_frame
+		ok(s.battle.current != bu or s.mode == BattleStage.Mode.OVER, "casting the charge ended the turn")
+		eq(bu.facing, want, "facing the spell")
+		ok(s.battle.is_charging(bu) or s.mode == BattleStage.Mode.OVER, "still charging into the next turns")
+	else:
+		s.end_turn()
+		for i in 3:
+			await get_tree().process_frame
 	ok(s.battle.current != bu or s.mode == BattleStage.Mode.OVER, "the turn ended")
 	ok(not s.rt.meter.visible or s.battle.current.team == 0, "the meter goes with the turn")
 	s.queue_free()

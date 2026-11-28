@@ -623,6 +623,10 @@ func perform(bu: BattleUnit, action: BattleAction, aim: Vector2i) -> ActionResul
 		var pre := preview(bu, action, aim)
 		bu.sp -= pre.sp_spent
 		acted = true
+		if realtime and aim != bu.cell:  # a real-time caster turns to its spell and holds that way until it goes off (owner, Nov 27 2026)
+			bu.facing = dir_toward(bu.cell, aim)
+			bu.look = Vector2.ZERO
+			unit_faced.emit(bu)
 		telegraphs.append({"user": bu, "action": action, "aim": aim, "tiles": pre.area.tiles.duplicate(), "origin": bu.cell,
 			"time": RealtimeRules.charge_seconds(action.skill) if realtime else INF, "total": RealtimeRules.charge_seconds(action.skill) if realtime else INF})
 		telegraph_set.emit(bu, pre.area.tiles)
@@ -772,8 +776,8 @@ func _flank_followups(bu: BattleUnit, r: ActionResult) -> void:
 
 
 ## Lands every telegraphed attack `bu` charged on its last turn (call at the start of its turn); returns what each one did.
-## A caster charging a spell is locked on its tile (owner, Nov 27 2026): no walk, run or roll until the spell goes off, by its countdown or
-## at the start of the caster's next turn. It may still turn.
+## A caster charging a spell is locked (owner, Nov 27 2026): casting ends its turn facing the spell, and until the spell goes off (by its
+## countdown, or at the start of the caster's next turn, which it then plays as usual) it cannot walk, run, roll or turn.
 func is_charging(bu: BattleUnit) -> bool:
 	return telegraphs.any(func(t): return t.user == bu)
 
@@ -786,9 +790,11 @@ func land_telegraphs(bu: BattleUnit) -> Array[ActionResult]:
 			continue
 		var was := acted
 		_landing = true
+		_land_from = t.get("origin", TacticalGrid.NO_CELL)
 		acted = false
 		var r := perform(bu, t.action, t.aim)
 		_landing = false
+		_land_from = TacticalGrid.NO_CELL
 		acted = was
 		bu.sp += r.sp_spent  # it was paid for when the aim was marked
 		telegraph_landed.emit(bu, t.tiles)
@@ -922,7 +928,7 @@ func first_strikers(mover: BattleUnit, cell: Vector2i, spent: Dictionary) -> Arr
 
 ## Turns `bu` at the end of its real-time turn (after it acted or its time ran out): any of the four directions.
 func lock_facing(bu: BattleUnit, dir: Vector2i) -> bool:
-	if not is_turn_of(bu) or absi(dir.x) + absi(dir.y) != 1:
+	if not is_turn_of(bu) or absi(dir.x) + absi(dir.y) != 1 or is_charging(bu):  # a charging caster keeps facing its spell
 		return false
 	bu.facing = dir
 	bu.look = Vector2.ZERO

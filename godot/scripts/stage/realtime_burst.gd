@@ -488,7 +488,7 @@ func _screen_dir(dir: Vector2, at: Vector2) -> Vector2:
 
 func _track(runner: BattleUnit, at: Vector2, delta: float) -> void:
 	for u in battle.all_units():
-		if u == runner or u.team == runner.team or not RealtimeRules.can_react(u):
+		if u == runner or u.team == runner.team or not RealtimeRules.can_react(u) or battle.is_charging(u):  # a caster holds toward its spell
 			continue
 		var want := at - (Vector2(u.cell) + Vector2(0.5, 0.5))
 		if want.length() < 0.05:
