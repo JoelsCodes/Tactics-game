@@ -110,7 +110,7 @@ static func profile_for(a: BattleAction, anim: String, crit: bool, distance: int
 	p.merge(extra, true)
 	p["name"] = name
 	if a != null and a.skill != null and not physical_skill(a):
-		var look := SkillLook.of(a.skill)
+		var look := SkillLook.art(a.skill)
 		if look != "":
 			p["look"] = look  # the shared effect library dresses this skill (the "magic" particles stay out of it)
 	if p.has("look") and a != null and a.skill != null and not extra.has("timeline"):
@@ -216,7 +216,7 @@ func play_hits(attacker: BattleUnit, r: ActionResult, anim: String, at: Vector2i
 		return
 	var area_look := ""
 	if r.hits.size() > 1 and r.action != null and r.action.skill != null and fx_root != null and board != null and not physical_skill(r.action):
-		area_look = SkillLook.of(r.action.skill)
+		area_look = SkillLook.art(r.action.skill)
 	if area_look != "":
 		# an area skill: ONE projectile flies to the aimed tile, a ring opens there, then every target is hit together
 		var av: UnitView3D = views.get(attacker)
@@ -245,7 +245,7 @@ func _hit(attacker: BattleUnit, a: BattleAction, h: ActionResult.Hit, anim: Stri
 		CombatAudio.play(self, "miss")
 	elif h.heal:
 		number(h.target, "+%d" % h.amount if h.amount > 0 else "", "heal")
-		var heal_look := SkillLook.of(a.skill) if a != null and a.skill != null else ""
+		var heal_look := SkillLook.art(a.skill) if a != null and a.skill != null else ""
 		if tv != null and heal_look != "" and fx_root != null and tv.is_inside_tree():
 			EffectLibrary.aura(fx_root, heal_look, tv.global_position, 1.3)  # the sheet's aura wraps the one healed
 			if h.amount > 0:

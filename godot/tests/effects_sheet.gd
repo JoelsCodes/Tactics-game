@@ -10,7 +10,7 @@ func _ready() -> void:
 		var kv := a.split("=", true, 1)
 		if kv.size() == 2:
 			args[kv[0]] = kv[1]
-	var names: Array = EffectLibrary.looks().keys()
+	var names: Array = Array(String(args.looks).split(",")) if args.has("looks") else Array(SkillLook.ART_LOOKS).slice(0, 4)  # looks=water,wind,poison,void for the others
 	var vp := SubViewport.new()
 	vp.size = Vector2i(1500, 860)
 	vp.own_world_3d = true

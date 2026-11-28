@@ -14,7 +14,45 @@ const ICE_WORDS := ["frost", "ice", "glacier", "snow", "blizzard", "zero", "chil
 const SPARK_WORDS := ["spark", "static", "thunder", "storm", "lightning", "bolt", "shock", "volt", "tempest", "chain", "pulse"]
 const HOLY_WORDS := ["heal", "mend", "pray", "bless", "grace", "miracle", "sanctuary", "renew", "purify", "angel", "radiant", "hymn", "rally", "fortify", "bulwark", "phalanx", "haste", "brace", "ward", "aura", "oath", "salts", "blanket", "soup", "hat", "tune", "lollipop"]
 
+## The looks with art of their own beyond the four element looks (owner, Nov 2026). They change only what is DRAWN (`art`): the ground rules
+## (TerrainRules) still read `of`, so no damage number moves with the new art.
+const ART_LOOKS := ["fire", "ice", "spark", "holy", "water", "wind", "poison", "void"]
+const POISON_WORDS := ["poison", "venom", "spore", "plague", "blight"]
+const WATER_WORDS := ["soak", "water", "tide", "tidal", "aqua", "splash", "flood"]
+const WIND_WORDS := ["gust", "wind", "tempest", "gale", "cyclone", "whirl"]
+const POISON_HEALS := ["poison_spit"]  ## Healing-proficiency skills that harm with poison (SupportRules)
+
 static var _cache := {}
+
+
+## The effect art a skill is drawn with: "water", "wind", "poison" or "void" where it is one of those, else its element look (`of`).
+static func art(skill: SkillData) -> String:
+	if skill == null:
+		return ""
+	var own := String(skill.fx.get("look", ""))
+	if own != "" and ART_LOOKS.has(own):
+		return own
+	if skill.category == Proficiency.Category.PHYSICAL:
+		return ""
+	if skill.category == Proficiency.Category.VOID:
+		return "void"
+	if skill.category == Proficiency.Category.HEALING:  # healing stays holy, except what poisons a foe
+		return "poison" if POISON_HEALS.has(skill.support) else of(skill)
+	var n := skill.display_name.to_lower()
+	var st = skill.fx.get("status", {})
+	if skill.status == "poison" or (st is Dictionary and st.has("poison")) or _names(n, POISON_WORDS):
+		return "poison"
+	if _names(n, FIRE_WORDS):
+		return of(skill)
+	if _names(n, WATER_WORDS):
+		return "water"
+	if _names(n, WIND_WORDS):
+		return "wind"
+	return of(skill)
+
+
+static func _names(n: String, words: Array) -> bool:
+	return words.any(func(w): return (n + " ").contains(w))
 
 
 static func of(skill: SkillData) -> String:
