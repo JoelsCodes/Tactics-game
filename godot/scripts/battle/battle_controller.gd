@@ -136,6 +136,9 @@ var swords := {}
 var fleeing := {}
 var telegraphs: Array = []  ## charged attacks waiting for their caster's next turn: {user, action, aim, tiles, time (seconds left in a real-time battle, INF otherwise)}
 var _landing := false
+var _land_from := TacticalGrid.NO_CELL  ## while a charge lands: where its caster stood when it began (line skills fire from there)
+## Skills every unit has in this battle on top of its own (BattleSetup.test_skills: the real-time test duel's line skills).
+var extra_skills: Array[SkillData] = []
 var drop_chapter := 1  ## the chapter whose skill ranks the dropped relics carry (the stage sets it from the map)
 var drop_rng := RandomNumberGenerator.new()
 var _dropped := {}  ## enemies that already left a relic
@@ -375,6 +378,7 @@ func skills_of(bu: BattleUnit) -> Array[SkillData]:
 	var out: Array[SkillData] = []
 	var d := bu.data
 	if d is EnemyData and (d as EnemyData).basic_attack_only:
+		out.append_array(extra_skills)
 		return out
 	if d.skill_tree:
 		out.append_array(d.skill_tree.usable_skills())
@@ -386,6 +390,7 @@ func skills_of(bu: BattleUnit) -> Array[SkillData]:
 		out.append_array((d as EnemyData).skills)
 	if d.loadout:
 		out.append_array(d.loadout.skills())
+	out.append_array(extra_skills)
 	var seen: Array[SkillData] = []
 	for s in out:
 		if not seen.has(s):
@@ -407,7 +412,47 @@ func footprint(bu: BattleUnit, action: BattleAction) -> GeometryPattern:
 
 ## Whether the action follows the weapon style and stance (the basic attack and Physical skills) rather than the bare footprint.
 func is_styled(action: BattleAction) -> bool:
-	return action.skill == null or action.skill.is_physical()
+	return (action.skill == null or action.skill.is_physical()) and SkillFx.num(action.skill, "line") <= 0
+
+
+## A straight-line skill (fx "line": N tiles): it fires along one of the four board directions from the user and hits everyone on the
+## first N tiles, through bodies; a wall, a tree, a gap or a climb above the reach ends it. Any tile on a line aims down that line.
+func line_tiles(from: Vector2i, dir: Vector2i, n: int) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var oh := grid.height(from)
+	for i in range(1, n + 1):
+		var c := from + dir * i
+		if not grid.in_bounds(c) or grid.is_void(c) or grid.is_obstacle(c) or absf(grid.height(c) - oh) > VERTICAL_REACH:
+			break
+		out.append(c)
+	return out
+
+
+func _line_aims(bu: BattleUnit, n: int) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for d in TacticalMath.ORTHOGONAL:
+		out.append_array(line_tiles(bu.cell, d, n))
+	return out
+
+
+## A charged line lands on the tiles it marked, from where the caster stood when it began (it may have walked off since).
+func _line_area(bu: BattleUnit, n: int, aim: Vector2i) -> TargetArea:
+	var from := _land_from if _landing and _land_from != TacticalGrid.NO_CELL else bu.cell
+	var area := TargetArea.new()
+	area.origin = from
+	area.aim = aim
+	var d := aim - from
+	if (d.x != 0 and d.y != 0) or d == Vector2i.ZERO:
+		return area
+	var tiles := line_tiles(from, Vector2i(signi(d.x), signi(d.y)), n)
+	if not tiles.has(aim):
+		return area
+	area.tiles = tiles
+	for t in tiles:
+		if t != bu.cell and grid.is_occupied(t):
+			area.occupants.append(grid.occupant(t))
+	area.tiles.assign(area.tiles.filter(func(t): return t != bu.cell))  # a caster who walked into its own line is not hit by it
+	return area
 
 
 ## The unit's weapon style geometry (King without a style).
@@ -423,6 +468,8 @@ func highlights(bu: BattleUnit, action: BattleAction) -> Array[Vector2i]:
 		return _hop_cells(bu)
 	if SkillFx.flag(action.skill, "self_only"):
 		return [bu.cell]
+	if SkillFx.num(action.skill, "line") > 0:
+		return _line_aims(bu, SkillFx.num(action.skill, "line"))
 	if is_styled(action):
 		return StyleResolver.targetable(grid, bu.cell, geometry_of(bu), bu.stance(), bu.facing)
 	return GeometryResolver.targetable(grid, bu.cell, footprint(bu, action))
@@ -512,6 +559,8 @@ func preview(bu: BattleUnit, action: BattleAction, aim: Vector2i, mult := -1.0, 
 		r.area.aim = bu.cell
 		r.area.tiles = [bu.cell]
 		r.area.occupants = [bu]
+	elif SkillFx.num(action.skill, "line") > 0:
+		r.area = _line_area(bu, SkillFx.num(action.skill, "line"), aim)
 	elif known_area != null and is_styled(action):
 		r.area = known_area
 	elif is_styled(action):
@@ -573,7 +622,7 @@ func perform(bu: BattleUnit, action: BattleAction, aim: Vector2i) -> ActionResul
 		var pre := preview(bu, action, aim)
 		bu.sp -= pre.sp_spent
 		acted = true
-		telegraphs.append({"user": bu, "action": action, "aim": aim, "tiles": pre.area.tiles.duplicate(),
+		telegraphs.append({"user": bu, "action": action, "aim": aim, "tiles": pre.area.tiles.duplicate(), "origin": bu.cell,
 			"time": RealtimeRules.charge_seconds(action.skill) if realtime else INF, "total": RealtimeRules.charge_seconds(action.skill) if realtime else INF})
 		telegraph_set.emit(bu, pre.area.tiles)
 		pre.hits.clear()
@@ -770,9 +819,11 @@ func land_charge(t: Dictionary) -> ActionResult:
 		return ActionResult.refused("the caster is down")
 	var keep := {"acted": acted, "moved": moved, "walked": walked, "budget": walk_budget}
 	_landing = true
+	_land_from = t.get("origin", TacticalGrid.NO_CELL)
 	acted = false
 	var r := perform(bu, t.action, t.aim)
 	_landing = false
+	_land_from = TacticalGrid.NO_CELL
 	acted = keep.acted
 	moved = keep.moved
 	walked = keep.walked

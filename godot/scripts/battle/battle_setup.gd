@@ -50,6 +50,8 @@ var force_co_captain := ""
 var realtime := false
 ## The King fights alone: nobody from the party is deployed (the real-time test duel, scenes/realtime_test.tscn).
 var solo := false
+## Skills every unit on the field gets for this battle only (BattleController.extra_skills): the real-time test duel's line skills.
+var test_skills: Array[SkillData] = []
 
 
 ## Who fights beside the King: the remembered party, or only the named companion when the battle forces one (`force_co_captain`),

@@ -87,7 +87,7 @@ static func turn_rate(bu: BattleUnit) -> float:
 static func charges(skill: SkillData) -> bool:
 	if skill == null:
 		return false
-	if SkillFx.flag(skill, "telegraph"):
+	if SkillFx.flag(skill, "telegraph") or float(skill.fx.get("charge", 0.0)) > 0.0:
 		return true
 	if SupportRules.is_support(skill):
 		return false
@@ -100,6 +100,8 @@ static func charges(skill: SkillData) -> bool:
 static func charge_seconds(skill: SkillData) -> float:
 	if skill == null:
 		return 4.5
+	if float(skill.fx.get("charge", 0.0)) > 0.0:  # a skill's own charge time (fx "charge": seconds)
+		return float(skill.fx["charge"])
 	match skill.rank:
 		SkillData.Rank.S:
 			return 6.0

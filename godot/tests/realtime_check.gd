@@ -21,6 +21,7 @@ func _ready() -> void:
 	SaveSystem.dir = "user://test_saves_realtime"
 	rules()
 	controller()
+	await lines()
 	await burst()
 	await pad_realtime()
 	await pad_classic()
@@ -220,6 +221,101 @@ func controller() -> void:
 		ok(b.moved, "it counts as moving for the turn order")
 	ok(b.lock_facing(king, Vector2i(1, 0)), "the end-of-turn facing")
 	eq(king.facing, Vector2i(1, 0), "faces that way")
+	s.queue_free()
+	await get_tree().process_frame
+
+
+## The test duel's straight-line skills (RealtimeTest.line_skills): Lightning Lance charges 4 s down a 6-tile line, Piercing Thrust hits 3 tiles at once.
+func lines() -> void:
+	var s := make_stage(false)
+	var b := s.battle
+	b.realtime = true
+	var king := b.deployment.king
+	var foe: BattleUnit = null
+	for e in b.enemies:
+		if not e.is_down():
+			foe = e
+			break
+	var skills := RealtimeTest.line_skills()
+	var lance: SkillData = skills[0]
+	var thrust: SkillData = skills[1]
+	b.extra_skills = skills
+	ok(b.skills_of(king).has(lance) and b.skills_of(king).has(thrust), "the king has both line skills")
+	ok(b.skills_of(foe).has(lance) and b.skills_of(foe).has(thrust), "so does the foe")
+	ok(RealtimeRules.charges(lance), "the lance charges")
+	eq(RealtimeRules.charge_seconds(lance), 4.0, "for 4 seconds")
+	ok(not RealtimeRules.charges(thrust), "the thrust goes off at once")
+	# a flat, open stretch of 6 tiles: the king at one end, the foe 2 tiles down it
+	var start := TacticalGrid.NO_CELL
+	var dir := Vector2i.ZERO
+	for x in s.grid.width:
+		for y in s.grid.depth:
+			var c := Vector2i(x, y)
+			for d in TacticalMath.ORTHOGONAL:
+				var good := true
+				for i in 7:
+					var t: Vector2i = c + d * i
+					if not s.grid.in_bounds(t) or (not s.grid.can_stand(t) and s.grid.occupant(t) != king and s.grid.occupant(t) != foe) or absf(s.grid.height(t) - s.grid.height(c)) > 0.01:
+						good = false
+						break
+				if good:
+					start = c
+					dir = d
+					break
+			if start != TacticalGrid.NO_CELL:
+				break
+		if start != TacticalGrid.NO_CELL:
+			break
+	ok(start != TacticalGrid.NO_CELL, "an open stretch of 7 tiles")
+	if start == TacticalGrid.NO_CELL:
+		s.queue_free()
+		return
+	s.grid.move_occupant(king, start)
+	king.cell = start
+	s.grid.move_occupant(foe, start + dir * 2)
+	foe.cell = start + dir * 2
+	var aims := b.highlights(king, BattleAction.use(thrust))
+	ok(aims.has(start + dir * 3), "the thrust reaches 3 tiles, past the foe")
+	ok(not aims.has(start + dir * 4), "and no further")
+	ok(not aims.has(start + dir + Vector2i(dir.y, dir.x)), "never diagonally")
+	var pr := b.preview(king, BattleAction.use(thrust), start + dir)
+	ok(pr.hits.any(func(x): return x.target == foe), "aimed at the near tile, the thrust still runs through to the foe")
+	eq(pr.area.tiles.size(), 3, "3 tiles on the line")
+	ok(b.highlights(king, BattleAction.use(lance)).has(start + dir * 6), "the lance reaches 6 tiles")
+	# the lance charges, then lands on its marked line
+	b.current = king
+	b.acted = false
+	king.sp = 30
+	var cast := b.perform(king, BattleAction.use(lance), start + dir * 5)
+	ok(cast.ok and cast.hits.is_empty(), "casting only marks the line " + cast.error)
+	eq(b.telegraphs.size(), 1, "one charge")
+	if b.telegraphs.size() == 1:
+		var t: Dictionary = b.telegraphs[0]
+		eq(float(t.time), 4.0, "4 seconds on its timer")
+		ok(t.tiles.has(foe.cell), "the foe stands on the marked line")
+		eq(b.tick_charges(3.9).size(), 0, "not at 3.9 s")
+		eq(b.tick_charges(0.2).size(), 1, "due at 4 s")
+		# the caster walks off: the bolt still runs down the line it marked
+		var side := start + Vector2i(dir.y, dir.x)
+		if s.grid.can_stand(side):
+			s.grid.move_occupant(king, side)
+			king.cell = side
+		var hp := foe.hp
+		var lr := b.land_charge(t)
+		ok(lr.ok and foe.hp < hp, "it lands on the foe " + lr.error)
+	# a foe that steps off the line dodges it
+	b.acted = false
+	s.grid.move_occupant(king, start)
+	king.cell = start
+	b.perform(king, BattleAction.use(lance), start + dir * 5)
+	if b.telegraphs.size() == 1:
+		var off := foe.cell + Vector2i(dir.y, dir.x)
+		if s.grid.can_stand(off):
+			s.grid.move_occupant(foe, off)
+			foe.cell = off
+			var hp2 := foe.hp
+			var miss := b.land_charge(b.telegraphs[0])
+			ok(not miss.ok and foe.hp == hp2, "stepped off the line: nothing hit")
 	s.queue_free()
 	await get_tree().process_frame
 

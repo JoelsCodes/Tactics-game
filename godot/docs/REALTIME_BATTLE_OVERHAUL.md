@@ -14,6 +14,14 @@ system, don't start from scratch", "do all the steps".
 **Where it is on:** every **Proving Grounds** battle on this branch (`RealtimeRules.on_for_proving_grounds`); story battles keep the classic
 turns unless their `BattleSetup.realtime` is set. Headless tests keep the classic turns (they drive taps, not a clock).
 
+**Line skills in the test duel** (owner, Nov 27 2026; `RealtimeTest.line_skills`, given to everyone on the field through
+`BattleSetup.test_skills` → `BattleController.extra_skills`, so no skill file or save changes):
+- **Lightning Lance** (Elemental, 5 SP): charges for **4 seconds** (`fx.charge`), then hits everyone on a **6-tile** straight line. The line
+  is fixed when it is cast: the caster may walk off, and anyone who steps off the marked tiles dodges it ("... hits nothing").
+- **Piercing Thrust** (Physical rank C, 3 SP): goes off at once and hits everyone on a **3-tile** straight line ahead.
+- A line (`fx.line`: N tiles) fires along one of the four board directions, through bodies; a wall, tree, gap or a climb past the reach
+  ends it. Any tile on a line aims down that line. A frontal Piercing Thrust can start a Clash like any physical blow, even from range.
+
 **Controls in a real-time turn**
 | Key | What it does |
 |---|---|

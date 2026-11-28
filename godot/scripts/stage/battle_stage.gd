@@ -140,6 +140,8 @@ func _ready() -> void:
 		setup.populate(self)
 	else:
 		SampleBattle.populate(self)
+	if setup != null:
+		battle.extra_skills = setup.test_skills
 	if setup != null and setup.objective != "":
 		hud.set_objective(setup.objective)
 	if setup != null and not setup.rules.is_empty():
@@ -716,6 +718,11 @@ func land_charge(t: Dictionary) -> void:
 	var r := battle.land_charge(t)
 	show_warnings()
 	if not r.ok:
+		if r.error == "no valid target there" and not bu.is_down():  # everyone stepped off the marked tiles
+			var cv: UnitView3D = views.get(bu)
+			if cv:
+				cv.act("cast")
+			hud.say("%s's %s hits nothing." % [bu.data.display_name, t.action.display_name()])
 		return
 	var v: UnitView3D = views.get(bu)
 	if v:
