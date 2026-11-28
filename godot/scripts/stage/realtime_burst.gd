@@ -5,10 +5,10 @@ extends Node
 ##
 ## A player unit's turn:
 ##   BURST   the clock (RealtimeRules.burst_seconds) runs and the unit runs freely: WASD / arrows steer (in screen directions), a click on a
-##           glowing tile runs there, Shift dodge-rolls. Each tile entered costs stamina (Move; a climb costs more). The clock stops while the
+##           glowing tile runs there, Shift dodge-rolls. Only the clock limits the run (rough ground and climbs slow it). The clock stops while the
 ##           Attack / Abilities / Items menus are open or a tile is being aimed. Charged spells count down and units of the other side turn to
 ##           track the runner.
-##   STILL   time or stamina has run out: the unit stays where it is; it may still act (menus are untimed), turn (Q / E) or end its turn.
+##   STILL   time has run out: the unit stays where it is; it may still act (menus are untimed), turn (Q / E) or end its turn.
 ##   FACING  it has acted: pick the way it faces until its next turn (a glowing tile, Q / E), then End turn (or Enter).
 ## Enemy turns walk in real time too, so charges tick and the party's units track them and strike first.
 ## The camera keeps the owner's locked view; F10 tries a gentle push-in toward the runner (off unless switched on), F9 changes the burst length.
@@ -21,8 +21,9 @@ var board: Board3D
 var unit: BattleUnit  ## the player unit whose turn it is (null on enemy turns)
 var phase := Phase.NONE
 var time_left := 0.0
-var stamina := 0
-var stamina_max := 0
+var _drag := 1.0  ## how many times longer the tile underfoot takes (rough ground, a climb)
+var _roll_wait := 0.0  ## seconds of clock before the next dodge-roll
+var _shown_reach := -1  ## the reach (in tiles) the glowing tiles were drawn for
 var pos := Vector2.ZERO  ## the runner on the board, in tile units (a tile's centre is cell + 0.5)
 var mover: BattleUnit  ## whoever is running right now (the player unit, or an enemy walking)
 var mover_pos := Vector2.ZERO
@@ -74,14 +75,14 @@ func begin(bu: BattleUnit) -> void:
 	unit = bu
 	mover = bu
 	phase = Phase.BURST
-	time_left = RealtimeRules.burst_seconds
-	stamina = battle.move_budget(bu)
-	stamina_max = maxi(stamina, 1)
+	time_left = maxf(0.0, RealtimeRules.burst_seconds - bu.slow * RealtimeRules.seconds_per_tile(bu))  # a slowed unit gets less clock
+	_drag = 1.0
+	_roll_wait = 0.0
 	pos = Vector2(bu.cell) + Vector2(0.5, 0.5)
 	mover_pos = pos
 	_settle_y = board.top_point(bu.cell.x, bu.cell.y).y
 	meter.visible = true
-	if stamina <= 0:
+	if battle.move_budget(bu) <= 0 or time_left <= 0.0:  # rooted, or still charging
 		phase = Phase.STILL
 
 
@@ -99,11 +100,10 @@ func commands(bu: BattleUnit) -> bool:
 	stage.highlights.clear_all()
 	stage.action = null
 	if battle.acted and battle.walk_budget >= 0 and not battle.moved and time_left > 0.0:
-		phase = Phase.BURST  # Quick Jab: the run goes on with what the stamina had left
-		stamina = battle.move_budget(bu)
+		phase = Phase.BURST  # Quick Jab: the run goes on with the time left
 	elif battle.acted:
 		phase = Phase.FACING
-	if phase == Phase.BURST and (stamina <= 0 or time_left <= 0.0):
+	if phase == Phase.BURST and (battle.move_budget(bu) <= 0 or time_left <= 0.0):
 		phase = Phase.STILL
 	match phase:
 		Phase.BURST:
@@ -122,15 +122,24 @@ func commands(bu: BattleUnit) -> bool:
 func _show_reach() -> void:
 	if unit == null:
 		return
+	_shown_reach = _reach_limit()
 	var came := _reach()
 	stage.highlights.show_cells(TileHighlights.Kind.MOVE, came.keys().filter(func(c): return c != unit.cell))
 
 
-## Every tile the runner can reach with the stamina it has, paid the way a run pays (terrain cost, a climb VAULT_COST more; free tiles only):
+## How many open-ground tiles the time left is good for (0 while the unit cannot walk).
+func _reach_limit() -> int:
+	if battle.move_budget(unit) <= 0:
+		return 0
+	return int(time_left / RealtimeRules.seconds_per_tile(unit) + 0.001)
+
+
+## Every tile the runner can reach in the time left (rough ground takes longer, a climb VAULT_COST tiles' time more; free tiles only):
 ## tile -> the tile it is reached from.
 func _reach() -> Dictionary:
 	var g := stage.grid
 	var jump := unit.stat(StatModifier.Stat.JUMP)
+	var limit := _reach_limit()
 	var best := {unit.cell: 0}
 	var came := {unit.cell: unit.cell}
 	var open: Array[Vector2i] = [unit.cell]
@@ -148,7 +157,7 @@ func _reach() -> Dictionary:
 			if sc < 0:
 				continue
 			var nc: int = best[c] + sc + (RealtimeRules.VAULT_COST if g.height(n) - g.height(c) >= 1.0 else 0)
-			if nc > stamina or (best.has(n) and best[n] <= nc):
+			if nc > limit or (best.has(n) and best[n] <= nc):
 				continue
 			best[n] = nc
 			came[n] = c
@@ -245,20 +254,17 @@ func _process(delta: float) -> void:
 		_show_wedges(unit)
 		if time_left <= 0.0:
 			_stop("Time!")
-		elif stamina <= 0 and _walk_path.is_empty() and _roll_left <= 0.0 and _near_centre():
-			_stop("Out of stamina!")
+		elif _walk_path.is_empty() and _reach_limit() != _shown_reach and stage.mode == BattleStage.Mode.MOVE:
+			stage.highlights.clear(TileHighlights.Kind.MOVE)
+			_show_reach()  # the glowing tiles shrink as the clock runs
 	elif phase == Phase.BURST:
 		_idle_anim()
 	if meter.visible and unit != null:
-		meter.show_state(time_left, RealtimeRules.burst_seconds, stamina, stamina_max, phase == Phase.BURST and not _clock_free() and not _busy,
+		meter.show_state(time_left, RealtimeRules.burst_seconds, phase == Phase.BURST and not _clock_free() and not _busy,
 			["", "RUN", "STAND", "FACE"][phase])
 
 
-func _near_centre() -> bool:
-	return pos.distance_to(Vector2(unit.cell) + Vector2(0.5, 0.5)) < 0.08
-
-
-## The run ends early (time or stamina): the unit settles on its tile and may still act.
+## The run ends (time): the unit settles on its tile and may still act.
 func _stop(why: String) -> void:
 	_walk_path.clear()
 	_roll_left = 0.0
@@ -300,7 +306,8 @@ var pad_stick := Vector2.ZERO  ## the controller's left stick while it runs the 
 func _steer(delta: float) -> void:
 	var spt := RealtimeRules.seconds_per_tile(unit)
 	var dir := Vector2.ZERO
-	var dist := delta / spt
+	var dist := delta / (spt * _drag)
+	_roll_wait = maxf(0.0, _roll_wait - delta)
 	var rolling := _roll_left > 0.0
 	if rolling:
 		_roll_left -= delta
@@ -330,11 +337,6 @@ func _steer(delta: float) -> void:
 			else:
 				dir = (goal - pos).normalized()
 				dist = minf(dist, pos.distance_to(goal))
-		elif stamina <= 0 or not _near_centre():
-			var centre := Vector2(unit.cell) + Vector2(0.5, 0.5)  # with nothing pressed, a unit out of stamina drifts to its tile's centre
-			if stamina <= 0 and pos.distance_to(centre) > 0.01:
-				dir = (centre - pos).normalized()
-				dist = minf(dist, pos.distance_to(centre))
 	if dir == Vector2.ZERO:
 		_idle_anim()
 		_place_view()
@@ -368,21 +370,18 @@ func _advance(dir: Vector2, dist: float, rolling: bool) -> void:
 	mover_pos = pos
 
 
-## Whether the runner may step onto `to` now, and if so it does (pays the stamina).
+## Whether the runner may step onto `to` now, and if so it does.
 func _enter(to: Vector2i, rolling: bool) -> bool:
 	var g := stage.grid
-	if not g.in_bounds(to) or g.is_occupied(to):
+	if battle.move_budget(unit) <= 0 or not g.in_bounds(to) or g.is_occupied(to):
 		return false
 	var sc := g.step_cost(unit.cell, to, unit.stat(StatModifier.Stat.JUMP))
 	if sc < 0:
 		return false
 	var climb := g.height(to) - g.height(unit.cell) >= 1.0
-	var cost := (0 if rolling else sc) + (RealtimeRules.VAULT_COST if climb else 0)
-	if cost > stamina:
-		return false
 	if not battle.run_step(unit, to):
 		return false
-	stamina -= cost
+	_drag = float((1 if rolling else maxi(1, sc)) + (RealtimeRules.VAULT_COST if climb else 0))
 	stage.focus_cell(to)
 	if stage.animate:
 		CombatAudio.play(stage, "step", randf_range(0.85, 1.15), -2.0)
@@ -395,12 +394,12 @@ func _enter(to: Vector2i, rolling: bool) -> bool:
 	return true
 
 
-## Shift: a dodge-roll of ROLL_TILES the way the unit is going (or facing), for ROLL_COST stamina.
+## Shift: a dodge-roll of ROLL_TILES the way the unit is going (or facing); then ROLL_COOLDOWN seconds of clock before the next.
 func _roll() -> bool:
-	if phase != Phase.BURST or unit == null or battle.current != unit or not _clock_free() or _roll_left > 0.0 or stamina < RealtimeRules.ROLL_COST or battle.is_charging(unit):
+	if phase != Phase.BURST or unit == null or battle.current != unit or not _clock_free() or _roll_left > 0.0 or _roll_wait > 0.0 or battle.move_budget(unit) <= 0:
 		return false
 	var d := _last_dir if _last_dir != Vector2.ZERO else Vector2(unit.facing)
-	stamina -= RealtimeRules.ROLL_COST
+	_roll_wait = RealtimeRules.ROLL_COOLDOWN
 	_roll_dir = d.normalized()
 	_roll_left = RealtimeRules.ROLL_SECONDS
 	_walk_path.clear()
@@ -634,8 +633,10 @@ func enemy_walk(bu: BattleUnit, to: Vector2i) -> void:
 		if v:
 			v.face(board.screen_dir(step - from, from))
 		stage.focus_cell(step)
+		var rough := maxi(1, stage.grid.step_cost(from, step, bu.stat(StatModifier.Stat.JUMP))) + (RealtimeRules.VAULT_COST if stage.grid.height(step) - stage.grid.height(from) >= 1.0 else 0)
+		var secs := spt * rough
 		var t := 0.0
-		while t < spt:
+		while t < secs:
 			await get_tree().process_frame
 			if not is_inside_tree():
 				return
@@ -645,7 +646,7 @@ func enemy_walk(bu: BattleUnit, to: Vector2i) -> void:
 					return
 			var dt := get_process_delta_time()
 			t += dt
-			var k := clampf(t / spt, 0.0, 1.0)
+			var k := clampf(t / secs, 0.0, 1.0)
 			if v:
 				v.position = a.lerp(b, k) + Vector3(0, sin(k * PI) * (0.25 if b.y - a.y >= 0.3 else 0.0), 0)
 			var at := Vector2(a.x, a.z).lerp(Vector2(b.x, b.z), k)
@@ -806,28 +807,24 @@ func _camera(delta: float) -> void:
 		stage.frame_board()
 
 
-## The clock and stamina on screen, under the turn order.
+## The turn's clock on screen, under the turn order.
 class BurstMeter:
 	extends Control
 	var _time := 0.0
 	var _time_max := 6.0
-	var _stam := 0
-	var _stam_max := 1
 	var _paused := false
 	var _tag := ""
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		custom_minimum_size = Vector2(560, 70)
+		custom_minimum_size = Vector2(560, 40)
 		size = custom_minimum_size
 		set_anchors_preset(Control.PRESET_CENTER_TOP)
 		position = Vector2(-280, BattleHud.TOP_BAND + 4)
 
-	func show_state(t: float, t_max: float, st: int, st_max: int, paused: bool, tag: String) -> void:
+	func show_state(t: float, t_max: float, paused: bool, tag: String) -> void:
 		_time = t
 		_time_max = t_max
-		_stam = st
-		_stam_max = maxi(1, st_max)
 		_paused = paused
 		_tag = tag
 		position.x = (get_parent().size.x - size.x) / 2.0 if get_parent() is Control else position.x
@@ -839,16 +836,11 @@ class BurstMeter:
 		draw_rect(Rect2(Vector2.ZERO, size), HudStyle.LINE, false, 1.5)
 		var f := HudStyle.font(true)
 		draw_string(f, Vector2(14, 26), "TIME", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, HudStyle.MUTED)
-		var bx := 110.0
-		var bw := w - bx - 120
+		var bx := 80.0
+		var bw := w - bx - 190
 		draw_rect(Rect2(bx, 12, bw, 16), Color(0, 0, 0, 0.5))
 		var k := clampf(_time / maxf(_time_max, 0.01), 0.0, 1.0)
 		var col := HudStyle.GOLD if k > 0.3 else HudStyle.ENEMY
 		draw_rect(Rect2(bx, 12, bw * k, 16), col)
-		draw_string(f, Vector2(w - 104, 28), ("PAUSED" if _paused else "%.1f s" % _time), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, HudStyle.TEXT if not _paused else HudStyle.ICE)
-		draw_string(f, Vector2(14, 58), "STAMINA", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, HudStyle.MUTED)
-		var gap := 4.0
-		var sw := (bw - gap * (_stam_max - 1)) / float(_stam_max)
-		for i in _stam_max:
-			draw_rect(Rect2(bx + i * (sw + gap), 44, sw, 16), HudStyle.HP if i < _stam else Color(0, 0, 0, 0.5))
-		draw_string(f, Vector2(w - 104, 60), _tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, HudStyle.CYAN)
+		draw_string(f, Vector2(w - 176, 28), ("PAUSED" if _paused else "%.1f s" % _time), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, HudStyle.TEXT if not _paused else HudStyle.ICE)
+		draw_string(f, Vector2(w - 76, 28), _tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, HudStyle.CYAN)

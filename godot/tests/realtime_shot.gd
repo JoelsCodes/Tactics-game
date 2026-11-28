@@ -1,6 +1,6 @@
 extends Node
 ## Screenshots of the real-time test duel (on a real display): godot --path godot res://tests/realtime_shot.tscn -- out=<dir>
-## 1 the first player turn (clock, stamina, the reach, the foe's cone), 2 mid-run toward the foe, 3 the Attack menu open (the clock paused).
+## 1 the first player turn (clock, the reach, the foe's cone), 2 mid-run toward the foe, 3 the Attack menu open (the clock paused).
 
 const RealtimeTest := preload("res://scripts/dev/realtime_test.gd")
 

@@ -4,7 +4,7 @@ extends RefCounted
 ## functions live here, so the stage (RealtimeBurst) and the rules (BattleController) agree and the tests can read them.
 ##
 ## The turn order is the usual CT timeline. Inside a turn the acting unit gets a burst: BURST_SECONDS of real time (frozen while a menu is
-## open) and a stamina of Move tiles; it runs freely until either runs out. Speed sets how fast it runs. Strong spells are charged: they
+## open) and runs freely until it ends: there is no stamina (owner, Nov 28 2026). Speed sets how fast it runs. Strong spells are charged: they
 ## wait CHARGE_SECONDS of burst time (anyone's) or until their caster's next turn, whichever comes first. Units not acting turn toward a
 ## unit running near them at their turn rate, guard by direction (no hit chance: FRONT_GUARD...) and react with Counter.
 
@@ -18,9 +18,10 @@ const AVERAGE_SPEED := 6.0  ## CharacterStats.speed starts at 6
 const FASTEST_TILE := 0.25  ## nobody runs a tile faster than this...
 const SLOWEST_TILE := 0.9  ## ...or slower than this
 
-## Climbing a level (a vault) costs this much stamina on top of the step; a dodge-roll costs ROLL_COST and carries ROLL_TILES.
+## Climbing a level (a vault) takes this many extra tiles' time; a dodge-roll carries ROLL_TILES, then waits ROLL_COOLDOWN seconds of clock
+## (so chained rolls cannot replace running).
 const VAULT_COST := 1
-const ROLL_COST := 1
+const ROLL_COOLDOWN := 1.0
 const ROLL_TILES := 1.5
 const ROLL_SECONDS := 0.25
 
@@ -72,6 +73,11 @@ static func cycle_burst() -> float:
 static func seconds_per_tile(bu: BattleUnit) -> float:
 	var spd := float(maxi(1, bu.stat(StatModifier.Stat.SPEED)))  # Haste (+50%) and Slowed (-40%) are already in the stat
 	return clampf(SECONDS_PER_TILE * AVERAGE_SPEED / spd, FASTEST_TILE, SLOWEST_TILE)
+
+
+## How many open-ground tiles `bu` can run in one turn's clock (the reach the enemy planner and the threat view use).
+static func run_tiles(bu: BattleUnit) -> int:
+	return int(burst_seconds / seconds_per_tile(bu) + 0.001)
 
 
 ## Degrees a second `bu` can turn while tracking a runner.

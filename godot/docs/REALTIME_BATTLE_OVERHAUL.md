@@ -31,7 +31,7 @@ turns unless their `BattleSetup.realtime` is set. Headless tests keep the classi
 |---|---|
 | WASD / arrows | run (in screen directions; works in any of the four camera views) |
 | Click a glowing tile | run there |
-| Shift | dodge-roll (1.5 tiles, 1 stamina; rolls slip through threat cones) |
+| Shift | dodge-roll (1.5 tiles, then 1 s of clock before the next; rolls slip through threat cones) |
 | Attack / Abilities / Items | open the menu: **the clock stops** until you act or Cancel |
 | Q / E or click a tile beside the unit | turn (after acting: the end-of-turn facing) |
 | Enter or End turn | end the turn |
@@ -54,7 +54,7 @@ controller support?"). Xbox names; on a PlayStation pad A = Cross, B = Circle, X
 | Back / View | enemy threat range |
 Only the battle screen has it: the barracks, world map and base still need a mouse or keyboard.
 
-**On screen:** a TIME bar and STAMINA pips under the turn order; while you run, red cones on the ground show where each enemy is guarding
+**On screen:** a TIME bar under the turn order; while you run, red cones on the ground show where each enemy is guarding
 (they turn to follow you, slow units slowly); a charging spell shows its name and seconds left over the caster and its red tiles on the ground;
 "Counter!" pops up when it fires; the damage preview shows **Guard -30% / -15% / 0%** instead of a hit chance.
 
@@ -62,7 +62,7 @@ Only the battle screen has it: the barracks, world map and base still need a mou
 | File | What |
 |---|---|
 | `scripts/battle/realtime_rules.gd` (new) | every number and rule: run speed, turn rate, which spells charge and for how long, reactions, angles |
-| `scripts/stage/realtime_burst.gd` (new) | the turn on screen: clock, stamina, free running, click-runs, rolls, tracking, cones, charge countdowns, enemy runs, the meter, the push-in |
+| `scripts/stage/realtime_burst.gd` (new) | the turn on screen: clock, free running, click-runs, rolls, tracking, cones, charge countdowns, enemy runs, the meter, the push-in |
 | `scripts/battle/battle_controller.gd` | `realtime` switch; `angle_of` reads a tracked `look`; no hit chance (`hit_percent_for` 100) and the guard by direction in `preview` and `reaction_strike`; Counter (`_counters`); `reaction_strike`; charges with a time (`tick_charges`, `land_charge`); `run_step`, `lock_facing` |
 | `scripts/stage/battle_stage.gd` | creates the burst for real-time battles and hands it the turn's moments (commands, taps, turning, enemy walks, end of turn); `land_charge`, `show_warnings` |
 | `scripts/units/battle_unit.gd` | `look` (a free angle while tracking) |
@@ -72,7 +72,10 @@ Only the battle screen has it: the barracks, world map and base still need a mou
 **Decisions made while building (easy to change, all in `RealtimeRules`):**
 - When time runs out you **stop where you are but may still act** (menus are untimed), turn, or end the turn. The strict reading ("time up =
   turn over") is a one-line change in `RealtimeBurst._stop`.
-- Stamina is paid **per tile entered** (terrain cost; a climb +1); a roll pays 1 up front and its tiles are free.
+- **No stamina (owner, Nov 28 2026: "remove stamina").** Only the clock limits a run, for both sides: at average Speed, 12 open tiles in 6 s
+  (`BattleController.full_walk`; the enemy planner and the threat view use it too). Rough ground and climbs slow the runner; a slowed unit
+  (water and the like) starts with less clock; rooted and charging units cannot move. The Move stat no longer matters in real-time turns.
+  Rolls wait 1 s of clock between each (`ROLL_COOLDOWN`). The design sections below still describe stamina as the original proposal.
 - Charged spells: elemental and void spells of rank B (3 s), A (4.5 s), S (6 s), plus any "telegraph" skill. Heals, buffs, status and physical
   skills go off at once.
 - **No hit chance (owner, Nov 27 2026: "remove hit chance and instead add damage reduction per direction").** Every blow and status lands.

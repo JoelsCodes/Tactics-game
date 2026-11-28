@@ -299,11 +299,16 @@ func threat_cells() -> Array[Vector2i]:
 	return out
 
 
-## The move points a walk may use now: the full MOVE stat, or what a reopened walk has left.
+## A whole turn's walk: the MOVE stat, or in a real-time battle all the tiles the clock allows.
+func full_walk(bu: BattleUnit) -> int:
+	return RealtimeRules.run_tiles(bu) if realtime else bu.stat(StatModifier.Stat.MOVE)
+
+
+## The move points a walk may use now: the full walk, or what a reopened walk has left.
 func move_budget(bu: BattleUnit) -> int:
 	if bu.has_status(BattleUnit.ROOT) or is_charging(bu):
 		return 0
-	var base := walk_budget if walk_budget >= 0 else bu.stat(StatModifier.Stat.MOVE)
+	var base := walk_budget if walk_budget >= 0 else full_walk(bu)
 	return maxi(0, base - bu.slow)
 
 
@@ -674,8 +679,8 @@ func perform(bu: BattleUnit, action: BattleAction, aim: Vector2i) -> ActionResul
 		grid.move_occupant(bu, aim)
 		bu.cell = aim
 	# Quick Jab (allows_move_after): the walk is open again with the move points the first walk left
-	if action.skill != null and action.skill.allows_move_after and moved and bu.stat(StatModifier.Stat.MOVE) > walked:
-		walk_budget = bu.stat(StatModifier.Stat.MOVE) - walked
+	if action.skill != null and action.skill.allows_move_after and moved and full_walk(bu) > walked:
+		walk_budget = full_walk(bu) - walked
 		moved = false
 	for h in r.hits:
 		if h.missed:
@@ -922,7 +927,7 @@ func lock_facing(bu: BattleUnit, dir: Vector2i) -> bool:
 	return true
 
 
-## A step of a real-time run: `bu` goes from its tile to the neighbouring `to` (the stage checks the rules and pays the stamina). It counts as
+## A step of a real-time run: `bu` goes from its tile to the neighbouring `to` (the stage checks the rules and the clock). It counts as
 ## the turn's walk for the turn order.
 func run_step(bu: BattleUnit, to: Vector2i) -> bool:
 	if not is_turn_of(bu) or is_charging(bu) or not grid.move_occupant(bu, to):

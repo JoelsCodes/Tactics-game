@@ -288,7 +288,7 @@ func lines() -> void:
 		eq(b.tick_charges(3.9).size(), 0, "not at 3.9 s")
 		# the caster is locked on its tile while it charges
 		ok(b.is_charging(king), "the king is charging")
-		eq(b.move_budget(king), 0, "no stamina while charging")
+		eq(b.move_budget(king), 0, "no walking while charging")
 		var side := start + Vector2i(dir.y, dir.x)
 		b.moved = false
 		ok(not b.run_step(king, side), "cannot run while charging")
@@ -349,8 +349,9 @@ func burst() -> void:
 		s.queue_free()
 		return
 	eq(s.rt.phase, RealtimeBurst.Phase.BURST, "it starts with the run")
-	ok(s.rt.meter.visible, "the clock and stamina show")
-	eq(s.rt.stamina, s.battle.move_budget(bu), "stamina is the Move")
+	ok(s.rt.meter.visible, "the clock shows")
+	eq(s.battle.move_budget(bu), RealtimeRules.run_tiles(bu), "no stamina: the clock alone sets the reach")
+	ok(s.battle.move_budget(bu) > bu.stat(StatModifier.Stat.MOVE), "further than the Move stat")
 	var targets := s.highlights.shown(TileHighlights.Kind.MOVE)
 	ok(not targets.is_empty(), "tiles to run to")
 	var goal := TacticalGrid.NO_CELL
@@ -361,16 +362,27 @@ func burst() -> void:
 	if goal == TacticalGrid.NO_CELL and not targets.is_empty():
 		goal = targets[0]
 	var t0 := s.rt.time_left
-	var st0 := s.rt.stamina
 	s.tap_cell(goal)
 	n = 0
 	while bu.cell != goal and n < 600 and s.rt.phase == RealtimeBurst.Phase.BURST:
 		await get_tree().process_frame
 		n += 1
 	eq(bu.cell, goal, "the click ran there")
-	ok(s.rt.stamina < st0, "running spent stamina")
 	ok(s.rt.time_left < t0, "the clock ran")
 	ok(s.battle.moved, "the run counts as the turn's move")
+	# a roll, then a short wait before the next
+	ok(s.rt._roll(), "a dodge-roll")
+	for i in 120:
+		if s.rt._roll_left <= 0.0:
+			break
+		await get_tree().process_frame
+	ok(not s.rt._roll(), "no second roll at once")
+	s.rt._roll_wait = 0.0
+	ok(s.rt._roll(), "another after the wait")
+	for i in 120:
+		if s.rt._roll_left <= 0.0:
+			break
+		await get_tree().process_frame
 	# the clock stops in a menu
 	s._on_action_chosen(BattleAction.attack())
 	var frozen := s.rt.time_left
@@ -465,7 +477,7 @@ func pad_realtime() -> void:
 		s.queue_free()
 		return
 	var bu := s.battle.current
-	var st0 := s.rt.stamina
+	var t0 := s.rt.time_left
 	var from := bu.cell
 	var moved := false
 	for dir in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:  # some way is open
@@ -477,7 +489,7 @@ func pad_realtime() -> void:
 			moved = true
 			break
 	ok(moved, "the left stick runs the unit")
-	ok(s.rt.stamina < st0, "and spends stamina")
+	ok(s.rt.time_left < t0, "and spends clock")
 	ok(s.pad.active, "the pad is the active input")
 	var menu: SteelMenu = s.hud.palette._commands
 	var first := menu.selected
