@@ -19,10 +19,10 @@ enum Kind {
 const LOOK := {
 	Kind.MOVE: [Color(0.05, 0.45, 1.0), 0.30, 0.95, 0.0, 0.0, 0.0],
 	Kind.REACH: [Color(0.18, 0.28, 1.0), 0.22, 0.95, 1.0, 0.0, 0.0],
-	Kind.AREA: [Color(0.30, 0.80, 1.0), 0.40, 1.0, 0.0, 1.0, 0.0],
+	Kind.AREA: [Color(0.22, 0.72, 1.0), 0.72, 1.0, 0.0, 1.0, 0.0],
 	Kind.AIM: [Color(0.85, 0.97, 1.0), 0.20, 1.0, 0.0, 0.5, 1.0],
 	Kind.SUMMON: [Color(0.35, 0.95, 0.95), 0.26, 1.0, 0.0, 0.8, 0.0],
-	Kind.WARNING: [Color(1.0, 0.22, 0.12), 0.42, 1.0, 1.0, 1.0, 0.0],
+	Kind.WARNING: [Color(1.0, 0.16, 0.06), 0.74, 1.0, 1.0, 1.0, 0.0],
 	Kind.FACE: [Color(0.95, 0.8, 0.35), 0.28, 1.0, 0.0, 0.6, 0.0],
 	Kind.THREAT: [Color(1.0, 0.3, 0.2), 0.20, 0.9, 1.0, 0.0, 0.0],
 }
@@ -46,6 +46,7 @@ func _ready() -> void:
 		var l: Array = LOOK[k]
 		m.set_shader_parameter("tint", l[0])
 		m.set_shader_parameter("fill", l[1])
+		m.set_shader_parameter("max_alpha", 0.97 if k in [Kind.AREA, Kind.WARNING] else 0.88)  # where damage lands: nearly solid
 		m.set_shader_parameter("edge", l[2])
 		m.set_shader_parameter("hatch", l[3])
 		m.set_shader_parameter("pulse", l[4])
@@ -68,6 +69,8 @@ func show_cells(kind: Kind, list: Array) -> void:
 	_draw(kind)
 	if kind == Kind.AREA and board != null:
 		board.show_columns(typed)  # columns of light over the area that would be hit (owner, Nov 2026)
+	elif kind == Kind.WARNING and board != null:
+		board.show_columns(typed, Board3D.COLUMN_WARNING, "warning")  # and red ones where a charging spell will land
 
 
 func clear(kind: Kind) -> void:

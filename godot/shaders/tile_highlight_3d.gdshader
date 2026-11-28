@@ -11,6 +11,7 @@ render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabl
 uniform vec4 tint : source_color = vec4(0.2, 0.66, 1.0, 1.0);
 uniform vec4 glow_color : source_color = vec4(0.55, 0.95, 1.0, 1.0);
 uniform float fill = 0.22;
+uniform float max_alpha = 0.88;  // how solid the fill may get
 uniform float edge = 0.95;
 uniform float edge_width = 0.05;
 uniform float edge_glow = 0.28;
@@ -62,7 +63,7 @@ void fragment() {
 	float lines = max(max(core, max(cell, cell_soft) * max(grid, grid_glow) * pulse_all), max(corner, ring * grid * 2.0));
 	vec3 col = tint.rgb * (body + soft) + glow_color.rgb * lines * (1.0 + 0.5 * sweep);
 	col += vec3(0.6, 0.85, 1.0) * core * core * 0.5;
-	float a = clamp(body * 1.15 + soft * 0.8 + lines * 0.7, 0.0, 0.88);
+	float a = clamp(body * 1.15 + soft * 0.8 + lines * 0.7, 0.0, max_alpha);
 	// emit the light (HDR, so the glow pass blooms the border lines)
 	ALBEDO = min(col / max(a, 0.05), vec3(1.6));
 	ALPHA = a;
