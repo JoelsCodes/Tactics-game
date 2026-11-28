@@ -8,7 +8,6 @@ extends Node
 ##   D-pad            menus and the tile cursor (in a real-time run the D-pad drives the menu while the stick runs)
 ##   A                choose the lit command / list entry; on the board: aim, then A again to confirm (or walk there, in a classic turn)
 ##   B                back / cancel
-##   X                dodge-roll (real-time run)
 ##   Y                Surge (when the Momentum gauge is full)
 ##   LB / RB          turn the unit (Q / E); in the Abilities list: the previous / next tab
 ##   LT / RT          turn the camera (Z / C)
@@ -53,7 +52,7 @@ func _input(e: InputEvent) -> void:
 		if not active:
 			active = true
 			if stage.hud != null and stage.mode != BattleStage.Mode.OVER:
-				stage.hud.say("Controller: stick runs / moves · A choose · B back · X roll · LB/RB turn · LT/RT camera · Start end turn")
+				stage.hud.say("Controller: stick runs / moves · A choose · B back · LB/RB turn · LT/RT camera · Start end turn")
 		device = e.device
 	elif e is InputEventMouseButton or e is InputEventKey:
 		active = false
@@ -95,9 +94,6 @@ func _button(b: int) -> bool:
 			_accept()
 		JOY_BUTTON_B:
 			_back()
-		JOY_BUTTON_X:
-			if stage.rt != null:
-				stage.rt._roll()
 		JOY_BUTTON_Y:
 			stage.toggle_surge()
 		JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER:

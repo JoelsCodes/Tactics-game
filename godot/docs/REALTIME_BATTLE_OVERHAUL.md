@@ -31,7 +31,6 @@ turns unless their `BattleSetup.realtime` is set. Headless tests keep the classi
 |---|---|
 | WASD / arrows | run (in screen directions; works in any of the four camera views) |
 | Click a glowing tile | run there |
-| Shift | dodge-roll (1.5 tiles, then 1 s of clock before the next; rolls slip through threat cones) |
 | Attack / Abilities / Items | open the menu: **the clock stops** until you act or Cancel |
 | Q / E or click a tile beside the unit | turn (after acting: the end-of-turn facing) |
 | Enter or End turn | end the turn |
@@ -46,7 +45,6 @@ controller support?"). Xbox names; on a PlayStation pad A = Cross, B = Circle, X
 | D-pad | up / down: the command bars (and the open list); while aiming: move the cursor |
 | A | press the lit command / list entry; while aiming: aim at the cursor, A again confirms; classic turn: walk to the cursor; after acting: end the turn |
 | B | back / cancel |
-| X | dodge-roll (real-time run) |
 | Y | Surge |
 | LB / RB | turn the unit; in Abilities: previous / next tab |
 | LT / RT | turn the camera |
@@ -75,7 +73,10 @@ Only the battle screen has it: the barracks, world map and base still need a mou
 - **No stamina (owner, Nov 28 2026: "remove stamina").** Only the clock limits a run, for both sides: at average Speed, 12 open tiles in 6 s
   (`BattleController.full_walk`; the enemy planner and the threat view use it too). Rough ground and climbs slow the runner; a slowed unit
   (water and the like) starts with less clock; rooted and charging units cannot move. The Move stat no longer matters in real-time turns.
-  Rolls wait 1 s of clock between each (`ROLL_COOLDOWN`). The design sections below still describe stamina as the original proposal.
+  The design sections below still describe stamina and the dodge-roll as the original proposal.
+- **No dodge-roll (owner, Nov 28 2026: "get rid of dodge roll").** Shift and the pad's X do nothing on the battle screen.
+- **The computer runs faster (owner, Nov 28 2026: "make the ai run faster").** Its units take 60% of a player's time per tile (`AI_PACE`:
+  0.3 s at average Speed). Reach is unchanged; charge countdowns stay in real seconds, so they get further before a spell lands.
 - Charged spells: elemental and void spells of rank B (3 s), A (4.5 s), S (6 s), plus any "telegraph" skill. Heals, buffs, status and physical
   skills go off at once.
 - **No hit chance (owner, Nov 27 2026: "remove hit chance and instead add damage reduction per direction").** Every blow and status lands.

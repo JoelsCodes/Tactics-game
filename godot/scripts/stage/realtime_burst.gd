@@ -5,7 +5,7 @@ extends Node
 ##
 ## A player unit's turn:
 ##   BURST   the clock (RealtimeRules.burst_seconds) runs and the unit runs freely: WASD / arrows steer (in screen directions), a click on a
-##           glowing tile runs there, Shift dodge-rolls. Only the clock limits the run (rough ground and climbs slow it). The clock stops while the
+##           glowing tile runs there. Only the clock limits the run (rough ground and climbs slow it). The clock stops while the
 ##           Attack / Abilities / Items menus are open or a tile is being aimed. Charged spells count down and units of the other side turn to
 ##           track the runner.
 ##   STILL   time has run out: the unit stays where it is; it may still act (menus are untimed), turn (Q / E) or end its turn.
@@ -22,14 +22,11 @@ var unit: BattleUnit  ## the player unit whose turn it is (null on enemy turns)
 var phase := Phase.NONE
 var time_left := 0.0
 var _drag := 1.0  ## how many times longer the tile underfoot takes (rough ground, a climb)
-var _roll_wait := 0.0  ## seconds of clock before the next dodge-roll
 var _shown_reach := -1  ## the reach (in tiles) the glowing tiles were drawn for
 var pos := Vector2.ZERO  ## the runner on the board, in tile units (a tile's centre is cell + 0.5)
 var mover: BattleUnit  ## whoever is running right now (the player unit, or an enemy walking)
 var mover_pos := Vector2.ZERO
 var _walk_path: Array[Vector2i] = []  ## a clicked run, tile by tile
-var _roll_left := 0.0
-var _roll_dir := Vector2.ZERO
 var _busy := false  ## a charge landing or a Clash is playing: everything waits
 var _running_anim := false
 var _settle_y := 0.0
@@ -77,7 +74,6 @@ func begin(bu: BattleUnit) -> void:
 	phase = Phase.BURST
 	time_left = maxf(0.0, RealtimeRules.burst_seconds - bu.slow * RealtimeRules.seconds_per_tile(bu))  # a slowed unit gets less clock
 	_drag = 1.0
-	_roll_wait = 0.0
 	pos = Vector2(bu.cell) + Vector2(0.5, 0.5)
 	mover_pos = pos
 	_settle_y = board.top_point(bu.cell.x, bu.cell.y).y
@@ -109,7 +105,7 @@ func commands(bu: BattleUnit) -> bool:
 		Phase.BURST:
 			_show_reach()
 			stage._set_mode(BattleStage.Mode.MOVE)
-			stage.hud.say("%s: run! WASD / arrows or click a tile · Shift rolls · the clock stops in menus." % bu.data.display_name)
+			stage.hud.say("%s: run! WASD / arrows or click a tile · the clock stops in menus." % bu.data.display_name)
 		Phase.STILL:
 			stage._set_mode(BattleStage.Mode.IDLE)
 			stage._show_facing()
@@ -267,7 +263,6 @@ func _process(delta: float) -> void:
 ## The run ends (time): the unit settles on its tile and may still act.
 func _stop(why: String) -> void:
 	_walk_path.clear()
-	_roll_left = 0.0
 	_finish_motion()
 	phase = Phase.STILL
 	stage.hud.say("%s %s stops here: act, turn (Q / E) or end the turn." % [why, unit.data.display_name])
@@ -280,9 +275,6 @@ func _unhandled_input(e: InputEvent) -> void:
 	if not (e is InputEventKey and e.pressed and not e.echo):
 		return
 	match e.keycode:
-		KEY_SHIFT:  # not Space: Space presses whichever command button has focus
-			if _roll():
-				get_viewport().set_input_as_handled()
 		KEY_ENTER, KEY_KP_ENTER:
 			if phase in [Phase.FACING, Phase.STILL] and unit != null and battle.current == unit and stage.mode == BattleStage.Mode.IDLE:
 				get_viewport().set_input_as_handled()
@@ -302,47 +294,40 @@ func _unhandled_input(e: InputEvent) -> void:
 var pad_stick := Vector2.ZERO  ## the controller's left stick while it runs the unit (set by BattlePad every frame)
 
 
-## WASD / arrows (or the left stick) in screen directions, a clicked path, or a roll.
+## WASD / arrows (or the left stick) in screen directions, or a clicked path.
 func _steer(delta: float) -> void:
 	var spt := RealtimeRules.seconds_per_tile(unit)
 	var dir := Vector2.ZERO
 	var dist := delta / (spt * _drag)
-	_roll_wait = maxf(0.0, _roll_wait - delta)
-	var rolling := _roll_left > 0.0
-	if rolling:
-		_roll_left -= delta
-		dir = _roll_dir
-		dist = delta * RealtimeRules.ROLL_TILES / RealtimeRules.ROLL_SECONDS
-	else:
-		var s := Vector2.ZERO
-		if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
-			s.x -= 1
-		if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
-			s.x += 1
-		if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
-			s.y -= 1
-		if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
-			s.y += 1
-		if s == Vector2.ZERO and pad_stick != Vector2.ZERO:
-			s = pad_stick  # a controller's left stick (BattlePad), in screen directions too
-		if s != Vector2.ZERO:
-			_walk_path.clear()
-			dir = _board_dir(s.normalized())
-		elif not _walk_path.is_empty():
-			var goal := Vector2(_walk_path[0]) + Vector2(0.5, 0.5)
-			if unit.cell == _walk_path[0] and pos.distance_to(goal) <= dist:
-				pos = goal
-				_walk_path.remove_at(0)
-				dir = Vector2.ZERO
-			else:
-				dir = (goal - pos).normalized()
-				dist = minf(dist, pos.distance_to(goal))
+	var s := Vector2.ZERO
+	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+		s.x -= 1
+	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+		s.x += 1
+	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+		s.y -= 1
+	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+		s.y += 1
+	if s == Vector2.ZERO and pad_stick != Vector2.ZERO:
+		s = pad_stick  # a controller's left stick (BattlePad), in screen directions too
+	if s != Vector2.ZERO:
+		_walk_path.clear()
+		dir = _board_dir(s.normalized())
+	elif not _walk_path.is_empty():
+		var goal := Vector2(_walk_path[0]) + Vector2(0.5, 0.5)
+		if unit.cell == _walk_path[0] and pos.distance_to(goal) <= dist:
+			pos = goal
+			_walk_path.remove_at(0)
+			dir = Vector2.ZERO
+		else:
+			dir = (goal - pos).normalized()
+			dist = minf(dist, pos.distance_to(goal))
 	if dir == Vector2.ZERO:
 		_idle_anim()
 		_place_view()
 		return
 	var before := unit.cell
-	_advance(dir, dist, rolling)
+	_advance(dir, dist)
 	if unit.cell == before and not _walk_path.is_empty() and pos.distance_to(Vector2(_walk_path[0]) + Vector2(0.5, 0.5)) > 1.2:
 		_walk_path.clear()  # the way is shut (someone stepped in): stop
 	_run_anim(dir)
@@ -351,7 +336,7 @@ func _steer(delta: float) -> void:
 
 ## Moves the runner `dist` tiles along `dir` (board), crossing into the next tile only where the rules allow (a tile at a time, x then y), and
 ## sliding along walls.
-func _advance(dir: Vector2, dist: float, rolling: bool) -> void:
+func _advance(dir: Vector2, dist: float) -> void:
 	var want := pos + dir * dist
 	for axis in [0, 1]:
 		var cell := unit.cell
@@ -363,7 +348,7 @@ func _advance(dir: Vector2, dist: float, rolling: bool) -> void:
 		var step := Vector2i.ZERO
 		step[axis] = 1 if v >= lo + 1.0 else -1
 		var to := cell + step
-		if _enter(to, rolling):
+		if _enter(to):
 			pos[axis] = clampf(v, float(to[axis]) + 0.001, float(to[axis]) + 0.999)
 		else:
 			pos[axis] = clampf(v, lo + 0.02, lo + 0.98)  # a wall: it slides along it
@@ -371,7 +356,7 @@ func _advance(dir: Vector2, dist: float, rolling: bool) -> void:
 
 
 ## Whether the runner may step onto `to` now, and if so it does.
-func _enter(to: Vector2i, rolling: bool) -> bool:
+func _enter(to: Vector2i) -> bool:
 	var g := stage.grid
 	if battle.move_budget(unit) <= 0 or not g.in_bounds(to) or g.is_occupied(to):
 		return false
@@ -381,7 +366,7 @@ func _enter(to: Vector2i, rolling: bool) -> bool:
 	var climb := g.height(to) - g.height(unit.cell) >= 1.0
 	if not battle.run_step(unit, to):
 		return false
-	_drag = float((1 if rolling else maxi(1, sc)) + (RealtimeRules.VAULT_COST if climb else 0))
+	_drag = float(maxi(1, sc) + (RealtimeRules.VAULT_COST if climb else 0))
 	stage.focus_cell(to)
 	if stage.animate:
 		CombatAudio.play(stage, "step", randf_range(0.85, 1.15), -2.0)
@@ -394,27 +379,7 @@ func _enter(to: Vector2i, rolling: bool) -> bool:
 	return true
 
 
-## Shift: a dodge-roll of ROLL_TILES the way the unit is going (or facing); then ROLL_COOLDOWN seconds of clock before the next.
-func _roll() -> bool:
-	if phase != Phase.BURST or unit == null or battle.current != unit or not _clock_free() or _roll_left > 0.0 or _roll_wait > 0.0 or battle.move_budget(unit) <= 0:
-		return false
-	var d := _last_dir if _last_dir != Vector2.ZERO else Vector2(unit.facing)
-	_roll_wait = RealtimeRules.ROLL_COOLDOWN
-	_roll_dir = d.normalized()
-	_roll_left = RealtimeRules.ROLL_SECONDS
-	_walk_path.clear()
-	var v: UnitView3D = stage.views.get(unit)
-	if v and stage.animate:
-		v.afterimages(RealtimeRules.ROLL_SECONDS + 0.1, Color(0.6, 0.85, 1.0, 0.5))
-		CombatAudio.play(stage, "swing_sword", 1.4, -6.0)
-	return true
-
-
-var _last_dir := Vector2.ZERO
-
-
 func _run_anim(dir: Vector2) -> void:
-	_last_dir = dir
 	var v: UnitView3D = stage.views.get(unit)
 	if v == null:
 		return
@@ -610,14 +575,14 @@ func _sync_charges() -> void:
 
 # ---------- enemy turns in real time ----------
 
-## An enemy (or an unruly unit) walks to `to` tile by tile at its running speed; the clock runs while it does (charges tick, the party tracks it).
+## An enemy (or an unruly unit) walks to `to` tile by tile, faster than a player's run (AI_PACE); the clock runs while it does (charges tick, the party tracks it).
 func enemy_walk(bu: BattleUnit, to: Vector2i) -> void:
 	var path := battle.move_range(bu).path_to(to)
 	if path.size() < 2 and (path.is_empty() or path[0] == bu.cell):
 		return
 	var v: UnitView3D = stage.views.get(bu)
 	mover = bu
-	var spt := RealtimeRules.seconds_per_tile(bu)
+	var spt := RealtimeRules.seconds_per_tile(bu) * RealtimeRules.AI_PACE
 	if v:
 		v.play("run" if v.has_anim("run") else "walk")
 	for step in path:

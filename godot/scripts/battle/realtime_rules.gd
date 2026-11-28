@@ -18,12 +18,12 @@ const AVERAGE_SPEED := 6.0  ## CharacterStats.speed starts at 6
 const FASTEST_TILE := 0.25  ## nobody runs a tile faster than this...
 const SLOWEST_TILE := 0.9  ## ...or slower than this
 
-## Climbing a level (a vault) takes this many extra tiles' time; a dodge-roll carries ROLL_TILES, then waits ROLL_COOLDOWN seconds of clock
-## (so chained rolls cannot replace running).
+## Climbing a level (a vault) takes this many extra tiles' time.
 const VAULT_COST := 1
-const ROLL_COOLDOWN := 1.0
-const ROLL_TILES := 1.5
-const ROLL_SECONDS := 0.25
+
+## The computer's units take this share of a player's time per tile (owner, Nov 28 2026: "make the ai run faster"): 0.3 s at average Speed.
+## How far they go is unchanged (run_tiles); a charge's countdown stays in real seconds, so they cover more ground before it lands.
+const AI_PACE := 0.6
 
 ## Turn rate (degrees a second) of a unit tracking a runner: Speed-based, so heavy, slow units are easy to get round.
 const TURN_RATE_AT_AVERAGE := 200.0

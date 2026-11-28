@@ -370,19 +370,6 @@ func burst() -> void:
 	eq(bu.cell, goal, "the click ran there")
 	ok(s.rt.time_left < t0, "the clock ran")
 	ok(s.battle.moved, "the run counts as the turn's move")
-	# a roll, then a short wait before the next
-	ok(s.rt._roll(), "a dodge-roll")
-	for i in 120:
-		if s.rt._roll_left <= 0.0:
-			break
-		await get_tree().process_frame
-	ok(not s.rt._roll(), "no second roll at once")
-	s.rt._roll_wait = 0.0
-	ok(s.rt._roll(), "another after the wait")
-	for i in 120:
-		if s.rt._roll_left <= 0.0:
-			break
-		await get_tree().process_frame
 	# the clock stops in a menu
 	s._on_action_chosen(BattleAction.attack())
 	var frozen := s.rt.time_left
