@@ -18,6 +18,8 @@ turns unless their `BattleSetup.realtime` is set. Headless tests keep the classi
 `BattleSetup.test_skills` → `BattleController.extra_skills`, so no skill file or save changes):
 - **Lightning Lance** (Elemental, 5 SP): charges for **4 seconds** (`fx.charge`), then hits everyone on a **6-tile** straight line. The line
   is fixed when it is cast, and anyone who steps off the marked tiles dodges it ("... hits nothing").
+- **Void Collapse** (the enemy only, `BattleSetup.enemy_test_skills`; owner, Nov 28 2026): charges **6 seconds**, then hits everyone in a
+  **4 x 4** square (`fx.square`) put on any tile within 5 steps (`fx.range`); 2 SP.
 - **Casting a charge ends the turn** (owner, Nov 27 2026; `BattleController.is_charging`, `BattleStage._perform`): the caster turns to face
   its spell and the turn ends at once (no facing pick). Until the spell goes off it cannot walk, run, roll or turn, and it does not track
   runners. It goes off either when its countdown reaches 0 during someone else's turn (the turns then carry on as normal) or at the start

@@ -52,6 +52,8 @@ var realtime := false
 var solo := false
 ## Skills every unit on the field gets for this battle only (BattleController.extra_skills): the real-time test duel's line skills.
 var test_skills: Array[SkillData] = []
+## And these only the enemies get (BattleController.enemy_extra_skills).
+var enemy_test_skills: Array[SkillData] = []
 
 
 ## Who fights beside the King: the remembered party, or only the named companion when the battle forces one (`force_co_captain`),

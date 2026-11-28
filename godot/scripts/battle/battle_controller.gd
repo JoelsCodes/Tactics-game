@@ -139,6 +139,7 @@ var _landing := false
 var _land_from := TacticalGrid.NO_CELL  ## while a charge lands: where its caster stood when it began (line skills fire from there)
 ## Skills every unit has in this battle on top of its own (BattleSetup.test_skills: the real-time test duel's line skills).
 var extra_skills: Array[SkillData] = []
+var enemy_extra_skills: Array[SkillData] = []  ## the same for the enemies alone (the test duel's square spell)
 var drop_chapter := 1  ## the chapter whose skill ranks the dropped relics carry (the stage sets it from the map)
 var drop_rng := RandomNumberGenerator.new()
 var _dropped := {}  ## enemies that already left a relic
@@ -384,6 +385,8 @@ func skills_of(bu: BattleUnit) -> Array[SkillData]:
 	var d := bu.data
 	if d is EnemyData and (d as EnemyData).basic_attack_only:
 		out.append_array(extra_skills)
+		if bu.team != 0:
+			out.append_array(enemy_extra_skills)
 		return out
 	if d.skill_tree:
 		out.append_array(d.skill_tree.usable_skills())
@@ -396,6 +399,8 @@ func skills_of(bu: BattleUnit) -> Array[SkillData]:
 	if d.loadout:
 		out.append_array(d.loadout.skills())
 	out.append_array(extra_skills)
+	if bu.team != 0:
+		out.append_array(enemy_extra_skills)
 	var seen: Array[SkillData] = []
 	for s in out:
 		if not seen.has(s):
@@ -417,7 +422,7 @@ func footprint(bu: BattleUnit, action: BattleAction) -> GeometryPattern:
 
 ## Whether the action follows the weapon style and stance (the basic attack and Physical skills) rather than the bare footprint.
 func is_styled(action: BattleAction) -> bool:
-	return (action.skill == null or action.skill.is_physical()) and SkillFx.num(action.skill, "line") <= 0
+	return (action.skill == null or action.skill.is_physical()) and SkillFx.num(action.skill, "line") <= 0 and SkillFx.num(action.skill, "square") <= 0
 
 
 ## A straight-line skill (fx "line": N tiles): it fires along one of the four board directions from the user and hits everyone on the
@@ -461,6 +466,43 @@ func _line_area(bu: BattleUnit, n: int, aim: Vector2i) -> TargetArea:
 	return area
 
 
+## A square skill (fx "square": N tiles a side, "range": R): aimed at any tile within R steps of the user, it covers the N x N tiles round
+## that tile (an even N reaches one further toward +x and +y). Walls, trees, gaps and ground out of the vertical reach are left out.
+func square_tiles(centre: Vector2i, n: int) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	if not grid.in_bounds(centre):
+		return out
+	var oh := grid.height(centre)
+	for dy in n:
+		for dx in n:
+			var c := centre + Vector2i(dx - (n - 1) / 2, dy - (n - 1) / 2)
+			if grid.in_bounds(c) and not grid.is_void(c) and not grid.is_obstacle(c) and absf(grid.height(c) - oh) <= VERTICAL_REACH:
+				out.append(c)
+	return out
+
+
+func _square_aims(bu: BattleUnit, reach: int) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for dy in range(-reach, reach + 1):
+		for dx in range(-reach + absi(dy), reach - absi(dy) + 1):
+			var c := bu.cell + Vector2i(dx, dy)
+			if grid.in_bounds(c) and not grid.is_void(c) and not grid.is_obstacle(c):
+				out.append(c)
+	return out
+
+
+func _square_area(bu: BattleUnit, n: int, aim: Vector2i) -> TargetArea:
+	var area := TargetArea.new()
+	area.origin = bu.cell
+	area.aim = aim
+	area.tiles = square_tiles(aim, n)
+	area.tiles.assign(area.tiles.filter(func(t): return t != bu.cell))  # never the caster itself
+	for t in area.tiles:
+		if grid.is_occupied(t):
+			area.occupants.append(grid.occupant(t))
+	return area
+
+
 ## The unit's weapon style geometry (King without a style).
 func geometry_of(bu: BattleUnit) -> TacticalMath.Geometry:
 	return bu.style().geometry if bu.style() else TacticalMath.Geometry.KING
@@ -476,6 +518,8 @@ func highlights(bu: BattleUnit, action: BattleAction) -> Array[Vector2i]:
 		return [bu.cell]
 	if SkillFx.num(action.skill, "line") > 0:
 		return _line_aims(bu, SkillFx.num(action.skill, "line"))
+	if SkillFx.num(action.skill, "square") > 0:
+		return _square_aims(bu, SkillFx.num(action.skill, "range", 5))
 	if is_styled(action):
 		return StyleResolver.targetable(grid, bu.cell, geometry_of(bu), bu.stance(), bu.facing)
 	return GeometryResolver.targetable(grid, bu.cell, footprint(bu, action))
@@ -567,6 +611,8 @@ func preview(bu: BattleUnit, action: BattleAction, aim: Vector2i, mult := -1.0, 
 		r.area.occupants = [bu]
 	elif SkillFx.num(action.skill, "line") > 0:
 		r.area = _line_area(bu, SkillFx.num(action.skill, "line"), aim)
+	elif SkillFx.num(action.skill, "square") > 0:
+		r.area = _square_area(bu, SkillFx.num(action.skill, "square"), aim)
 	elif known_area != null and is_styled(action):
 		r.area = known_area
 	elif is_styled(action):

@@ -142,6 +142,7 @@ func _ready() -> void:
 		SampleBattle.populate(self)
 	if setup != null:
 		battle.extra_skills = setup.test_skills
+		battle.enemy_extra_skills = setup.enemy_test_skills
 	if setup != null and setup.objective != "":
 		hud.set_objective(setup.objective)
 	if setup != null and not setup.rules.is_empty():
@@ -743,6 +744,7 @@ func _land_telegraphs(bu: BattleUnit) -> void:
 	if not bu.is_down():
 		for t in due:
 			line_bolt(t)
+			square_blast(t)
 	for i in results.size():
 		var r: ActionResult = results[i]
 		if not r.ok:
@@ -778,6 +780,25 @@ func line_bolt(t: Dictionary) -> bool:
 	return true
 
 
+## A square spell going off: its look bursts across the marked tiles, whether or not anyone is still on them. Returns whether it did.
+func square_blast(t: Dictionary) -> bool:
+	var a: BattleAction = t.action
+	if a.skill == null or SkillFx.num(a.skill, "square") <= 0 or feedback == null or feedback.fx_root == null or board == null or t.tiles.is_empty():
+		return false
+	var look := SkillLook.art(a.skill)
+	if look == "":
+		return false
+	var middle := Vector3.ZERO
+	for i in t.tiles.size():
+		var c: Vector2i = t.tiles[i]
+		var at := board.to_global(board.top_point(c.x, c.y)) + Vector3(0, 0.45, 0)
+		middle += at
+		if i % 3 == 0:  # every third tile: enough to fill the square without crowding out the hit effects
+			EffectLibrary.burst(feedback.fx_root, look, at, 1.0)
+	EffectLibrary.burst(feedback.fx_root, look, middle / t.tiles.size() + Vector3(0, 0.3, 0), 2.6)
+	return true
+
+
 ## Every charge still waiting marks its tiles.
 func show_warnings() -> void:
 	var tiles := []
@@ -804,6 +825,7 @@ func land_charge(t: Dictionary) -> void:
 	show_warnings()
 	if (r.ok or r.error == "no valid target there") and not bu.is_down():
 		line_bolt(t)
+		square_blast(t)
 	if not r.ok:
 		if r.error == "no valid target there" and not bu.is_down():  # everyone stepped off the marked tiles
 			var cv: UnitView3D = views.get(bu)

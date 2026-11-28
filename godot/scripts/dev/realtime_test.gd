@@ -28,9 +28,27 @@ static func start() -> void:
 	(foe[0] as EnemyData).stats.physical_rank = TacticalMath.Rank.A
 	s.enemies = [foe]
 	s.test_skills = line_skills()
+	s.enemy_test_skills = [square_skill()]
 	s.objective = "Real-time test: defeat the Watchman"
 	BattleStage.pending_game = SaveGame.new_game()
 	BattleStage.pending_setup = s
+
+
+## The Watchman's own spell (owner, Nov 28 2026: "give the enemy a skill that is a 4x4 square and 6 seconds"): Void Collapse charges for
+## 6 seconds, then hits everyone in a 4 x 4 square placed up to 5 steps away.
+static func square_skill() -> SkillData:
+	var s := SkillData.new()
+	s.id = &"rt_void_collapse"
+	s.display_name = "Void Collapse"
+	s.description = "Charges for 6 seconds, then the marked 4 x 4 square collapses on everyone inside."
+	s.category = Proficiency.Category.VOID
+	s.rank = SkillData.Rank.B
+	s.sp_cost = 2
+	s.base_power = 16
+	s.animation = "cast"
+	s.enemies_only = true
+	s.fx = {"square": 4, "range": 5, "charge": 6.0}
+	return s
 
 
 ## The duel's two straight-line skills (owner, Nov 27 2026), which both Alaric and the Watchman have:

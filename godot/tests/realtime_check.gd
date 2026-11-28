@@ -284,6 +284,43 @@ func lines() -> void:
 	b.reaction_strike(foe, king, 10, "Counter!", false)
 	eq(foe.facing, -dir, "a counter turns to its target")
 	king.hp = king_hp
+	# the enemy's own square spell
+	var square := RealtimeTest.square_skill()
+	b.enemy_extra_skills = [square]
+	ok(b.skills_of(foe).has(square) and not b.skills_of(king).has(square), "only the enemy has the square spell")
+	eq(RealtimeRules.charge_seconds(square), 6.0, "it charges for 6 seconds")
+	ok(RealtimeRules.charges(square), "so it is a charged spell")
+	var sq := b.preview(foe, BattleAction.use(square), king.cell)
+	ok(sq.hits.any(func(x): return x.target == king), "it can be put on the king")
+	var xs := sq.area.tiles.map(func(t): return t.x)
+	var ys := sq.area.tiles.map(func(t): return t.y)
+	ok(xs.max() - xs.min() <= 3 and ys.max() - ys.min() <= 3, "never wider than 4 x 4 (%d tiles open here)" % sq.area.tiles.size())
+	var most := 0
+	for gx in s.grid.width:
+		for gy in s.grid.depth:
+			most = maxi(most, b.square_tiles(Vector2i(gx, gy), 4).size())
+	eq(most, 16, "all 16 tiles on open ground")
+	eq(SkillLook.art(square), "void", "drawn as void")
+	# the enemy chooses it, and how long it thinks
+	var was_turn := b.current
+	var was_acted := b.acted
+	var was_moved := b.moved
+	b.current = foe
+	b.acted = false
+	b.moved = false
+	var used: Array = [foe.ai_used.duplicate(), foe.ai_last, foe.sp]
+	b.extra_skills = []
+	var began := Time.get_ticks_msec()
+	var plan := EnemyAI.plan(b, foe)
+	print("enemy plan with the square spell: ", Time.get_ticks_msec() - began, " ms, chose ", plan.action.display_name() if plan.action else "nothing")
+	ok(plan.acts() and plan.action.skill == square, "the computer uses its square spell")
+	b.extra_skills = skills
+	b.current = was_turn
+	b.acted = was_acted
+	b.moved = was_moved
+	foe.ai_used = used[0]
+	foe.ai_last = used[1]
+	b.enemy_extra_skills = []
 	# the lance charges, then lands on its marked line
 	b.current = king
 	b.acted = false
