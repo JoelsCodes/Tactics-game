@@ -1,22 +1,22 @@
 {
- "name": "Map 1: Story's Beginning. A walled yard between two rows of town houses: a flat cobbled floor, and on each side a raised walk that climbs three steps from either end.",
+ "name": "Map 1: Story's Beginning. A walled yard between two rows of town houses at dusk: a covered well at its heart, raised plank walks with lanterns and pennants down each side, crates to climb, a handcart, a market stall and barrels.",
  "rows": [
+  "s0 s0 s0 s1 s2 s3 s3 s3! s3! s3 s3 s2 s1 s0 s0 s0",
   "s0 s0 s0 s1 s2 s3 s3 s3 s3 s3 s3 s2 s1 s0 s0 s0",
   "s0 s0 s0 s1 s2 s3 s3 s3 s3 s3 s3 s2 s1 s0 s0 s0",
+  "s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0",
+  "s0 s0 s0! s0 s2 s4 s0 s0 s0 s0 s0 s0 s0! s0 s0 s0",
+  "s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0",
+  "s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0",
+  "s0 s0 s0 s0 s0 s0 s0 s0! s0! s0 s0 s0 s0 s0 s0 s0",
+  "s0 s0 s0 s0 s0 s0 s0 s0! s0! s0 s0 s0 s0 s0 s0 s0",
+  "s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0",
+  "s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0! s0 s0 s0 s0",
+  "s0 s0 s0 s0 s0 s0! s0! s0 s0 s0 s0 s2 s0 s0! s0 s0",
+  "s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0",
   "s0 s0 s0 s1 s2 s3 s3 s3 s3 s3 s3 s2 s1 s0 s0 s0",
-  "s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0",
-  "s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0",
-  "s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0",
-  "s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0",
-  "s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0",
-  "s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0",
-  "s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0",
-  "s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0",
-  "s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0",
-  "s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0 s0",
   "s0 s0 s0 s1 s2 s3 s3 s3 s3 s3 s3 s2 s1 s0 s0 s0",
-  "s0 s0 s0 s1 s2 s3 s3 s3 s3 s3 s3 s2 s1 s0 s0 s0",
-  "s0 s0 s0 s1 s2 s3 s3 s3 s3 s3 s3 s2 s1 s0 s0 s0"
+  "s0 s0 s0 s1 s2 s3 s3 s3 s3 s3! s3 s2 s1 s0 s0 s0"
  ],
  "spawns": {
   "king": [
@@ -70,5 +70,20 @@
  "level_height": 0.3,
  "floor_base": 0.0,
  "shadows": true,
- "prelit": true
+ "prelit": true,
+ "life": [
+  {
+   "type": "brazier",
+   "x": 2,
+   "y": 4,
+   "s": 1.5
+  },
+  {
+   "type": "brazier",
+   "x": 13,
+   "y": 11,
+   "s": 1.5
+  }
+ ],
+ "ambient": "fireflies"
 }
