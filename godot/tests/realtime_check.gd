@@ -400,7 +400,10 @@ func burst() -> void:
 		s.queue_free()
 		return
 	eq(s.rt.phase, RealtimeBurst.Phase.BURST, "it starts with the run")
-	ok(s.rt.meter.visible, "the clock shows")
+	ok(s.rt.ring.visible, "the clock ring shows")
+	ok(s.rt.ring.position.distance_to(s.views[bu].position + Vector3(0, ClockRing.LIFT, 0)) < 0.01, "under the active unit's feet")
+	eq(ClockRing.tint_for(1.0), ClockRing.CALM, "calm with a full clock")
+	eq(ClockRing.tint_for(0.0), ClockRing.URGENT, "red as it runs out")
 	eq(s.battle.move_budget(bu), RealtimeRules.run_tiles(bu), "no stamina: the clock alone sets the reach")
 	ok(s.battle.move_budget(bu) > bu.stat(StatModifier.Stat.MOVE), "further than the Move stat")
 	var targets := s.highlights.shown(TileHighlights.Kind.MOVE)
@@ -427,6 +430,8 @@ func burst() -> void:
 	for i in 20:
 		await get_tree().process_frame
 	eq(s.rt.time_left, frozen, "no time passes while aiming")
+	ok(s.rt.ring.visible and s.rt.ring.paused, "the ring dims while the clock is stopped")
+	ok(absf(s.rt.ring.remaining - frozen / RealtimeRules.burst_seconds) < 0.001, "and holds the share left")
 	# turning is enough to choose where it goes
 	var toward := BattleController.dir_toward(bu.cell, s.battle.nearest_foe(bu).cell)
 	var thrust_t: SkillData = RealtimeTest.line_skills()[1]
@@ -455,6 +460,7 @@ func burst() -> void:
 	for i in 10:
 		await get_tree().process_frame
 	eq(s.rt.phase, RealtimeBurst.Phase.STILL, "time up: it stands")
+	ok(not s.rt.ring.visible, "the ring is spent")
 	eq(s.mode, BattleStage.Mode.IDLE, "the commands are open")
 	# casting a charged spell ends the turn at once, the caster facing the spell
 	var lance: SkillData = RealtimeTest.line_skills()[0]
@@ -488,7 +494,7 @@ func burst() -> void:
 		for i in 3:
 			await get_tree().process_frame
 	ok(s.battle.current != bu or s.mode == BattleStage.Mode.OVER, "the turn ended")
-	ok(not s.rt.meter.visible or s.battle.current.team == 0, "the meter goes with the turn")
+	ok(not s.rt.ring.visible or s.battle.current.team == 0, "the ring goes with the turn")
 	s.queue_free()
 	await get_tree().process_frame
 

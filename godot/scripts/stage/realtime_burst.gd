@@ -30,7 +30,7 @@ var _walk_path: Array[Vector2i] = []  ## a clicked run, tile by tile
 var _busy := false  ## a charge landing or a Clash is playing: everything waits
 var _running_anim := false
 var _settle_y := 0.0
-var meter: BurstMeter
+var ring: ClockRing  ## the turn clock, on the ground under the runner
 var _wedges := {}  ## BattleUnit -> MeshInstance3D: the front cone of a unit that is tracking
 var _charge_labels := []  ## [telegraph, Label3D]
 static var push_in := false
@@ -44,9 +44,9 @@ func setup(s: BattleStage) -> void:
 	board = s.board
 	battle.realtime = true
 	_base_fov = board.fov
-	meter = BurstMeter.new()
-	s.hud.root.add_child(meter)
-	meter.visible = false
+	ring = ClockRing.new()
+	s.add_child(ring)
+	ring.visible = false
 	clash_ui = ClashOverlay.new()
 	s.hud.root.add_child(clash_ui)
 	clash_ui.setup(s)
@@ -63,7 +63,7 @@ func on_turn(bu: BattleUnit) -> void:
 	_walk_path.clear()
 	if bu != null:
 		bu.look = Vector2.ZERO
-	meter.visible = false
+	ring.visible = false
 	_hide_wedges()
 
 
@@ -77,9 +77,9 @@ func begin(bu: BattleUnit) -> void:
 	pos = Vector2(bu.cell) + Vector2(0.5, 0.5)
 	mover_pos = pos
 	_settle_y = board.top_point(bu.cell.x, bu.cell.y).y
-	meter.visible = true
 	if battle.move_budget(bu) <= 0 or time_left <= 0.0:  # rooted, or still charging
 		phase = Phase.STILL
+	_sync_ring()
 
 
 ## Whether this turn is run by the burst (a player unit's turn in a real-time battle).
@@ -216,11 +216,11 @@ func tap(c: Vector2i) -> bool:
 	return true
 
 
-## The turn ends (BattleStage.end_turn): the runner settles on its tile, the meter goes.
+## The turn ends (BattleStage.end_turn): the runner settles on its tile, the ring goes.
 func finish() -> void:
 	_finish_motion()
 	phase = Phase.NONE
-	meter.visible = false
+	ring.visible = false
 	_hide_wedges()
 
 
@@ -234,8 +234,8 @@ func _clock_free() -> bool:
 
 func _process(delta: float) -> void:
 	if stage == null or stage.mode == BattleStage.Mode.OVER:
-		if meter:
-			meter.visible = false
+		if ring:
+			ring.visible = false
 		_hide_wedges()
 		_sync_charges()
 		return
@@ -255,9 +255,16 @@ func _process(delta: float) -> void:
 			_show_reach()  # the glowing tiles shrink as the clock runs
 	elif phase == Phase.BURST:
 		_idle_anim()
-	if meter.visible and unit != null:
-		meter.show_state(time_left, RealtimeRules.burst_seconds, phase == Phase.BURST and not _clock_free() and not _busy,
-			["", "RUN", "STAND", "FACE"][phase])
+	_sync_ring()
+
+
+## The ring follows the runner while the run is on (dimmed while the clock is stopped); gone once the time is spent or the unit has acted.
+func _sync_ring() -> void:
+	var v: UnitView3D = stage.views.get(unit) if unit != null else null
+	if phase != Phase.BURST or v == null or battle.current != unit or clash_open:
+		ring.visible = false
+		return
+	ring.show_clock(v.position, time_left / maxf(RealtimeRules.burst_seconds, 0.01), not _clock_free(), _board_dir(Vector2(0, -1)))
 
 
 ## The run ends (time): the unit settles on its tile and may still act.
@@ -266,8 +273,6 @@ func _stop(why: String) -> void:
 	_finish_motion()
 	phase = Phase.STILL
 	stage.hud.say("%s %s stops here: act, turn (Q / E) or end the turn." % [why, unit.data.display_name])
-	if stage.animate:
-		stage.hud.callouts.callout(why.to_upper().trim_suffix("!"), HudStyle.GOLD, 40)
 	stage._player_commands()
 
 
@@ -694,8 +699,7 @@ func clash(attacker: BattleUnit, defender: BattleUnit) -> Dictionary:
 	var dodged := false
 	stage.focus_cell(defender.cell)  # the two in the middle of the view
 	stage.hud.say("")  # no old hint over the duel
-	var meter_was := meter.visible
-	meter.visible = false  # nothing over the duel
+	ring.visible = false  # nothing over the duel
 	for i in CLASH_MAX_ROUNDS:
 		var picks: Array = await _clash_round(attacker, defender)
 		if not is_inside_tree():
@@ -712,7 +716,6 @@ func clash(attacker: BattleUnit, defender: BattleUnit) -> Dictionary:
 			stage.feedback.number(attacker, "Counter!", "note")
 		await get_tree().create_timer(0.25).timeout
 	_busy = false
-	meter.visible = meter_was
 	return {"dodged": dodged, "first_defender": first, "last_attacker": attacker, "last_defender": defender}
 
 
@@ -799,42 +802,3 @@ func _camera(delta: float) -> void:
 		_zoom = 1.0
 		board.fov = _base_fov
 		stage.frame_board()
-
-
-## The turn's clock on screen, under the turn order.
-class BurstMeter:
-	extends Control
-	var _time := 0.0
-	var _time_max := 6.0
-	var _paused := false
-	var _tag := ""
-
-	func _init() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		custom_minimum_size = Vector2(560, 40)
-		size = custom_minimum_size
-		set_anchors_preset(Control.PRESET_CENTER_TOP)
-		position = Vector2(-280, BattleHud.TOP_BAND + 4)
-
-	func show_state(t: float, t_max: float, paused: bool, tag: String) -> void:
-		_time = t
-		_time_max = t_max
-		_paused = paused
-		_tag = tag
-		position.x = (get_parent().size.x - size.x) / 2.0 if get_parent() is Control else position.x
-		queue_redraw()
-
-	func _draw() -> void:
-		var w := size.x
-		draw_rect(Rect2(Vector2.ZERO, size), HudStyle.GLASS)
-		draw_rect(Rect2(Vector2.ZERO, size), HudStyle.LINE, false, 1.5)
-		var f := HudStyle.font(true)
-		draw_string(f, Vector2(14, 26), "TIME", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, HudStyle.MUTED)
-		var bx := 80.0
-		var bw := w - bx - 190
-		draw_rect(Rect2(bx, 12, bw, 16), Color(0, 0, 0, 0.5))
-		var k := clampf(_time / maxf(_time_max, 0.01), 0.0, 1.0)
-		var col := HudStyle.GOLD if k > 0.3 else HudStyle.ENEMY
-		draw_rect(Rect2(bx, 12, bw * k, 16), col)
-		draw_string(f, Vector2(w - 176, 28), ("PAUSED" if _paused else "%.1f s" % _time), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, HudStyle.TEXT if not _paused else HudStyle.ICE)
-		draw_string(f, Vector2(w - 76, 28), _tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, HudStyle.CYAN)
