@@ -7,6 +7,11 @@ These are PLACEHOLDERS made by Claude (Nov 2026) so the battle is not silent: th
 file with a real recording of the same name and it plays with no code change (see CombatAudio / BattleMusic).
 Needs numpy, scipy and ffmpeg (for the ogg encode). The output is deterministic (fixed seed).
 """
+import sys as _sys
+
+if __name__ == "__main__" and "--overwrite-the-designed-sounds" not in _sys.argv:
+    # RETIRED (Nov 29 2026): the sounds are designed by forge_sfx.py and the battle music is "Winners Losers".
+    raise SystemExit("make_audio.py is retired: it would overwrite the designed sounds. Use forge_sfx.py.")
 import os
 import subprocess
 import sys
