@@ -222,9 +222,9 @@ func _wire_button(n: Node) -> void:
 	var b := n as BaseButton
 	b.mouse_entered.connect(func():
 		if not b.disabled and b.is_visible_in_tree():
-			CombatAudio.play(self, "ui_hover", 1.0, -6.0))
+			CombatAudio.play(self, "ui_hover"))
 	if b != return_button:
-		b.pressed.connect(func(): CombatAudio.play(self, "ui_click", 1.0, -3.0))
+		b.pressed.connect(func(): CombatAudio.play(self, "ui_click"))
 
 
 func _margins(m: MarginContainer, x: int, y: int) -> void:

@@ -4,7 +4,7 @@ extends Node
 ## (like CombatAudio). The tracks that exist are synthesized placeholders (tools/audio/make_audio.py): drop a real recording with
 ## the same name in the folder and it plays instead.
 ##
-##   battle_theme     loops through the fight
+##   winners_losers   "Winners Losers", the battle theme (Nov 29 2026): a 10 s opening, then its 60 s loop for the rest of the fight
 ##   victory_fanfare  once, at a win; then results_loop under the results screen
 ##   defeat_sting     once, at a loss
 ##
@@ -12,19 +12,27 @@ extends Node
 
 const DIR := "res://assets/audio/music/"
 const SETTINGS_PATH := "user://settings.cfg"
+## Where a looping track goes back to, in seconds (the opening before it plays only once).
+const LOOP_OFFSETS := {"winners_losers": 70.0}
+## Per-track level, in dB, so every track sits at the same loudness.
+const TRACK_DB := {"winners_losers": -2.5}
 
 static var muted := false
 static var volume_db := -12.0
 static var _loaded := false
+static var _active: WeakRef  ## the music of the battle on screen (for duck)
 
 var current := ""  ## the track asked for last ("" when stopped)
 var _player: AudioStreamPlayer
 var _fade: Tween
 var _next := ""  ## the loop that follows a one-shot
+var _duck_db := 0.0  ## how far the music is stepping back for a big sound right now
+var _duck: Tween
 
 
 func _ready() -> void:
 	load_settings()
+	_active = weakref(self)
 	_player = AudioStreamPlayer.new()
 	_player.volume_db = -60.0
 	add_child(_player)
@@ -63,11 +71,15 @@ func play(track: String, loop := true, then := "", fade_in := 0.5) -> bool:
 	var s := stream(track)
 	if _fade:
 		_fade.kill()
+	if _duck:
+		_duck.kill()
+	_duck_db = 0.0
 	if s == null:
 		_player.stop()
 		return false
 	if s is AudioStreamOggVorbis:
 		(s as AudioStreamOggVorbis).loop = loop
+		(s as AudioStreamOggVorbis).loop_offset = float(LOOP_OFFSETS.get(track, 0.0))
 	_player.stream = s
 	_player.volume_db = -60.0 if fade_in > 0.0 else _level()
 	_player.play()
@@ -101,7 +113,31 @@ func set_muted(on: bool) -> void:
 
 
 func _level() -> float:
-	return -80.0 if muted else volume_db
+	return -80.0 if muted else volume_db + float(TRACK_DB.get(current, 0.0))
+
+
+## Dips the music by `db` (negative) for `hold` seconds so a big sound comes through, then eases it back.
+static func duck(db: float, hold: float) -> void:
+	var m: BattleMusic = _active.get_ref() as BattleMusic if _active != null else null
+	if m != null and m.is_inside_tree():
+		m._dip(db, hold)
+
+
+func _dip(db: float, hold: float) -> void:
+	if muted or _player == null or not _player.playing or (_fade != null and _fade.is_running()):
+		return
+	if _duck != null:
+		_duck.kill()
+	_duck = create_tween()
+	_duck.tween_method(_set_duck, _duck_db, minf(db, _duck_db), 0.06)
+	_duck.tween_interval(hold)
+	_duck.tween_method(_set_duck, minf(db, _duck_db), 0.0, 0.5)
+
+
+func _set_duck(db: float) -> void:
+	_duck_db = db
+	if not muted and (_fade == null or not _fade.is_running()):
+		_player.volume_db = _level() + db
 
 
 func _on_finished() -> void:

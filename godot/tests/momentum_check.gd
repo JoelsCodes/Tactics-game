@@ -235,7 +235,7 @@ func audio_files() -> void:
 			"turn_player", "callout", "surge_ready", "surge", "summon", "sword_get", "battle_start", "xp_tick", "level_up", "grade_stamp",
 			"feat_pop", "reward", "warning"]:
 		ok(CombatAudio.stream(e) != null, "sound effect %s has a file" % e)
-	for t in ["battle_theme", "victory_fanfare", "results_loop", "defeat_sting"]:
+	for t in ["winners_losers", "victory_fanfare", "results_loop", "defeat_sting"]:
 		ok(BattleMusic.stream(t) != null, "music %s has a file" % t)
 	var d: Dictionary = HitFeedback.data()
 	for name in d.profiles:
