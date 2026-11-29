@@ -10,10 +10,12 @@ extends Node
 ##           track the runner.
 ##   STILL   time has run out: the unit stays where it is; it may still act (menus are untimed), turn (Q / E) or end its turn.
 ##   FACING  it has acted: pick the way it faces until its next turn (a glowing tile, Q / E), then End turn (or Enter).
+##   RUSH    a confused or berserk party unit: it sprints at the nearest target by itself while the clock runs, and WASD / arrows / the left
+##           stick only bend its run (RealtimeRules.nudge). It then acts by itself from where it got to (BattleStage._enemy_turn).
 ## Enemy turns walk in real time too, so charges tick and the party's units track them and strike first.
 ## The camera keeps the owner's locked view; F10 tries a gentle push-in toward the runner (off unless switched on), F9 changes the burst length.
 
-enum Phase { NONE, BURST, STILL, FACING }
+enum Phase { NONE, BURST, STILL, FACING, RUSH }
 
 var stage: BattleStage
 var battle: BattleController
@@ -21,6 +23,9 @@ var board: Board3D
 var unit: BattleUnit  ## the player unit whose turn it is (null on enemy turns)
 var phase := Phase.NONE
 var time_left := 0.0
+var clock_full := 6.0  ## the whole clock of this turn (Haste longer, Slowed shorter): a full ring
+var _bend := 0.0  ## how far the stick has bent an automatic run (radians)
+var _pending := {}  ## the test keys' statuses waiting for the party unit's next turn: status -> on / off
 var _drag := 1.0  ## how many times longer the tile underfoot takes (rough ground, a climb)
 var _shown_reach := -1  ## the reach (in tiles) the glowing tiles were drawn for
 var pos := Vector2.ZERO  ## the runner on the board, in tile units (a tile's centre is cell + 0.5)
@@ -63,23 +68,37 @@ func on_turn(bu: BattleUnit) -> void:
 	_walk_path.clear()
 	if bu != null:
 		bu.look = Vector2.ZERO
+		if bu.team == 0:
+			_apply_pending(bu)
 	ring.visible = false
 	_hide_wedges()
 
 
 ## A player unit's burst begins (from BattleStage._player_commands on a fresh turn).
 func begin(bu: BattleUnit) -> void:
+	phase = Phase.BURST
+	_start_clock(bu)
+	if battle.move_budget(bu) <= 0 or time_left <= 0.0:  # rooted, or still charging
+		phase = Phase.STILL
+	_sync_ring()
+
+
+func _start_clock(bu: BattleUnit) -> void:
 	unit = bu
 	mover = bu
-	phase = Phase.BURST
-	time_left = maxf(0.0, RealtimeRules.burst_seconds - bu.slow * RealtimeRules.seconds_per_tile(bu))  # a slowed unit gets less clock
+	clock_full = RealtimeRules.clock_seconds(bu)
+	time_left = maxf(0.0, clock_full - bu.slow * RealtimeRules.seconds_per_tile(bu))  # rough ground or Hamstring Cut: less of it
 	_drag = 1.0
 	pos = Vector2(bu.cell) + Vector2(0.5, 0.5)
 	mover_pos = pos
 	_settle_y = board.top_point(bu.cell.x, bu.cell.y).y
-	if battle.move_budget(bu) <= 0 or time_left <= 0.0:  # rooted, or still charging
-		phase = Phase.STILL
-	_sync_ring()
+
+
+## What to say about a clock that is not the usual length.
+func clock_note() -> String:
+	if is_equal_approx(clock_full, RealtimeRules.burst_seconds):
+		return ""
+	return " %s: %.1f s." % ["Hasted" if clock_full > RealtimeRules.burst_seconds else "Slowed", clock_full]
 
 
 ## Whether this turn is run by the burst (a player unit's turn in a real-time battle).
@@ -105,7 +124,7 @@ func commands(bu: BattleUnit) -> bool:
 		Phase.BURST:
 			_show_reach()
 			stage._set_mode(BattleStage.Mode.MOVE)
-			stage.hud.say("%s: run! WASD / arrows or click a tile · the clock stops in menus." % bu.data.display_name)
+			stage.hud.say("%s: run! WASD / arrows or click a tile · the clock stops in menus.%s" % [bu.data.display_name, clock_note()])
 		Phase.STILL:
 			stage._set_mode(BattleStage.Mode.IDLE)
 			stage._show_facing()
@@ -261,10 +280,11 @@ func _process(delta: float) -> void:
 ## The ring follows the runner while the run is on (dimmed while the clock is stopped); gone once the time is spent or the unit has acted.
 func _sync_ring() -> void:
 	var v: UnitView3D = stage.views.get(unit) if unit != null else null
-	if phase != Phase.BURST or v == null or battle.current != unit or clash_open:
+	if not phase in [Phase.BURST, Phase.RUSH] or v == null or battle.current != unit or clash_open:
 		ring.visible = false
 		return
-	ring.show_clock(v.position, time_left / maxf(RealtimeRules.burst_seconds, 0.01), not _clock_free(), _board_dir(Vector2(0, -1)))
+	var stopped := _busy if phase == Phase.RUSH else not _clock_free()
+	ring.show_clock(v.position, time_left / maxf(clock_full, 0.01), stopped, _board_dir(Vector2(0, -1)))
 
 
 ## The run ends (time): the unit settles on its tile and may still act.
@@ -308,6 +328,10 @@ func _input(e: InputEvent) -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if not (e is InputEventKey and e.pressed and not e.echo):
 		return
+	if stage.setup != null and stage.setup.status_keys and e.keycode >= KEY_1 and e.keycode <= KEY_4:
+		toggle_status(TEST_STATUSES[e.keycode - KEY_1])
+		get_viewport().set_input_as_handled()
+		return
 	match e.keycode:
 		KEY_ENTER, KEY_KP_ENTER:
 			if phase in [Phase.FACING, Phase.STILL] and unit != null and battle.current == unit and stage.mode == BattleStage.Mode.IDLE:
@@ -333,17 +357,7 @@ func _steer(delta: float) -> void:
 	var spt := RealtimeRules.seconds_per_tile(unit)
 	var dir := Vector2.ZERO
 	var dist := delta / (spt * _drag)
-	var s := Vector2.ZERO
-	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
-		s.x -= 1
-	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
-		s.x += 1
-	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
-		s.y -= 1
-	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
-		s.y += 1
-	if s == Vector2.ZERO and pad_stick != Vector2.ZERO:
-		s = pad_stick  # a controller's left stick (BattlePad), in screen directions too
+	var s := _held_direction()
 	if s != Vector2.ZERO:
 		_walk_path.clear()
 		dir = _board_dir(s.normalized())
@@ -366,6 +380,20 @@ func _steer(delta: float) -> void:
 		_walk_path.clear()  # the way is shut (someone stepped in): stop
 	_run_anim(dir)
 	_place_view()
+
+
+## The direction held on the keyboard or a controller's left stick (BattlePad), in screen directions.
+func _held_direction() -> Vector2:
+	var s := Vector2.ZERO
+	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+		s.x -= 1
+	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+		s.x += 1
+	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+		s.y -= 1
+	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+		s.y += 1
+	return s if s != Vector2.ZERO else pad_stick
 
 
 ## Moves the runner `dist` tiles along `dir` (board), crossing into the next tile only where the rules allow (a tile at a time, x then y), and
@@ -408,8 +436,9 @@ func _enter(to: Vector2i) -> bool:
 			var v: UnitView3D = stage.views.get(unit)
 			if v:
 				v.spawn_fx("smoke", v.position + Vector3(0, 0.05, 0), 0.4)
-	stage.highlights.clear(TileHighlights.Kind.MOVE)
-	_show_reach()
+	if phase == Phase.BURST:
+		stage.highlights.clear(TileHighlights.Kind.MOVE)
+		_show_reach()
 	return true
 
 
@@ -476,6 +505,142 @@ func _screen_dir(dir: Vector2, at: Vector2) -> Vector2:
 	var a := board.cam.unproject_position(p)
 	var b := board.cam.unproject_position(p + Vector3(dir.x, 0, dir.y))
 	return (b - a).normalized()
+
+
+# ---------- confused and berserk: a run it only half controls ----------
+# (owner, Nov 28 2026) The clock still runs; the unit sprints at the nearest target by itself while the player bends its steering toward a
+# better angle or off bad ground.
+
+## The nearest unit of either side by road (straight distance when there is no road).
+func rush_target(bu: BattleUnit) -> BattleUnit:
+	var best: BattleUnit = null
+	var best_d := INF
+	for u in battle.all_units():
+		if u == bu or not u.on_field or u.is_down() or u.fled:
+			continue
+		var road := _road_to(u)
+		var d := INF
+		for n in stage.grid.neighbors4(bu.cell) + [bu.cell]:
+			if road.cost_to(n) >= 0:
+				d = minf(d, float(road.cost_to(n)))
+		if d == INF:
+			d = 1000.0 + Vector2(u.cell - bu.cell).length()
+		if d < best_d:
+			best = u
+			best_d = d
+	return best
+
+
+## The walking cost to every tile from `target` outward.
+func _road_to(target: BattleUnit) -> MovementRange:
+	return stage.grid.reachable(target.cell, 400, unit.stat(StatModifier.Stat.JUMP), target.team)
+
+
+## Whether the runner is right beside its target.
+func arrived(bu: BattleUnit, target: BattleUnit) -> bool:
+	var d := target.cell - bu.cell
+	return absi(d.x) + absi(d.y) == 1 and absf(stage.grid.height(target.cell) - stage.grid.height(bu.cell)) <= BattleController.VERTICAL_REACH
+
+
+## Where the runner heads by itself (a board direction): the next tile of the shortest road, else straight at the target.
+func auto_heading(target: BattleUnit) -> Vector2:
+	var road := _road_to(target)
+	var next := TacticalGrid.NO_CELL
+	var best := 1000000
+	for n in stage.grid.neighbors4(unit.cell):
+		var c := road.cost_to(n)
+		if c >= 0 and c < best and not stage.grid.is_occupied(n) and stage.grid.step_cost(unit.cell, n, unit.stat(StatModifier.Stat.JUMP)) >= 0:
+			next = n
+			best = c
+	var goal := Vector2(next if next != TacticalGrid.NO_CELL else target.cell) + Vector2(0.5, 0.5)
+	return (goal - pos).normalized()
+
+
+## One frame of the automatic run; `stick` is the held direction on screen.
+func rush_step(target: BattleUnit, stick: Vector2, delta: float) -> void:
+	var auto := auto_heading(target)
+	_bend = RealtimeRules.nudge(_bend, auto, _board_dir(stick.normalized()) if stick != Vector2.ZERO else Vector2.ZERO, delta)
+	var heading := auto.rotated(_bend)
+	_advance(heading, delta / (RealtimeRules.seconds_per_tile(unit) * _drag))
+	_run_anim(heading)
+	_place_view()
+
+
+## A confused or berserk party unit's whole run (awaited by BattleStage._enemy_turn): until it reaches its target or the clock is spent.
+## It leaves the unit's walk used up, so what it does next is chosen from where it stands.
+func rush(bu: BattleUnit) -> void:
+	phase = Phase.RUSH
+	_start_clock(bu)
+	_bend = 0.0
+	_walk_path.clear()
+	stage.highlights.clear_all()
+	stage.hud.say("%s is %s and charges by itself! Hold a direction to nudge the run.%s" % [bu.data.display_name,
+		"berserk" if bu.has_status(BattleUnit.BERSERK) else "confused", clock_note()])
+	var target := rush_target(bu)
+	_sync_ring()
+	while phase == Phase.RUSH and unit == bu and target != null and time_left > 0.0 and battle.move_budget(bu) > 0:
+		if arrived(bu, target):
+			break
+		await get_tree().process_frame
+		if not is_inside_tree() or bu.is_down() or battle.current != bu or stage.mode == BattleStage.Mode.OVER:
+			break
+		if _busy:
+			continue
+		if target.is_down() or not target.on_field:
+			target = rush_target(bu)
+			if target == null:
+				break
+		var dt := minf(get_process_delta_time(), time_left)
+		time_left -= dt
+		rush_step(target, _held_direction(), dt)
+		_track(bu, pos, dt)
+		_show_wedges(bu)
+		_tick_charges(dt)
+	while _busy:
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+	if not is_inside_tree() or unit != bu or phase != Phase.RUSH:
+		return  # a spell went off and ended its turn
+	_finish_motion()
+	phase = Phase.NONE
+	unit = null
+	mover = null
+	ring.visible = false
+	_hide_wedges()
+	if battle.current == bu:
+		battle.moved = true
+
+
+# ---------- the test duel's status keys ----------
+
+const TEST_STATUSES: Array[String] = [BattleUnit.HASTE, BattleUnit.SLOWED, BattleUnit.BERSERK, BattleUnit.CONFUSE]
+
+
+## Switches `status` on or off for the party's unit from its next turn.
+func toggle_status(status: String) -> void:
+	var bu: BattleUnit = null
+	for u in battle.all_units():
+		if u.team == 0 and not u.is_down():
+			bu = u
+			break
+	if bu == null:
+		return
+	var on: bool = not _pending.get(status, bu.has_status(status))
+	_pending[status] = on
+	if on:  # Haste and Slow replace each other, and so do Berserk and Confuse
+		var pair := TEST_STATUSES.find(status) ^ 1
+		_pending[TEST_STATUSES[pair]] = false
+	stage.hud.say("%s: %s %s from the next turn." % [bu.data.display_name, SkillFx.status_label(status), "on" if on else "off"])
+
+
+func _apply_pending(bu: BattleUnit) -> void:
+	for status in _pending:
+		if _pending[status]:
+			bu.add_status(status, 3)
+		else:
+			bu.statuses.erase(status)
+	_pending.clear()
 
 
 # ---------- the other side turns to track the runner ----------

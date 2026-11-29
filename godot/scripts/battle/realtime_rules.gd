@@ -12,6 +12,18 @@ extends RefCounted
 const BURST_CHOICES: Array[float] = [6.0, 8.0, 10.0]
 static var burst_seconds := 6.0
 
+## Haste and Slowed squeeze or stretch the clock itself (owner, Nov 28 2026): against a plain unit's 6 s, a hasted unit has 8.5 s and a slowed
+## one 3.5 s (both at once cancel out). With F9's longer turns they scale in the same shares. They still move the turn order through Speed,
+## but no longer change how fast a unit runs a tile.
+const HASTE_SECONDS := 8.5
+const SLOW_SECONDS := 3.5
+const BASE_SECONDS := 6.0
+
+## A confused or berserk party unit sprints at the nearest target by itself; holding a direction bends its run by at most NUDGE_MAX degrees.
+## The bend builds (and falls away) at NUDGE_RATE degrees a second, so the stick has to be fought for.
+const NUDGE_MAX := 55.0
+const NUDGE_RATE := 150.0
+
 ## At average Speed one tile takes this long (owner: 0.5 s).
 const SECONDS_PER_TILE := 0.5
 const AVERAGE_SPEED := 6.0  ## CharacterStats.speed starts at 6
@@ -71,13 +83,31 @@ static func cycle_burst() -> float:
 
 ## Seconds `bu` takes to run one tile: 0.5 at average Speed, less when faster (Haste and buffs count through `stat`).
 static func seconds_per_tile(bu: BattleUnit) -> float:
-	var spd := float(maxi(1, bu.stat(StatModifier.Stat.SPEED)))  # Haste (+50%) and Slowed (-40%) are already in the stat
+	var spd := float(maxi(1, bu.pace_speed()))  # Haste and Slowed are not in it: they change the clock (clock_seconds)
 	return clampf(SECONDS_PER_TILE * AVERAGE_SPEED / spd, FASTEST_TILE, SLOWEST_TILE)
+
+
+## How long `bu`'s clock runs this turn.
+static func clock_seconds(bu: BattleUnit) -> float:
+	var hasted := bu.has_status(BattleUnit.HASTE)
+	var slowed := bu.has_status(BattleUnit.SLOWED)
+	if hasted == slowed:
+		return burst_seconds
+	return burst_seconds * (HASTE_SECONDS if hasted else SLOW_SECONDS) / BASE_SECONDS
+
+
+## The bend (radians, clockwise positive on the board) of an automatic run after `delta` seconds: it moves toward what the stick asks, at
+## most NUDGE_MAX either way. `auto` is where the unit would run by itself, `stick` the held direction (both board vectors; zero: no stick).
+static func nudge(bend: float, auto: Vector2, stick: Vector2, delta: float) -> float:
+	var want := 0.0
+	if stick != Vector2.ZERO and auto != Vector2.ZERO:
+		want = clampf(auto.angle_to(stick), -deg_to_rad(NUDGE_MAX), deg_to_rad(NUDGE_MAX))
+	return move_toward(bend, want, deg_to_rad(NUDGE_RATE) * delta)
 
 
 ## How many open-ground tiles `bu` can run in one turn's clock (the reach the enemy planner and the threat view use).
 static func run_tiles(bu: BattleUnit) -> int:
-	return int(burst_seconds / seconds_per_tile(bu) + 0.001)
+	return int(clock_seconds(bu) / seconds_per_tile(bu) + 0.001)
 
 
 ## Degrees a second `bu` can turn while tracking a runner.

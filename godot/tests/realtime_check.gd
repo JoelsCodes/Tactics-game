@@ -23,6 +23,7 @@ func _ready() -> void:
 	controller()
 	await lines()
 	await burst()
+	await unruly()
 	await pad_realtime()
 	await pad_classic()
 	await clash()
@@ -48,7 +49,24 @@ func rules() -> void:
 	ok(absf(RealtimeRules.seconds_per_tile(unit_with(2)) - RealtimeRules.SLOWEST_TILE) < 0.001, "the slowest pace is capped")
 	var hasted := unit_with(6)
 	hasted.statuses[BattleUnit.HASTE] = 2
-	ok(RealtimeRules.seconds_per_tile(hasted) < 0.5, "Haste runs faster")
+	eq(RealtimeRules.seconds_per_tile(hasted), 0.5, "Haste runs no faster a tile")
+	eq(RealtimeRules.clock_seconds(hasted), 8.5, "it runs longer: 8.5 s against 6")
+	ok(hasted.stat(StatModifier.Stat.SPEED) > 6, "and its turns still come sooner")
+	var slowed := unit_with(6)
+	slowed.statuses[BattleUnit.SLOWED] = 2
+	eq(RealtimeRules.clock_seconds(slowed), 3.5, "Slowed squeezes the clock to 3.5 s")
+	eq(RealtimeRules.seconds_per_tile(slowed), 0.5, "at the same pace")
+	eq([RealtimeRules.run_tiles(hasted), RealtimeRules.run_tiles(unit_with(6)), RealtimeRules.run_tiles(slowed)], [17, 12, 7], "so the reach goes 17 / 12 / 7 tiles")
+	slowed.statuses[BattleUnit.HASTE] = 2
+	eq(RealtimeRules.clock_seconds(slowed), 6.0, "both cancel out")
+	var bend := 0.0
+	for i in 100:
+		bend = RealtimeRules.nudge(bend, Vector2(0, 1), Vector2(0, -1) + Vector2(0.01, 0), 0.05)
+	ok(absf(absf(bend) - deg_to_rad(RealtimeRules.NUDGE_MAX)) < 0.001, "the stick only bends a run so far, even held backwards")
+	ok(absf(RealtimeRules.nudge(0.0, Vector2(0, 1), Vector2(1, 0), 0.1) - deg_to_rad(-RealtimeRules.NUDGE_RATE * 0.1)) < 0.001, "and it builds up, toward the held side")
+	for i in 100:
+		bend = RealtimeRules.nudge(bend, Vector2(0, 1), Vector2.ZERO, 0.05)
+	eq(bend, 0.0, "letting go straightens it")
 	ok(RealtimeRules.turn_rate(unit_with(3)) < RealtimeRules.turn_rate(unit_with(9)), "a slow unit turns slower")
 	var fire := SkillData.new()
 	fire.category = Proficiency.Category.ELEMENTAL
@@ -495,6 +513,74 @@ func burst() -> void:
 			await get_tree().process_frame
 	ok(s.battle.current != bu or s.mode == BattleStage.Mode.OVER, "the turn ended")
 	ok(not s.rt.ring.visible or s.battle.current.team == 0, "the ring goes with the turn")
+	s.queue_free()
+	await get_tree().process_frame
+
+
+# ---------- confused and berserk: the run that is only half the player's ----------
+
+func unruly() -> void:
+	RealtimeRules.force = true
+	BattleStage.show_intro = false
+	var s := make_stage(true)
+	RealtimeRules.force = false
+	var n := 0
+	while (s.battle.current == null or s.battle.current.team != 0 or s.rt.phase == RealtimeBurst.Phase.NONE) and n < 3000 and s.mode != BattleStage.Mode.OVER:
+		await get_tree().process_frame
+		n += 1
+	var bu := s.battle.current
+	ok(bu != null and bu.team == 0, "a player turn")
+	if bu == null or bu.team != 0:
+		s.queue_free()
+		return
+	# the test keys: on from the next turn, Haste and Slow replacing each other
+	s.rt.toggle_status(BattleUnit.HASTE)
+	s.rt.toggle_status(BattleUnit.SLOWED)
+	ok(not bu.has_status(BattleUnit.SLOWED), "not in the middle of a turn")
+	s.rt._apply_pending(bu)
+	ok(bu.has_status(BattleUnit.SLOWED) and not bu.has_status(BattleUnit.HASTE), "the later one wins")
+	s.rt.begin(bu)
+	ok(absf(s.rt.clock_full - RealtimeRules.burst_seconds * RealtimeRules.SLOW_SECONDS / 6.0) < 0.001, "a slowed turn has the short clock")
+	ok(absf(s.rt.ring.remaining - s.rt.time_left / s.rt.clock_full) < 0.001, "which is a whole ring")
+	bu.statuses.erase(BattleUnit.SLOWED)
+	# berserk: it runs at the nearest unit by itself
+	bu.statuses[BattleUnit.BERSERK] = 3
+	s.rt.phase = RealtimeBurst.Phase.NONE
+	s.rt._start_clock(bu)
+	for u in s.battle.all_units():  # its own side stands aside, so the run has somewhere to go
+		if u != bu and u.team == bu.team:
+			s.grid.remove(u)
+			u.on_field = false
+	var foe := s.rt.rush_target(bu)
+	ok(foe != null and foe != bu and foe.team != bu.team and not s.rt.arrived(bu, foe), "it picks someone to run at")
+	var before := Vector2(foe.cell - bu.cell).length()
+	var from := bu.cell
+	var got := [false]
+	var run := func():
+		await s.rt.rush(bu)
+		got[0] = true
+	run.call()
+	eq(s.rt.phase, RealtimeBurst.Phase.RUSH, "it takes off by itself")
+	ok(s.rt.ring.visible, "the ring still counts down")
+	n = 0
+	while not got[0] and n < 4000:
+		await get_tree().process_frame
+		n += 1
+	ok(got[0], "the run ends")
+	ok(bu.cell != from and Vector2(foe.cell - bu.cell).length() < before, "closer to the target, with nothing held")
+	ok(s.battle.moved or s.battle.current != bu, "the walk is spent")
+	# the whole turn: confused, it runs, acts by itself and the turn passes on without any input
+	if s.battle.current == bu and s.mode != BattleStage.Mode.OVER:
+		bu.statuses.erase(BattleUnit.BERSERK)
+		bu.statuses[BattleUnit.CONFUSE] = 3
+		s.battle.moved = false
+		s._set_mode(BattleStage.Mode.ENEMY)
+		s._enemy_turn(bu)
+		n = 0
+		while s.battle.current == bu and s.mode != BattleStage.Mode.OVER and n < 4000:
+			await get_tree().process_frame
+			n += 1
+		ok(s.battle.current != bu or s.mode == BattleStage.Mode.OVER, "a confused turn plays itself to the end")
 	s.queue_free()
 	await get_tree().process_frame
 

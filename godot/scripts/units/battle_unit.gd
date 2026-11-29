@@ -127,6 +127,25 @@ static func end_planning() -> void:
 
 
 func stat(s: StatModifier.Stat) -> int:
+	var v := _unstatused(s)
+	if s == StatModifier.Stat.SPEED:
+		if has_status(HASTE):
+			v = v * 3 / 2
+		if has_status(SLOWED):
+			v = maxi(1, v * 3 / 5)
+	elif s == StatModifier.Stat.ATTACK and has_status(BERSERK):
+		v = v * 13 / 10
+	return v
+
+
+## The Speed that sets how fast it runs in a real-time turn: without Haste or Slowed, which change the length of its clock instead
+## (RealtimeRules.clock_seconds).
+func pace_speed() -> int:
+	return _unstatused(StatModifier.Stat.SPEED)
+
+
+## A stat before statuses: the character's own, plus buffs.
+func _unstatused(s: StatModifier.Stat) -> int:
 	var v := 0
 	if data.stats:
 		if planning:
@@ -142,13 +161,6 @@ func stat(s: StatModifier.Stat) -> int:
 			v = data.stats.final_stat(s, data.loadout)
 	if buffs.has(s):
 		v = v * (100 + int(buffs[s][0])) / 100
-	if s == StatModifier.Stat.SPEED:
-		if has_status(HASTE):
-			v = v * 3 / 2
-		if has_status(SLOWED):
-			v = maxi(1, v * 3 / 5)
-	elif s == StatModifier.Stat.ATTACK and has_status(BERSERK):
-		v = v * 13 / 10
 	return v
 
 

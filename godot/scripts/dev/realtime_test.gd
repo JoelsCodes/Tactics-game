@@ -29,7 +29,8 @@ static func start() -> void:
 	s.enemies = [foe]
 	s.test_skills = line_skills()
 	s.enemy_test_skills = [square_skill()]
-	s.objective = "Real-time test: defeat the Watchman"
+	s.status_keys = true
+	s.objective = "Real-time test: defeat the Watchman  (1 Haste · 2 Slow · 3 Berserk · 4 Confuse)"
 	BattleStage.pending_game = SaveGame.new_game()
 	BattleStage.pending_setup = s
 

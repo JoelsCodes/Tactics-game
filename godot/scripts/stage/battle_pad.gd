@@ -126,7 +126,7 @@ func _process(delta: float) -> void:
 		_marker.visible = false
 		return
 	var stick := Vector2(Input.get_joy_axis(device, JOY_AXIS_LEFT_X), Input.get_joy_axis(device, JOY_AXIS_LEFT_Y))
-	var running := stage.rt != null and stage.rt.phase == RealtimeBurst.Phase.BURST and stage.rt._clock_free()
+	var running := stage.rt != null and (stage.rt.phase == RealtimeBurst.Phase.RUSH or (stage.rt.phase == RealtimeBurst.Phase.BURST and stage.rt._clock_free()))
 	if stage.rt != null:
 		stage.rt.pad_stick = stick if running and stick.length() > RUN_DEADZONE else Vector2.ZERO
 	# the stick as a direction for menus and the cursor (not while it is running the unit)

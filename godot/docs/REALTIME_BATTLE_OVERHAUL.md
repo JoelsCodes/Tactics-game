@@ -76,6 +76,12 @@ Only the battle screen has it: the barracks, world map and base still need a mou
 - **The turn clock is a ring (owner, Nov 28 2026), not an on-screen bar.** A thin ring under the running unit's feet unwraps clockwise from
   the top of the screen (`ClockRing`, `shaders/clock_ring.gdshader`). It dims while the clock is stopped, warms to red over the last 30% and is
   gone when the time is spent. The "TIME" pop-up in the middle of the screen went with the bar.
+- **Haste and Slow squeeze the clock (owner, Nov 28 2026).** A hasted unit has **8.5 s** against a plain 6, a slowed one **3.5 s** (both
+  cancel; F9's longer turns scale the same way). Both sides. Neither changes the pace of a tile any more; both still move the turn order.
+- **Berserk / Confused party units (owner, Nov 28 2026)** sprint at the nearest unit of either side while their clock runs. WASD / arrows /
+  left stick only bend the run, up to 55 degrees (`RealtimeRules.NUDGE_MAX`), building at 150 degrees a second. The run ends beside the
+  target or when the clock is spent, and the unit then acts by itself from there. Computer units that are unruly walk as before.
+- **Test duel keys:** 1 Haste, 2 Slow, 3 Berserk, 4 Confuse on Alaric, from his next turn (3 turns each; press again to turn off).
 - **No stamina (owner, Nov 28 2026: "remove stamina").** Only the clock limits a run, for both sides: at average Speed, 12 open tiles in 6 s
   (`BattleController.full_walk`; the enemy planner and the threat view use it too). Rough ground and climbs slow the runner; a slowed unit
   (water and the like) starts with less clock; rooted and charging units cannot move. The Move stat no longer matters in real-time turns.

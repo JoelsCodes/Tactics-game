@@ -54,6 +54,8 @@ var solo := false
 var test_skills: Array[SkillData] = []
 ## And these only the enemies get (BattleController.enemy_extra_skills).
 var enemy_test_skills: Array[SkillData] = []
+## The test duel only: keys 1 - 4 give the party's unit Haste, Slow, Berserk or Confuse from its next turn (RealtimeBurst.toggle_status).
+var status_keys := false
 
 
 ## Who fights beside the King: the remembered party, or only the named companion when the battle forces one (`force_co_captain`),

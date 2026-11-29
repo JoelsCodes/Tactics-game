@@ -1034,6 +1034,13 @@ func _show_followups(r: ActionResult) -> void:
 func _enemy_turn(bu: BattleUnit) -> void:
 	if scenario != null and await scenario.enemy_turn(bu):
 		return
+	if rt != null and bu.team == 0 and bu.is_unruly():  # real time: it sprints by itself while the player bends its run, then acts
+		await rt.rush(bu)
+		if not is_inside_tree() or battle.current != bu or mode == Mode.OVER:
+			return
+		if bu.is_down():
+			end_turn()
+			return
 	var p: EnemyAI.Plan = await EnemyAI.plan_async(battle, bu)  # time-sliced: the picture keeps moving while it thinks
 	if not is_inside_tree() or battle.current != bu or mode == Mode.OVER:
 		return
@@ -1538,7 +1545,7 @@ func _process(delta: float) -> void:
 	var across := board.scroll_across()  # the long side (z) runs across the screen; the depth (x) then runs up it
 	var h := 0.0
 	var v := 0.0
-	var aiming := rt != null and mode in [Mode.AIM, Mode.CONFIRM]  # there the same keys pick the direction
+	var aiming := rt != null and (mode in [Mode.AIM, Mode.CONFIRM] or rt.phase == RealtimeBurst.Phase.RUSH)  # there the same keys steer
 	if Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_A):
 		h -= 1.0
 	if Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D):
