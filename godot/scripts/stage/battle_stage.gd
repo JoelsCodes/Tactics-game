@@ -109,7 +109,9 @@ func _ready() -> void:
 			hud.say("%s begins a judgment: leave the marked ground!" % u.data.display_name)
 			_float(u, "Judgment! Move off the red tiles", Color(1.0, 0.4, 0.3), true)
 		if animate:
-			CombatAudio.play(self, "warning")
+			if battle.realtime:
+				CombatAudio.play(self, "charge_start")
+			CombatAudio.play_later(self, "warning", 0.35 if battle.realtime else 0.0)
 			hud.callouts.callout("DANGER", Color("#ff5a4a"), 52))
 	battle.sword_dropped.connect(_on_sword_dropped)
 	battle.relic_dropped.connect(_on_relic_dropped)
@@ -413,6 +415,8 @@ func turn_current(step: int) -> bool:
 	var to := TURN_ORDER[posmod((i if i >= 0 else 0) + step, 4)]
 	if not battle.face(bu, to):
 		return false
+	if animate:
+		CombatAudio.play(self, "turn_face")
 	var v: UnitView3D = views.get(bu)
 	if v:
 		v.face(board.screen_dir(bu.facing, bu.cell))
@@ -477,6 +481,8 @@ func face_cell(c: Vector2i) -> bool:
 		return false
 	if not battle.face(bu, c - bu.cell):
 		return false
+	if animate:
+		CombatAudio.play(self, "turn_face")
 	var v: UnitView3D = views.get(bu)
 	if v:
 		v.face(board.screen_dir(bu.facing, bu.cell))
@@ -830,6 +836,9 @@ func _sync_fire() -> void:
 	if fire_trail == null:
 		fire_trail = FireTrail.new()
 		board.add_child(fire_trail)
+	if animate and battle.fires.size() > _fires_heard:
+		CombatAudio.play(self, "fire_ignite")
+	_fires_heard = battle.fires.size()
 	fire_trail.sync(board, battle.fires)
 
 
@@ -845,6 +854,8 @@ func land_charge(t: Dictionary) -> void:
 	var r := battle.land_charge(t)
 	show_warnings()
 	if (r.ok or r.error == "no valid target there") and not bu.is_down():
+		if animate:
+			CombatAudio.play(self, "charge_release")
 		line_bolt(t)
 		square_blast(t)
 	if not r.ok:
@@ -1540,6 +1551,7 @@ func _x_scrolls() -> bool:
 
 var _status_clock := 0.0
 var fire_trail: FireTrail  ## the burning tiles on the board
+var _fires_heard := 0  ## how many tiles burned when the fire last sounded
 
 
 ## What every unit shows of its statuses (the floating marks): fed from the units' own state, a few times a second.

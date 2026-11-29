@@ -37,6 +37,7 @@ var _running_anim := false
 var _settle_y := 0.0
 var ring: ClockRing  ## the turn clock, on the ground under the runner
 var _wedges := {}  ## BattleUnit -> MeshInstance3D: the front cone of a unit that is tracking
+const TICK_AT: Array[float] = [2.0, 1.2, 0.6]  ## seconds left at which the clock knocks
 var _charge_labels := []  ## [telegraph, Label3D]
 static var push_in := false
 var _zoom := 1.0
@@ -265,7 +266,9 @@ func _process(delta: float) -> void:
 	_camera(delta)
 	var running := phase == Phase.BURST and unit != null and battle.current == unit and _clock_free()
 	if running:
+		var before := time_left
 		time_left = maxf(0.0, time_left - delta)
+		_clock_sound(before, time_left)
 		_tick_charges(delta)
 		_steer(delta)
 		_track(unit, pos, delta)
@@ -278,6 +281,15 @@ func _process(delta: float) -> void:
 	elif phase == Phase.BURST:
 		_idle_anim()
 	_sync_ring()
+
+
+## A soft knock as the clock passes each of TICK_AT seconds left (the ring's quiet second cue).
+func _clock_sound(before: float, after: float) -> void:
+	if not stage.animate:
+		return
+	for at in TICK_AT:
+		if before > at and after <= at:
+			CombatAudio.play(stage, "clock_tick")
 
 
 ## The ring follows the runner while the run is on (dimmed while the clock is stopped); gone once the time is spent or the unit has acted.
@@ -434,7 +446,7 @@ func _enter(to: Vector2i) -> bool:
 	_drag = float(maxi(1, sc) + (RealtimeRules.VAULT_COST if climb else 0))
 	stage.focus_cell(to)
 	if stage.animate:
-		CombatAudio.play(stage, "step", randf_range(0.85, 1.15), -2.0)
+		CombatAudio.play(stage, "vault" if climb else SkillSound.step(stage.grid, unit.cell), randf_range(0.95, 1.05))
 		if climb:
 			var v: UnitView3D = stage.views.get(unit)
 			if v:
@@ -594,6 +606,7 @@ func rush(bu: BattleUnit) -> void:
 			if target == null:
 				break
 		var dt := minf(get_process_delta_time(), time_left)
+		_clock_sound(time_left, time_left - dt)
 		time_left -= dt
 		rush_step(target, _held_direction(), dt)
 		_track(bu, pos, dt)
@@ -821,7 +834,7 @@ func enemy_walk(bu: BattleUnit, to: Vector2i) -> void:
 			_show_wedges(bu)
 			_tick_charges(dt)
 		if stage.animate:
-			CombatAudio.play(stage, "step", randf_range(0.85, 1.15), -2.0)
+			CombatAudio.play(stage, SkillSound.step(stage.grid, step), randf_range(0.95, 1.05))
 		while _busy:
 			await get_tree().process_frame
 			if not is_inside_tree():
@@ -868,6 +881,8 @@ func clash(attacker: BattleUnit, defender: BattleUnit) -> Dictionary:
 	stage.focus_cell(defender.cell)  # the two in the middle of the view
 	stage.hud.say("")  # no old hint over the duel
 	ring.visible = false  # nothing over the duel
+	if stage.animate:
+		CombatAudio.play(stage, "clash_start")
 	for i in CLASH_MAX_ROUNDS:
 		var picks: Array = await _clash_round(attacker, defender)
 		if not is_inside_tree():
@@ -882,6 +897,8 @@ func clash(attacker: BattleUnit, defender: BattleUnit) -> Dictionary:
 		await get_tree().create_timer(0.35).timeout  # "Dodged!" rises clear first: the two words never sit on each other
 		if stage.feedback != null:
 			stage.feedback.number(attacker, "Counter!", "note")
+			if stage.animate:
+				CombatAudio.play(stage, "clash_counter")
 		await get_tree().create_timer(0.25).timeout
 	_busy = false
 	return {"dodged": dodged, "first_defender": first, "last_attacker": attacker, "last_defender": defender}
@@ -932,7 +949,7 @@ func _dodge(attacker: BattleUnit, defender: BattleUnit, dir: Vector2i) -> void:
 		av.face(board.screen_dir(BattleController.dir_toward(attacker.cell, defender.cell), attacker.cell))
 		av.act("attack")
 	if stage.animate:
-		CombatAudio.play(stage, "swing_sword", 1.05)
+		CombatAudio.play(stage, "clash_dodge")
 	var d := Vector2(dir)  # the way it picked: back, away from the attacker, or to a side
 	if stage.feedback != null:
 		stage.feedback.number(defender, "Dodged!", "note")
