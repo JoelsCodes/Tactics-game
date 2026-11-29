@@ -2,7 +2,7 @@ extends Node2D
 ## Terrain and sprite viewer: shows a sample map from samples/ with every character standing on it.
 ## Drag to pan, pinch or wheel to zoom, Q/E (or two-finger double tap) to rotate, Tab for the next sample.
 
-const SAMPLES := ["res://samples/all_terrains.json", "res://samples/grass_hills.json", "res://samples/intro_forest.json"]
+const SAMPLES := ["res://samples/all_terrains.json", "res://samples/grass_hills.json"]
 
 static var start_sample := 0
 

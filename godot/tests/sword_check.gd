@@ -45,7 +45,7 @@ func _battle(game: SaveGame, foe_geo: TacticalMath.Geometry, foe_stance: WeaponS
 	rook.stance = WeaponStyle.Stance.PIERCE
 	kd.loadout.weapon_style = rook
 	var king := b.deployment.deploy_king(kd, Vector2i(5, 5))
-	var ed := FirstBattle.squire(1)
+	var ed := TestBattles.squire(1)
 	ed.stats.speed = 1
 	var st := WeaponStyle.new()
 	st.geometry = foe_geo
@@ -53,7 +53,7 @@ func _battle(game: SaveGame, foe_geo: TacticalMath.Geometry, foe_stance: WeaponS
 	ed.loadout.weapon_style = st
 	var foe := b.add_enemy(ed, Vector2i(5, 3))
 	foe.hp = 1
-	var far := FirstBattle.squire(1)  # a second enemy far away keeps the battle going after the first falls
+	var far := TestBattles.squire(1)  # a second enemy far away keeps the battle going after the first falls
 	far.stats.speed = 1
 	b.add_enemy(far, Vector2i(9, 0))
 	kd.stats.speed = 30
@@ -71,7 +71,7 @@ func _to_turn(b: BattleController, u: BattleUnit) -> void:
 
 
 func logic() -> void:
-	var game := FirstBattle.game()
+	var game := TestBattles.game()
 	var t := _battle(game, TacticalMath.Geometry.PAWN, WeaponStyle.Stance.AXE)
 	var b: BattleController = t[0]
 	var king: BattleUnit = t[1]
@@ -115,7 +115,7 @@ func logic() -> void:
 	var back := SaveCodec.decode(SaveCodec.encode(game)).game
 	ok(back.roster.king.knows_style(TacticalMath.Geometry.PAWN, WeaponStyle.Stance.AXE), "the collection is saved")
 	# a style the unit already has: the pickup says so
-	var g2 := FirstBattle.game()
+	var g2 := TestBattles.game()
 	g2.roster.king.learn_style(TacticalMath.Geometry.KNIGHT, WeaponStyle.Stance.PIERCE)
 	var t2 := _battle(g2, TacticalMath.Geometry.KNIGHT, WeaponStyle.Stance.PIERCE)
 	var b2: BattleController = t2[0]
@@ -144,7 +144,7 @@ func asset_size() -> void:
 
 ## The loadout menu equips the styles a unit has found, on that unit.
 func menu() -> void:
-	var game := FirstBattle.game()
+	var game := TestBattles.game()
 	game.roster.king.learn_style(TacticalMath.Geometry.QUEEN, WeaponStyle.Stance.PIERCE)
 	var m := LoadoutMenu.new()
 	add_child(m)

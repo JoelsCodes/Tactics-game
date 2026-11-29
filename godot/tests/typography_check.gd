@@ -80,7 +80,7 @@ func menus() -> void:
 	await get_tree().process_frame
 	# the battle menu
 	BattleStage.show_intro = false
-	BattleStage.pending_game = FirstBattle.chamber_game(FirstBattle.game())
+	BattleStage.pending_game = TestBattles.chamber_game(TestBattles.game())
 	BattleStage.pending_setup = WorldData.setup_for("alley", 1)
 	var s: BattleStage = load("res://scenes/battle.tscn").instantiate()
 	s.enemy_delay = 0.0

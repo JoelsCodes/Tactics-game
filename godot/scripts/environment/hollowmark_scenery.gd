@@ -60,7 +60,14 @@ const VOID_CLOUD := Color(0.3, 0.2, 0.42)
 
 ## per map: glb, offset (Godot), hide-by-name per view (rot -> node name prefixes), hide-by-plane per view (rot -> {axis, beyond (Godot coordinate,
 ## sign gives the side), above (world height)}), water and environment settings.
+## Map 1, Story's Beginning (once Reclaimers' Ward; the owner's yard between town houses, built Nov 15 2026): early night, cool sky light, warm shop lamps.
+const YARD_ENV := {"background_mode": Environment.BG_COLOR, "background_color": Color(0.063, 0.094, 0.153), "ambient_light_source": Environment.AMBIENT_SOURCE_COLOR,
+	"ambient_light_color": Color(0.58, 0.66, 0.86), "ambient_light_energy": 0.75, "sun_energy": 0.95, "sun_color": Color(0.84, 0.88, 1.0), "glow_intensity": 0.5}
+
 const MAPS := {
+	# the views cut only what stands between the camera and the yard (view 1 is the default: it looks north past the south wall)
+	"reclaimers_ward": {"glb": "reclaimers_ward/reclaimers_ward.glb", "offset": Vector3(0, 0, 8), "env": YARD_ENV,
+		"planes": {1: {"axis": 0, "below": -0.05, "above": 0.35}, 3: {"axis": 0, "beyond": 16.05, "above": 0.35}, 0: {"axis": 2, "beyond": 16.05, "above": 0.35}, 2: {"axis": 2, "below": -0.05, "above": 0.35}}},
 	"sluice_vault": {"glb": "drowned_reliquary/drowned_reliquary.glb", "offset": Vector3(8, 0, 8),
 		"hide": {0: ["cavern east wall"], 1: ["cavern west wall"], 2: ["cavern west", "cavern north-west"], 3: ["cavern back wall", "back wall brick"]},
 		"drop": ["stalactite"], "cut_above": 7.0,  # cutaway: the cave ceiling (and what hangs from it) would stand between the tactical camera and the arena in every view

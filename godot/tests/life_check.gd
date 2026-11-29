@@ -14,7 +14,7 @@ func ok(cond: bool, what: String) -> void:
 
 
 func _ready() -> void:
-	for set_name in ["crucible", "mountain", "crypt"]:
+	for set_name in ["crypt"]:
 		for n in (range(1, 6) if set_name != "crypt" else [0]):
 			var path := "res://samples/%s_%d.json" % [set_name, n] if set_name != "crypt" else "res://samples/crypt_hall.json"
 			var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))

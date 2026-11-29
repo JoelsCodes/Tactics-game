@@ -16,8 +16,9 @@ func _ready() -> void:
 	ok(WorldData.map_state(c, "pg_1") == "locked", "closed before the base opens")
 	c.unlock_area(&"base")
 	ok(c.is_area_unlocked(&"proving"), "the Proving Grounds open with the base")
+	c.unlock_area(&"chapter_one")
 	for id in Skirmish.MAPS:
-		ok(WorldData.map_state(c, id) == "cleared", "%s can be played at once (no story)" % id)
+		ok(WorldData.map_state(c, id) == "cleared", "%s can be played at once" % id)
 		var m := Terrain.load_map(Skirmish.MAPS[id])
 		var g := TacticalGrid.from_map(m)
 		var tiles := 0

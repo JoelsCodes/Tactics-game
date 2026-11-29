@@ -38,7 +38,7 @@ func _key(s: BattleStage, k: Key) -> void:
 
 
 func _stage(setup: BattleSetup) -> BattleStage:
-	BattleStage.pending_game = FirstBattle.chamber_game(FirstBattle.game())
+	BattleStage.pending_game = TestBattles.chamber_game(TestBattles.game())
 	BattleStage.pending_setup = setup
 	var s: BattleStage = load("res://scenes/battle.tscn").instantiate()
 	s.enemy_delay = 1000.0
@@ -54,7 +54,7 @@ func _on_screen(b: Board3D, v: UnitView3D) -> Array:
 
 
 func turning() -> void:
-	var s := _stage(Riverford.setup(1))
+	var s := _stage(TestBattles.field(1))
 	await get_tree().create_timer(0.5).timeout
 	var b := s.board
 	var units: Array = s.views.keys().filter(func(u): return u.on_field)
@@ -119,7 +119,7 @@ func turning() -> void:
 
 ## A Ford padded to 32 wide: it scrolls in every view, along the screen axis its long side runs on, and never shows its edge.
 func wide() -> void:
-	var src: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://samples/riverford_1.json"))
+	var src: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/maps/riverford_1.json"))
 	var rows: Array = src.rows.duplicate()
 	var cols: int = String(rows[0]).split(" ").size()
 	var rim := []
@@ -137,7 +137,7 @@ func wide() -> void:
 	var f := FileAccess.open("user://turn_ford.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify(src))
 	f.close()
-	var setup := Riverford.setup(1)
+	var setup := TestBattles.field(1)
 	setup.map_path = "user://turn_ford.json"
 	setup.king_cell += Vector2i(0, pad)
 	setup.captain_cell += Vector2i(0, pad)

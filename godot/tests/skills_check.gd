@@ -312,7 +312,7 @@ func party_learning() -> void:
 	var v2 := b2.deployment.deploy_party_member(vd, Vector2i(5, 2))
 	ok(v2 != null and b2.skills_of(v2).has(jab), "in a later battle, with no relic carrying it, the member can still use what it learned")
 	ok(b2.skill_level(v2, jab) >= 1, "at its level")
-	var g := FirstBattle.chamber_game(FirstBattle.game())
+	var g := TestBattles.chamber_game(TestBattles.game())
 	var bram: CoCaptainData = g.roster.co_captains.filter(func(v): return v.display_name == "Bram")[0]
 	var tr := SkillTree.of(bram)
 	for i in 80:
@@ -321,7 +321,7 @@ func party_learning() -> void:
 	var back := SaveCodec.decode(SaveCodec.encode(g))
 	var bram2: CoCaptainData = back.game.roster.co_captains.filter(func(v): return v.display_name == "Bram")[0]
 	# partial progress carries over too: a skill not yet learned keeps its bar between battles and through a save
-	var g2 := FirstBattle.chamber_game(FirstBattle.game())
+	var g2 := TestBattles.chamber_game(TestBattles.game())
 	var lyra_v: CoCaptainData = g2.roster.co_captains.filter(func(v): return v.display_name == "Lyra")[0]
 	var t2 := SkillTree.of(lyra_v)
 	var hop := skill("Bonk")

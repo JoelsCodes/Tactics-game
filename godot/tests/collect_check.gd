@@ -29,7 +29,7 @@ func _ready() -> void:
 
 
 func party() -> SaveGame:
-	return FirstBattle.chamber_game(FirstBattle.game())
+	return TestBattles.chamber_game(TestBattles.game())
 
 
 func journal() -> void:

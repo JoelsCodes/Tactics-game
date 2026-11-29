@@ -129,7 +129,7 @@ func playing() -> void:
 
 ## A real battle on screen: each kind of action is shown and the sounds it actually started are read back.
 func in_battle() -> void:
-	BattleStage.pending_game = FirstBattle.chamber_game(FirstBattle.game())
+	BattleStage.pending_game = TestBattles.chamber_game(TestBattles.game())
 	BattleStage.pending_setup = WorldData.setup_for("alley", 1)
 	var s: BattleStage = load("res://scenes/battle.tscn").instantiate()
 	s.enemy_delay = 0.0

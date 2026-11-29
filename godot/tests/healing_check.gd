@@ -154,9 +154,9 @@ func _ready() -> void:
 	b.setup(_board())
 	b.miss_chance = 0.0
 	b.crit_scale = 0.0  # exact damage: no random critical hits
-	var king_unit := b.deployment.deploy_king(FirstBattle.game().roster.king, Vector2i(2, 2))
+	var king_unit := b.deployment.deploy_king(TestBattles.game().roster.king, Vector2i(2, 2))
 	king_unit.data.stats.speed = 1
-	var ed := FirstBattle.squire(3)
+	var ed := TestBattles.squire(3)
 	ed.basic_attack_only = false
 	ed.skills_only = true
 	ed.skills = [finisher]
@@ -200,7 +200,7 @@ func _skill(support: String) -> SkillData:
 
 
 func _unit(is_player: bool, team: int) -> BattleUnit:
-	var d: UnitData = FirstBattle.game().roster.king.duplicate(true) if is_player else FirstBattle.squire(1)
+	var d: UnitData = TestBattles.game().roster.king.duplicate(true) if is_player else TestBattles.squire(1)
 	return BattleUnit.new(d, team)
 
 

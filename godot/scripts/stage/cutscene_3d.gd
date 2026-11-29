@@ -1,6 +1,6 @@
 class_name Cutscene3D
 extends Node3D
-## What the story scenes share: the map on the same 3D board and static camera as the battle (Board3D), units
+## What a walk-about or story scene needs: the map on the same 3D board and static camera as the battle (Board3D), units
 ## standing on its tiles (UnitView3D), a black fade, and the dialogue box (portrait and a typed-out line). Not a
 ## battle: no input, no rules. A scene extends this, calls setup_scene(map) and plays its steps.
 
@@ -10,9 +10,6 @@ signal finished
 const STEP := 0.9  ## seconds per tile for a slow walk
 const CHARS_PER_SECOND := 36.0
 const HOLD := 2.2  ## seconds a line stays up after it is typed out
-
-## The game as the last battle left it (set by BattleStage when a story battle is won), for the next battle.
-static var carried_game: SaveGame
 
 var board: Board3D
 var fade: ColorRect

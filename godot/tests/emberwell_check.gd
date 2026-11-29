@@ -24,7 +24,7 @@ func _ready() -> void:
 	var setup := Skirmish.setup("pg_5", 1)  # shelved: not on the world map, but built and tested (Skirmish.SHELVED)
 	ok(setup != null and setup.enemies.size() == 3, "pg_5 builds a battle with the owner's three enemies")
 	ok(not Skirmish.is_skirmish("pg_5") and WorldData.place(&"proving").maps.all(func(m): return m.id != "pg_5"), "Emberwell is shelved: not on the world map")
-	BattleStage.pending_game = FirstBattle.chamber_game(FirstBattle.game())
+	BattleStage.pending_game = TestBattles.chamber_game(TestBattles.game())
 	BattleStage.pending_setup = setup
 	var t0 := Time.get_ticks_msec()
 	var b: BattleStage = load("res://scenes/battle.tscn").instantiate()

@@ -67,7 +67,7 @@ func _start_game() -> SaveGame:
 		if r.ok:
 			_first_status = "Continued from %s" % newest
 			return r.game
-	return GameSession.current()  # no save: the story's party (Alaric alone, then the companions who join)
+	return GameSession.current()  # no save: a new game
 
 
 func refresh() -> void:
@@ -425,7 +425,7 @@ func _fill_chapter() -> void:
 	if _subtitle == null:
 		return
 	var nm := _next_mission()
-	_chapter_name.text = String(nm.place.name) if not nm.is_empty() else "The story so far is complete"
+	_chapter_name.text = String(nm.place.name) if not nm.is_empty() else "No chapter under way"
 	_subtitle.text = "The next chapter" if not nm.is_empty() else "Chapter"
 
 

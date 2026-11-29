@@ -1,8 +1,7 @@
 class_name GameSession
 extends RefCounted
-## The game being played across scenes: the story, the world map, the base and the barracks all use `current()`. A story
-## battle sets it when it starts; a fresh run of a scene on its own (tests, a scene opened from the editor) loads the newest
-## save, or starts the story's party with nothing unlocked.
+## The game being played across scenes: the world map, the base and the barracks all use `current()`. A battle sets it when it starts;
+## a fresh run of a scene on its own (tests, a scene opened from the editor) loads the newest save, or starts a new game.
 
 static var game: SaveGame
 
@@ -15,8 +14,9 @@ static func current() -> SaveGame:
 			if r.ok:
 				game = r.game
 		if game == null:
-			game = FirstBattle.chamber_game(FirstBattle.game())
-	Rex.join(game)  # Rex (owner, Nov 2026) joins once Bram has, until the story gives him a scene
+			game = NewGame.make()
+	for id in WorldData.OPEN_FROM_START:  # a save made before the story was removed gets today's places too
+		game.campaign.unlock_area(id)
 	return game
 
 

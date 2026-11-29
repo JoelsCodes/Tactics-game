@@ -13,9 +13,9 @@ func ok(cond: bool, what: String) -> void:
 
 
 func _ready() -> void:
-	var g := FirstBattle.chamber_game(FirstBattle.game())
+	var g := TestBattles.chamber_game(TestBattles.game())
 	BattleStage.pending_game = g
-	BattleStage.pending_setup = FirstBattle.chamber_setup(ChamberCutscene.WALL_SPOT, [Vector2i(1, 3), Vector2i(1, 5)])
+	BattleStage.pending_setup = TestBattles.chamber_setup(TestBattles.WALL_SPOT, [Vector2i(1, 3), Vector2i(1, 5)])
 	var b: BattleStage = load("res://scenes/battle.tscn").instantiate()
 	b.enemy_delay = 0.0
 	b.animate = false

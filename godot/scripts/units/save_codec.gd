@@ -195,11 +195,6 @@ class Writer:
 		for id in c.maps_cleared:
 			cleared.append(String(id))
 		d["maps_cleared"] = cleared
-		var seen := []
-		for id in c.scenes_seen:
-			seen.append(String(id))
-		d["scenes_seen"] = seen
-		d["pending_story"] = c.pending_story
 		d["best_grades"] = c.best_grades.duplicate()
 		d["skill_journal"] = c.skill_journal.duplicate(true)
 		return d
@@ -375,10 +370,6 @@ class Reader:
 		for id in SaveCodec.get_a(d, "maps_cleared"):
 			if id is String and id != "" and not c.maps_cleared.has(StringName(id)):
 				c.maps_cleared.append(StringName(id))
-		for id in SaveCodec.get_a(d, "scenes_seen"):
-			if id is String and id != "" and not c.scenes_seen.has(StringName(id)):
-				c.scenes_seen.append(StringName(id))
-		c.pending_story = SaveCodec.get_s(d, "pending_story", "")  # absent in saves from before the story recovery: nothing pending
 		for e in SaveCodec.get_a(d, "skill_journal"):  # absent in saves from before the journal: empty
 			if e is Dictionary and e.get("skill") is String and e.get("who") is String:
 				c.skill_journal.append({"skill": e["skill"], "who": e["who"], "source": String(e.get("source", "")), "place": String(e.get("place", "")), "battle": int(e.get("battle", 0))})

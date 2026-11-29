@@ -21,7 +21,7 @@ func _ready() -> void:
 	SaveSystem.dir = "user://test_saves_last_benediction_battle"
 	var setup := WorldData.setup_for("pg_4", 1, true)
 	ok(setup != null, "pg_4 builds a battle setup")
-	BattleStage.pending_game = FirstBattle.chamber_game(FirstBattle.game())
+	BattleStage.pending_game = TestBattles.chamber_game(TestBattles.game())
 	BattleStage.pending_setup = setup
 	var b: BattleStage = load("res://scenes/battle.tscn").instantiate()
 	b.enemy_delay = 0.05  # the enemies play quickly (a fast scout acts first on this map)

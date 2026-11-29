@@ -23,7 +23,7 @@ func names(a: Array) -> Array:
 
 func _ready() -> void:
 	SaveSystem.dir = "user://test_saves_party"
-	var g := Crucible.unlock_party(Riverford.add_merc(FirstBattle.chamber_game(FirstBattle.game())))
+	var g := TestBattles.with_allies(TestBattles.chamber_game(TestBattles.game()), ["Merc", "Gideon", "Kaelen"])
 	var r := g.roster
 	var comp := names(r.company())
 	ok(comp.size() >= 5 and comp.has("Bram") and comp.has("Merc") and comp.has("Gideon") and comp.has("Kaelen") and comp.has("Lyra"), "the company is the Co-Captains and the former vessels (%s)" % [comp])
@@ -36,7 +36,7 @@ func _ready() -> void:
 	eq(r.party().size(), PartyRoster.PARTY_SIZE, "no more than the party size")
 	# a newcomer fills a free slot; one who was known and left out does not
 	r.set_party([r.company()[0]])
-	var newcomer := Crucible.join_at_level(Riverford.merc(), g)
+	var newcomer := Companions.join_at_level(TestBattles.ally("Merc"), g)
 	newcomer.display_name = "Newcomer"
 	r.co_captains.append(newcomer)
 	eq(names(r.party()), [comp[0], "Newcomer"], "a member who joins later fills a free slot; the ones left in reserve stay there")
@@ -72,7 +72,7 @@ func _ready() -> void:
 	# a world-map battle places the party
 	r.set_party([r.company()[0], r.company()[1], r.company()[2]])
 	var mine := names(r.party())
-	var s := Riverford.setup(2)
+	var s := TestBattles.field(2)
 	BattleStage.pending_game = g
 	BattleStage.pending_setup = s
 	var b: BattleStage = load("res://scenes/battle.tscn").instantiate()
@@ -102,10 +102,9 @@ func _ready() -> void:
 	var wm := WorldMapScreen.new()
 	wm.game = g
 	wm.go_on = true
-	wm.resume_story = false
 	add_child(wm)
 	await get_tree().process_frame
-	wm.open_formation("alley", 1)
+	wm.open_formation("pg_1", 1)
 	await get_tree().process_frame
 	ok(wm.formation != null and is_instance_valid(wm.formation), "the world map opens the Formation pop-up")
 	wm.formation._close()

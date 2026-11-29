@@ -18,7 +18,7 @@ func eq(a, b, what: String) -> void:
 
 
 func _ready() -> void:
-	GameSession.game = FirstBattle.chamber_game(FirstBattle.game())
+	GameSession.game = TestBattles.chamber_game(TestBattles.game())
 	var s: BaseArea = load("res://scenes/base_area.tscn").instantiate()
 	s.go_on = false
 	add_child(s)
@@ -123,13 +123,6 @@ func _ready() -> void:
 	eq(s.nearest, "gate", "at the gate")
 	s.interact("gate")
 	eq(s.last_action, "world_map", "the gate opens the world map")
-	s.pos = Vector2(4.6, 18.8)
-	s._update_nearest()
-	eq(s.nearest, "bram", "by Bram")
-	s.interact("bram")
-	await get_tree().process_frame
-	ok(s.talking and s.last_action == "talk:bram" and s.line.text == BaseArea.TALK["bram"][0], "he talks: his first line")
-	ok(s.speaker.text == "BRAM", "with his name")
 	s.queue_free()
 	print("base checks: %d run, %d failed" % [count, fails])
 	get_tree().quit(1 if fails else 0)

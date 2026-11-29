@@ -2,8 +2,8 @@ extends Node
 ## First-use hitch probe: godot --path godot res://tests/first_use_probe.tscn
 ## Times the frames around the first use of each effect in a battle (shader and pipeline compilation, first texture uploads). Software renderer: relative.
 func _ready():
-	BattleStage.pending_game = FirstBattle.chamber_game(FirstBattle.game())
-	BattleStage.pending_setup = Riverford.setup(1)
+	BattleStage.pending_game = TestBattles.chamber_game(TestBattles.game())
+	BattleStage.pending_setup = TestBattles.field(1)
 	var s: BattleStage = load("res://scenes/battle.tscn").instantiate()
 	s.enemy_delay = 100000.0
 	add_child(s)

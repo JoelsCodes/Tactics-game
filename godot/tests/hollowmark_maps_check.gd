@@ -6,7 +6,7 @@ extends Node
 ## godot --headless --path godot res://tests/hollowmark_maps_check.tscn   (add -- map=pg_8 for one map)
 var fails := 0
 var count := 0
-const MAPS := {"pg_7": {"water": 1, "falls": 6}, "pg_8": {"water": 3, "falls": 2}, "pg_9": {}, "pg_10": {}, "pg_11": {}, "pg_12": {}, "pg_13": {"spinners": 15}, "pg_14": {"water": 2}, "pg_15": {"water": 3}, "pg_16": {"water": 1}, "pg_17": {}, "pg_18": {"water": 1}, "pg_19": {"water": 1}, "pg_20": {"water": 1}, "pg_21": {"water": 1}, "pg_22": {"water": 1}, "pg_23": {}, "pg_24": {}, "pg_25": {}, "pg_26": {}, "pg_27": {}, "pg_28": {"water": 1}, "pg_29": {}}
+const MAPS := {"map_1": {}, "pg_7": {"water": 1, "falls": 6}, "pg_8": {"water": 3, "falls": 2}, "pg_9": {}, "pg_10": {}, "pg_11": {}, "pg_12": {}, "pg_13": {"spinners": 15}, "pg_14": {"water": 2}, "pg_15": {"water": 3}, "pg_16": {"water": 1}, "pg_17": {}, "pg_18": {"water": 1}, "pg_19": {"water": 1}, "pg_20": {"water": 1}, "pg_21": {"water": 1}, "pg_22": {"water": 1}, "pg_23": {}, "pg_24": {}, "pg_25": {}, "pg_26": {}, "pg_27": {}, "pg_28": {"water": 1}, "pg_29": {}}
 
 
 func ok(cond: bool, what: String) -> void:
@@ -29,7 +29,7 @@ func _ready() -> void:
 		var t0 := Time.get_ticks_msec()
 		var setup := WorldData.setup_for(pid, 1, true)
 		ok(setup != null, "%s builds a battle setup" % pid)
-		BattleStage.pending_game = FirstBattle.chamber_game(FirstBattle.game())
+		BattleStage.pending_game = TestBattles.chamber_game(TestBattles.game())
 		BattleStage.pending_setup = setup
 		var b: BattleStage = load("res://scenes/battle.tscn").instantiate()
 		b.enemy_delay = 0.05

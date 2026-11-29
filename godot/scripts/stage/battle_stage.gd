@@ -53,7 +53,6 @@ var summary: BattleSummary  ## set when the battle ends
 var round := 1  ## shown as TURN n: goes up when a unit that already acted this round acts again
 var _acted_this_round := {}
 var setup: BattleSetup  ## the story battle's setup; null for the sample fight
-var scenario: ScenarioRules  ## the story battle's own rules (BattleSetup.rules), or null
 var bark: StoryBark  ## spoken lines over the fight (reinforcements, a unit fleeing)
 var _fled_queue: Array[BattleUnit] = []  ## units that fled this action (BattleController.unit_fled), their exits play when it has been shown
 var _start_snapshot: Dictionary  ## the game as the battle began
@@ -115,7 +114,7 @@ func _ready() -> void:
 			hud.callouts.callout("DANGER", Color("#ff5a4a"), 52))
 	battle.sword_dropped.connect(_on_sword_dropped)
 	battle.relic_dropped.connect(_on_relic_dropped)
-	battle.drop_chapter = maxi(Crucible.chapter_of(setup.map_id) if setup != null else 1, 1)
+	battle.drop_chapter = 1  # which skill ranks relics can carry (RelicDrop.player_top_rank)
 	battle.sword_collected.connect(_on_sword_collected)
 	battle.treasure_found.connect(_on_treasure_found)
 	hud = BattleHud.new()
@@ -149,8 +148,6 @@ func _ready() -> void:
 		battle.ally_extra_skills = setup.ally_test_skills
 	if setup != null and setup.objective != "":
 		hud.set_objective(setup.objective)
-	if setup != null and not setup.rules.is_empty():
-		scenario = ScenarioRules.new(self, setup.rules)
 	if battle.bag == null:  # the party's items (ITEMS): the saved roster's bag, or the starter kit for a battle outside the campaign
 		battle.bag = ItemBag.of(game.roster) if game != null and game.roster != null else ItemBag.starter()
 	if setup != null and setup.map_id.begins_with("pg_"):  # the Proving Grounds hide two finds (BattleController.treasures), each marked by a glint
@@ -206,10 +203,6 @@ func next_turn() -> void:
 		_acted_this_round.clear()
 	_acted_this_round[bu] = true
 	hud.set_turn(round)
-	if scenario != null:
-		scenario.on_round(round)
-		if _check_end():
-			return
 	await _arrivals()  # reinforcements due this round
 	if battle.telegraphs.any(func(t): return t.user == bu):
 		await _land_telegraphs(bu)  # the Warden's charged attack lands before he does anything else
@@ -1066,8 +1059,6 @@ func _show_followups(r: ActionResult) -> void:
 
 ## An enemy's turn, played by EnemyAI: walk, show the area it is about to hit, strike, end the turn.
 func _enemy_turn(bu: BattleUnit) -> void:
-	if scenario != null and await scenario.enemy_turn(bu):
-		return
 	if rt != null and bu.team == 0 and bu.is_unruly():  # real time: it sprints by itself while the player bends its run, then acts
 		await rt.rush(bu)
 		if not is_inside_tree() or battle.current != bu or mode == Mode.OVER:
@@ -1156,8 +1147,6 @@ func select(bu: BattleUnit) -> void:
 # ---------- the end ----------
 
 func _check_end() -> bool:
-	if scenario != null:
-		scenario.check()
 	if battle.outcome == BattleController.Outcome.ONGOING:
 		return false
 	_set_mode(Mode.OVER)
@@ -1221,29 +1210,18 @@ func _end_show(won: bool) -> void:
 const RESULT_DELAY := 1.5  ## seconds (real time) between the last blow and the results
 
 
-## A story mission won (not a replay): clears the map (and opens what it unlocks) and records the post-battle scene it owes as the campaign's
-## pending story, so the autosave that follows (CampaignFlow.finish_battle) holds both. Closing the game on the victory screen then loses
-## nothing: loading plays the pending scene (WorldData.resume_pending_story). Nothing happens for a loss or a replay.
+## A story step won (not a replay): clears the map and opens what it unlocks, before the autosave (CampaignFlow.finish_battle).
 static func commit_story_win(g: SaveGame, s: BattleSetup, outcome: BattleController.Outcome) -> void:
 	if g == null or s == null or s.replay or outcome != BattleController.Outcome.WON:
 		return
 	if s.map_id != "":
 		WorldData.clear_map(g.campaign, s.map_id)
-	if s.on_win_scene != "":
-		g.campaign.pending_story = s.on_win_scene
 
 
-## The result panel's button: a story battle won goes on to its next scene with the game as it is now (XP,
-## levels), one lost is fought again from the start; the sample fight goes back to the barracks.
+## The result panel's button: a battle won goes on to `on_win`; one lost goes back to the world map, or is fought again.
 func _after_battle() -> void:
 	if setup != null and battle.outcome == BattleController.Outcome.WON and setup.on_win != "":
-		Cutscene3D.carried_game = game
-		var owed := game.campaign.pending_story if game.campaign.pending_story != "" else setup.on_win_scene  # the saved pending story first
-		if owed != "":
-			StoryScene.queued = owed
-			StoryScene.then_battle = null
-			get_tree().change_scene_to_file("res://scenes/story_scene.tscn")
-			return
+		GameSession.game = game
 		get_tree().change_scene_to_file(setup.on_win)
 	elif setup != null and battle.outcome == BattleController.Outcome.LOST and setup.world:
 		get_tree().change_scene_to_file("res://scenes/world_map.tscn")

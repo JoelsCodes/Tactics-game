@@ -1,19 +1,15 @@
 class_name BattleSetup
 extends RefCounted
-## What a battle starts with when it is not the sample fight: its map, where the King (and the first member of the party) stand, the enemies and their cells. A
-## story scene sets BattleStage.pending_setup (and pending_game) and changes to scenes/battle.tscn. The game after
-## the battle (its XP and levels) is handed on to the next scene in Cutscene3D.carried_game.
+## What a battle starts with when it is not the sample fight: its map, where the King (and the first member of the party) stand, the enemies and their cells.
+## Whoever starts it sets BattleStage.pending_setup (and pending_game) and changes to scenes/battle.tscn.
 
 var map_path := "res://samples/demo_battlefield.json"
 var king_cell := Vector2i(0, 0)
 var captain_cell := TacticalGrid.NO_CELL  ## where the first member of the party stands (NO_CELL: the nearest free tile to the King)
-var fixed_cells: Array[Vector2i] = []  ## where the first members stand, in order, when the story says so (the chamber: Bram and Lyra where they stood); the rest are placed by `party_cells`
+var fixed_cells: Array[Vector2i] = []  ## where the first members stand, in order, when a battle fixes them; the rest are placed by `party_cells`
 var enemies: Array = []  ## [EnemyData, Vector2i] pairs
-## The scene a win leads to (a story scene); "" goes back to the barracks. A story battle that is lost is
-## fought again from the start.
+## The scene a win leads to; "" goes back to the barracks. A lost battle outside the world map is fought again from the start.
 var on_win := ""
-## A story scene (StoryScene key) played on the way to `on_win` the first time the battle is won: set by WorldData.start for a map's "post" scene.
-var on_win_scene := ""
 ## The world map's map this battle is (see WorldData), its level (1-based), whether it is a replay of a cleared map (a copy of
 ## the game: nothing it earns is kept and it is not saved) and whether it was started from the world map (a lost one leaves
 ## to the world map).
@@ -21,7 +17,7 @@ var map_id := ""
 var level := 1
 var replay := false
 var world := false
-## Keeps the enemies' own weapon styles instead of rolling random ones (the first two story fights: the hallway and the chamber).
+## Keeps the enemies' own weapon styles instead of rolling random ones (a first, teaching fight).
 var fixed_styles := false
 ## The objective line ("" keeps "Defeat all enemies").
 var objective := ""
@@ -35,14 +31,11 @@ var flee := {}
 var flee_line: Array = []
 ## "" (a smoke bomb and gone) or "yield" (the unit stays in view, says its line and sinks away without smoke: the King kneels).
 var flee_style := ""
-## What the story says when the fight begins: [sheet, name, text] (a bark under the turn bar).
+## What is said when the fight begins: [sheet, name, text] (a bark under the turn bar).
 var opening_line: Array = []
-## Scenario rules (ScenarioRules): "carriers" {exit: [cells], allowed}, "clock" {every, spirits}, "king_drain" {pct, source, stop_below}, "king_must_live",
-## "win_when_down" ("carrier", "device" or a unit's name), "event" {unit, below, banner, line}. Empty: the plain "defeat all enemies".
-var rules := {}
-## Allies that fight for this battle only (chapter four's Gideon and Kaelen, before they join): they stand with the party, never added to the roster.
+## Allies that fight for this battle only: they stand with the party, never added to the roster.
 var temp_allies: Array[CoCaptainData] = []
-## A companion's name that is the only one who fights in this battle, whatever party was chosen (chapter five, Battle 4: Lyra is the only one who can stay). It changes
+## A companion's name that is the only one who fights in this battle, whatever party was chosen. It changes
 ## nothing in the save.
 var force_co_captain := ""
 ## Real-time turns (RealtimeRules): each turn is a timed burst of free movement. Every battle on screen has them anyway
@@ -72,9 +65,6 @@ func party_for(game: SaveGame) -> Array[UnitData]:
 				out.append(c)
 	else:
 		out.append_array(game.roster.party())
-	var held := String(rules.get("captured", ""))  # a member held by the story (Lyra in the apparatus) does not fight
-	if held != "":
-		out = out.filter(func(u): return u.display_name != held)
 	for v in temp_allies:
 		if not out.any(func(u): return u.display_name == v.display_name):
 			out.append(v)

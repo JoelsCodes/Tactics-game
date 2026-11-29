@@ -6,8 +6,8 @@ func _ready():
 	for a in OS.get_cmdline_user_args():
 		var kv := a.split("=", true, 1)
 		if kv.size() == 2: args[kv[0]] = kv[1]
-	BattleStage.pending_game = FirstBattle.chamber_game(FirstBattle.game())
-	BattleStage.pending_setup = Riverford.setup(1)
+	BattleStage.pending_game = TestBattles.chamber_game(TestBattles.game())
+	BattleStage.pending_setup = TestBattles.field(1)
 	var s: BattleStage = load("res://scenes/battle.tscn").instantiate()
 	s.enemy_delay = 100000.0
 	add_child(s)

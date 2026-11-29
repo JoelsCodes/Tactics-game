@@ -15,7 +15,7 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(out)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	SaveSystem.dir = "user://test_saves_hollowmark_maps_shot"
-	BattleStage.pending_game = FirstBattle.chamber_game(FirstBattle.game())
+	BattleStage.pending_game = NewGame.make()
 	BattleStage.pending_setup = WorldData.setup_for(map_id, 1, true)
 	var t0 := Time.get_ticks_msec()
 	var b: BattleStage = load("res://scenes/battle.tscn").instantiate()

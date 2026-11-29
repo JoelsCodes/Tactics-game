@@ -14,9 +14,9 @@ func _ready() -> void:
 		if kv.size() == 2 and kv[0] == "kind":
 			kind = kv[1]
 	SaveSystem.dir = "user://test_saves_impact_shot"
-	var rg := FirstBattle.chamber_game(FirstBattle.game())
+	var rg := TestBattles.chamber_game(TestBattles.game())
 	BattleStage.pending_game = rg
-	BattleStage.pending_setup = Riverford.setup(1)
+	BattleStage.pending_setup = TestBattles.field(1)
 	var s: BattleStage = load("res://scenes/battle.tscn").instantiate()
 	s.enemy_delay = 0.0
 	add_child(s)

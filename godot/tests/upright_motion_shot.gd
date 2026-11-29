@@ -28,7 +28,7 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(out)
 	SaveSystem.dir = "user://test_saves_upright_motion"
 	seed(7)
-	BattleStage.pending_game = FirstBattle.chamber_game(FirstBattle.game())
+	BattleStage.pending_game = TestBattles.chamber_game(TestBattles.game())
 	if with_rex:  # with=rex: Rex leads the party (his sheet in play)
 		var g := Rex.recruit(BattleStage.pending_game)
 		var rex: Array = g.roster.co_captains.filter(func(c): return c.display_name == "Rex")

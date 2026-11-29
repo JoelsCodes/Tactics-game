@@ -18,7 +18,7 @@ func eq(a, b, what: String) -> void:
 
 func _ready() -> void:
 	SaveSystem.dir = "user://test_saves_skills_menu"
-	var g := Crucible.unlock_party(Riverford.add_merc(FirstBattle.chamber_game(FirstBattle.game())))
+	var g := TestBattles.with_allies(TestBattles.chamber_game(TestBattles.game()), ["Merc", "Gideon", "Kaelen"])
 	var menu := SkillsMenu.new()
 	add_child(menu)
 	await get_tree().process_frame
@@ -42,7 +42,7 @@ func _ready() -> void:
 	ok(bram_lines.any(func(e): return e.skill.display_name == "Bonk" and e.level == 0 and e.progress > 0 and e.group == 1), "Bram: the skill in progress is listed with its bar")
 	ok(bram_lines.any(func(e): return e.group == 2), "Bram: the skills his relics carry are listed")
 	var lyra_lines := SkillsMenu.entries_of(lyra)
-	ok(lyra_lines.filter(func(e): return e.group == 3).size() == 3, "Lyra the Co-Captain: her three signature skills")
+	ok(not lyra_lines.is_empty(), "Lyra has skills listed")
 	# the detail panel
 	menu.open(bram)
 	var first := -1
@@ -69,9 +69,9 @@ func _ready() -> void:
 
 ## A lost battle takes back what it earned: skill progress made in it is gone, whether the player retries or leaves.
 func lost_battle_gives_back() -> void:
-	var g := Riverford.add_merc(FirstBattle.chamber_game(FirstBattle.game()))
+	var g := TestBattles.with_allies(TestBattles.chamber_game(TestBattles.game()), ["Merc"])
 	BattleStage.pending_game = g
-	BattleStage.pending_setup = Riverford.setup(1)
+	BattleStage.pending_setup = TestBattles.field(1)
 	var s: BattleStage = load("res://scenes/battle.tscn").instantiate()
 	s.animate = false
 	s.enemy_delay = 1000.0

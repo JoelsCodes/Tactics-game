@@ -1,8 +1,8 @@
 extends Node
 ## Every battle in the game runs with the real-time turns: each one is built from its own setup, shown on the battle screen and played
-## for its first turns, the computer playing both sides. It checks the turns keep coming and lantern bearers keep to their Move; script
-## errors show in the output. Battles only, no story scenes.
-## godot --headless --path godot res://tests/all_battles_check.tscn [-- only=crucible]
+## for its first turns, the computer playing both sides. It checks the turns keep coming, and any lantern bearers keep to their Move; script
+## errors show in the output.
+## godot --headless --path godot res://tests/all_battles_check.tscn [-- only=map_1]
 
 const TURNS := 14  ## turns played in each battle
 const STALL_SECONDS := 25.0  ## real seconds without a new turn: the battle is stuck
@@ -34,24 +34,11 @@ func _ready() -> void:
 	get_tree().quit(1 if fails > 0 else 0)
 
 
-## [name, a call that builds the setup]
+## [name, a call that builds the setup]: every map on the world map.
 func battles() -> Array:
-	var out := [
-		["hallway", func(): return FirstBattle.hallway_replay()],
-		["chamber", func(): return FirstBattle.chamber_replay()],
-		["proving_1", func(): return Skirmish.setup("pg_1", 1)],
-		["proving_12", func(): return Skirmish.setup("pg_12", 1)],
-	]
-	var chapters := {"riverford": Riverford, "vespera": Vespera, "crucible": Crucible, "mountain": Mountain, "ashes": Ashes, "bellwether": Bellwether,
-		"crown": Crown, "expanse": Expanse, "falcon": Falcon, "finale": Finale}
-	for k in chapters:
-		for n in range(1, 6):
-			var script = chapters[k]
-			out.append(["%s_%d" % [k, n], func(): return script.setup(n)])
-	for ch in range(12, 16):
-		for n in range(1, 6):
-			if FileAccess.file_exists(FinalArc.map_path(ch, n)):
-				out.append(["arc%d_%d" % [ch, n], func(): return FinalArc.setup(ch, n)])
+	var out := []
+	for id in Skirmish.MAPS:
+		out.append([id, func(): return WorldData.setup_for(id, 1)])
 	return out
 
 
@@ -60,7 +47,7 @@ func play(title: String, build: Callable) -> void:
 	if setup == null:
 		ok(false, title + ": no setup")
 		return
-	BattleStage.pending_game = SaveGame.new_game()
+	BattleStage.pending_game = NewGame.make()
 	BattleStage.pending_setup = setup
 	var s: BattleStage = load("res://scenes/battle.tscn").instantiate()
 	s.enemy_delay = 0.0

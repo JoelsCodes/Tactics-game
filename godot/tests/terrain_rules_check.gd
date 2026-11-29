@@ -30,13 +30,13 @@ func _ready() -> void:
 	b.setup(g)
 	b.miss_chance = 0.0
 	b.crit_scale = 0.0
-	var king := FirstBattle.game().roster.king
+	var king := TestBattles.game().roster.king
 	var ku := b.deployment.deploy_king(king, Vector2i(0, 0))
 	var fire := BattleAction.use(_skill("Ember Flick"))
 	var spark := BattleAction.use(_skill("Static Snap"))
 	ok(fire.skill != null and spark.skill != null, "the skills exist")
-	var foe_dry := b.add_enemy(FirstBattle.squire(1), Vector2i(0, 2))
-	var foe_wet := b.add_enemy(FirstBattle.squire(2), Vector2i(1, 1))
+	var foe_dry := b.add_enemy(TestBattles.squire(1), Vector2i(0, 2))
+	var foe_wet := b.add_enemy(TestBattles.squire(2), Vector2i(1, 1))
 	var dry := TerrainRules.adjust(g, foe_dry.cell, fire, 20)
 	eq(dry, [20, ""], "dry ground: nothing changes")
 	var wet_fire := TerrainRules.adjust(g, foe_wet.cell, fire, 20)
@@ -58,22 +58,22 @@ func _ready() -> void:
 		ok(true, "(the spark does not reach that tile from here; the note is checked through adjust above)")
 	# ending a turn on the ground
 	for c in [Vector2i(1, 1), Vector2i(2, 1)]:
-		var u := BattleUnit.new(FirstBattle.squire(3), 1)
+		var u := BattleUnit.new(TestBattles.squire(3), 1)
 		u.cell = c
 		u.hp = u.max_hp()
 		TerrainRules.end_turn(u, g)
 		eq(u.slow, 1, "water and snow slow the next turn (%s)" % g.terrain(c))
-	var dry_u := BattleUnit.new(FirstBattle.squire(3), 1)
+	var dry_u := BattleUnit.new(TestBattles.squire(3), 1)
 	dry_u.cell = Vector2i(5, 1)
 	TerrainRules.end_turn(dry_u, g)
 	eq(dry_u.slow, 0, "sand does not slow (it is a quarter of some chapters)")
-	var burnt := BattleUnit.new(FirstBattle.squire(4), 1)
+	var burnt := BattleUnit.new(TestBattles.squire(4), 1)
 	burnt.cell = Vector2i(3, 1)
 	burnt.hp = burnt.max_hp()
 	TerrainRules.end_turn(burnt, g)
 	eq(burnt.hp, burnt.max_hp(), "cinder does not burn (it only feeds fire skills)")
 	# the carved dais (`e`) does nothing: it is plain ground (the holy dais was removed, Nov 2026)
-	var on_dais := BattleUnit.new(FirstBattle.squire(5), 1)
+	var on_dais := BattleUnit.new(TestBattles.squire(5), 1)
 	on_dais.cell = Vector2i(4, 1)
 	on_dais.hp = 5
 	TerrainRules.end_turn(on_dais, g)

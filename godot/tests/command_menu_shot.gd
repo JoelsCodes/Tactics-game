@@ -7,7 +7,7 @@ func _ready() -> void:
 		if a.begins_with("out="):
 			out = a.substr(4)
 	SaveSystem.dir = "user://test_saves_command_menu_shot"
-	BattleStage.pending_game = FirstBattle.chamber_game(FirstBattle.game())
+	BattleStage.pending_game = TestBattles.chamber_game(TestBattles.game())
 	BattleStage.pending_setup = WorldData.setup_for("pg_1", 1, true)
 	BattleStage.show_intro = false
 	var b: BattleStage = load("res://scenes/battle.tscn").instantiate()

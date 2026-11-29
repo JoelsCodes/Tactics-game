@@ -1,10 +1,7 @@
 class_name WorldMapScreen
 extends Control
-## The world map (laid out for a 16:9 screen): a chart of places (WorldMapArt) and a panel for the chosen one. Places open one at
-## a time, as the story unlocks them (WorldData). Pick an open place, then a map in it, then a level, and the battle starts.
-## A map is locked until its story mission has been played once; then it can be replayed, with no story beats, your real party
-## and everything the enemies give kept, and nothing new unlocks (WorldData). The base is a place too: it opens the base, a place
-## to walk around in.
+## The world map (laid out for a 16:9 screen): a chart of places (WorldMapArt) and a panel for the chosen one (WorldData). Pick an
+## open place, then a map in it, then a level, and the battle starts. The base is a place too: it opens the base, a place to walk around in.
 ## Click a place or use Left/Right and Enter; Esc goes back one step.
 
 signal level_started(map_id: String, level: int)
@@ -12,7 +9,6 @@ signal level_started(map_id: String, level: int)
 static var last_place: StringName = &""  ## the place that was open when the map was left (kept for the next visit)
 
 @export var go_on := true  ## false in the checks: record the request instead of changing scene
-@export var resume_story := true  ## plays a pending post-battle story on opening (CampaignState.pending_story); false in the checks
 var game: SaveGame
 var art: WorldMapArt
 var selected: StringName = &""
@@ -28,8 +24,6 @@ var _entries: Array[Button] = []
 func _ready() -> void:
 	if game == null:
 		game = GameSession.current()
-	if resume_story and WorldData.resume_pending_story(get_tree(), game):  # a story owed by a won mission (the game closed before it played)
-		return
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = HudStyle.theme()
 	art = WorldMapArt.new()
@@ -127,7 +121,7 @@ func _refresh() -> void:
 	var p := WorldData.place(selected)
 	if not is_open(selected):
 		title.text = "Not yet reached"
-		_text("The way there is not open. The story will open it.")
+		_text("The way there is not open yet.")
 		return
 	title.text = p.name
 	_text(p.blurb)
@@ -160,9 +154,9 @@ func _refresh() -> void:
 		if m.get("skirmish", false):
 			_text("Skirmish: your party as it is now, against foes of the level you pick. Whatever they give (XP, relics) is yours.")
 		elif WorldData.map_state(game.campaign, picked_map) == "mission":
-			_text("Story mission: your party as it is now. Winning it opens the next map. (The story is not written yet, so it starts from here.)")
+			_text("Your party as it is now. Winning it opens what comes next.")
 		else:
-			_text("Replay: your party as it is now, no story. Whatever the enemies give (XP, relics) is yours, and nothing new unlocks.")
+			_text("Replay: your party as it is now. Whatever the enemies give (XP, relics) is yours, and nothing new unlocks.")
 		var i := 1
 		for l in m.levels:
 			var b := _button(l, 0)
@@ -181,7 +175,7 @@ func _state_text(state: String, _m: Dictionary) -> String:
 			return "replay"
 		"mission":
 			return "story mission"
-	return "play its story mission first"
+	return "locked"
 
 
 func open_map(map_id: String) -> void:

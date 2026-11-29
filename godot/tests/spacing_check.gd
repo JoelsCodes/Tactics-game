@@ -46,27 +46,25 @@ func check_battle(label: String, game: SaveGame, setup: BattleSetup) -> void:
 
 func _ready() -> void:
 	SaveSystem.dir = "user://test_saves_spacing"
-	await check_battle("hallway", FirstBattle.game(), FirstBattle.setup(HallwayCutscene.HALFWAY, HallwayCutscene.ENTRANCE))
-	await check_battle("chamber", FirstBattle.chamber_game(FirstBattle.game()), FirstBattle.chamber_setup(ChamberCutscene.WALL_SPOT, ChamberCutscene.SQUIRES_TO))
-	await check_battle("hallway replay", FirstBattle.chamber_game(FirstBattle.game()), WorldData.setup_for("hallway", 1))
-	await check_battle("chamber replay", FirstBattle.chamber_game(FirstBattle.game()), WorldData.setup_for("chamber", 1))
-	var with_captain := FirstBattle.chamber_game(FirstBattle.game())
+	await check_battle("hallway", TestBattles.game(), TestBattles.setup(TestBattles.HALFWAY, TestBattles.ENTRANCE))
+	await check_battle("chamber", TestBattles.chamber_game(TestBattles.game()), TestBattles.chamber_setup(TestBattles.WALL_SPOT, TestBattles.SQUIRES_TO))
+	await check_battle("hallway replay", TestBattles.chamber_game(TestBattles.game()), TestBattles.hallway_replay())
+	await check_battle("chamber replay", TestBattles.chamber_game(TestBattles.game()), TestBattles.chamber_replay())
+	var with_captain := TestBattles.chamber_game(TestBattles.game())
 	with_captain.roster.co_captains.append(SampleParty.make().co_captains[0])
-	await check_battle("hallway replay with a Co-Captain", with_captain, WorldData.setup_for("hallway", 1))
-	await check_battle("chamber replay with a Co-Captain", with_captain, WorldData.setup_for("chamber", 1))
+	await check_battle("hallway replay with a Co-Captain", with_captain, TestBattles.hallway_replay())
+	await check_battle("chamber replay with a Co-Captain", with_captain, TestBattles.chamber_replay())
 	for n in range(1, 6):
-		await check_battle("Riverford %d" % n, FirstBattle.chamber_game(FirstBattle.game()), Riverford.setup(n))
-		await check_battle("Riverford %d with a Co-Captain" % n, with_captain, Riverford.setup(n))
-	var ch3 := Crucible.unlock_party(Riverford.add_merc(FirstBattle.chamber_game(FirstBattle.game())))
-	for n in range(1, 4):
-		await check_battle("Crucible %d" % n, ch3, Crucible.setup(n))
+		await check_battle("field %d" % n, TestBattles.chamber_game(TestBattles.game()), TestBattles.field(n))
+		await check_battle("field %d with a Co-Captain" % n, with_captain, TestBattles.field(n))
+	var ch3 := TestBattles.with_allies(TestBattles.chamber_game(TestBattles.game()), ["Merc", "Gideon", "Kaelen"])
 	for lv in [1, 5]:  # the owner's Last Benediction cathedral, at the weakest and the strongest foes
 		await check_battle("Last Benediction (Proving Grounds 4) level %d" % lv, ch3, Skirmish.setup("pg_4", lv))
 	for lv in [1, 5]:  # the owner's Sacred Canal Bridge (Proving Grounds 6)
 		await check_battle("Sacred Canal Bridge (Proving Grounds 6) level %d" % lv, ch3, Skirmish.setup("pg_6", lv))
 	for lv in [1, 5]:  # the owner's Emberwell Village (Proving Grounds 5)
 		await check_battle("Emberwell Village (Proving Grounds 5) level %d" % lv, ch3, Skirmish.setup("pg_5", lv))
-	for pid in ["pg_7", "pg_8", "pg_9", "pg_10", "pg_11", "pg_12", "pg_13", "pg_14", "pg_15", "pg_16", "pg_17", "pg_18", "pg_19", "pg_20", "pg_21", "pg_22", "pg_23", "pg_24", "pg_25", "pg_26", "pg_27", "pg_28", "pg_29"]:  # Claude's Hollowmark maps (HollowmarkScenery)
+	for pid in ["map_1", "pg_7", "pg_8", "pg_9", "pg_10", "pg_11", "pg_12", "pg_13", "pg_14", "pg_15", "pg_16", "pg_17", "pg_18", "pg_19", "pg_20", "pg_21", "pg_22", "pg_23", "pg_24", "pg_25", "pg_26", "pg_27", "pg_28", "pg_29"]:  # Claude's Hollowmark maps (HollowmarkScenery)
 		for lv in [1, 5]:
 			await check_battle("%s (%s) level %d" % [Skirmish.NAMES[pid], pid, lv], ch3, Skirmish.setup(pid, lv))
 	await check_battle("sample fight", SaveGame.new_game(), null)

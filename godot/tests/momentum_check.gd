@@ -219,7 +219,7 @@ func grades_saved() -> void:
 	ok(not c.record_grade("rf1", "C") and c.best_grade("rf1") == "B", "a worse one does not replace it")
 	ok(c.record_grade("rf1", "S") and c.best_grade("rf1") == "S", "a better one does")
 	ok(not c.record_grade("", "S") and not c.record_grade("rf2", "Z"), "no map or no real grade: nothing kept")
-	var g := FirstBattle.game()
+	var g := TestBattles.game()
 	g.campaign.record_grade("rf1", "A")
 	var back := SaveCodec.decode(SaveCodec.encode(g))
 	ok(back.ok and back.game.campaign.best_grade("rf1") == "A", "best grades are saved and loaded")
@@ -244,8 +244,8 @@ func audio_files() -> void:
 
 
 func make_stage() -> BattleStage:
-	BattleStage.pending_game = FirstBattle.chamber_game(FirstBattle.game())
-	BattleStage.pending_setup = WorldData.setup_for("alley", 1)  # the first Riverford map, as a replay from the world map
+	BattleStage.pending_game = TestBattles.chamber_game(TestBattles.game())
+	BattleStage.pending_setup = WorldData.setup_for("pg_1", 1)  # a map played from the world map
 	var s: BattleStage = load("res://scenes/battle.tscn").instantiate()
 	s.enemy_delay = 0.0
 	s.animate = false

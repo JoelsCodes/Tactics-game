@@ -2,7 +2,7 @@ class_name RelicDrop
 extends RefCounted
 ## The relics enemies leave behind (owner, Nov 2026): as soon as an enemy is defeated the party gets a relic carrying a random skill, which goes into the
 ## inventory and is equipped at the base (the Equipment tab). **Nobody learns a skill by defeating an enemy.** The skill's rank depends on the chapter
-## (Crucible.player_top_rank: C up to chapter six, B from seven, A from nine, S from ten) and leans towards the lower ranks; every proficiency is in the pool.
+## (player_top_rank: C up to chapter six, B from seven, A from nine, S from ten) and leans towards the lower ranks; every proficiency is in the pool.
 ## The weights are a placeholder for the owner to tune.
 
 const NAME_SUFFIX := " Relic"
@@ -12,7 +12,7 @@ const WEIGHTS := [40.0, 28.0, 18.0, 8.0, 4.0, 2.0]
 
 ## A new relic with a random skill for `chapter` (1 = the opening chapters). `rng` makes the pick repeatable (the checks).
 static func make(chapter: int, rng: RandomNumberGenerator = null) -> RelicItem:
-	var top := Crucible.player_top_rank(maxi(chapter, 1))
+	var top := player_top_rank(maxi(chapter, 1))
 	var total := 0.0
 	for r in range(top + 1):
 		total += WEIGHTS[r]
@@ -55,3 +55,14 @@ static func stacks(relics: Array) -> Array[Dictionary]:
 			at[k] = out.size()
 			out.append({"relic": r, "relics": [r], "count": 1, "label": r.display_name})
 	return out
+
+
+## The highest skill rank the player reaches in a chapter (owner, Nov 2026; it was the summon stones' rank): C up to six, B from seven, A from nine, S (rare) from ten.
+static func player_top_rank(chapter: int) -> int:
+	if chapter >= 10:
+		return SkillData.Rank.S
+	if chapter >= 9:
+		return SkillData.Rank.A
+	if chapter >= 7:
+		return SkillData.Rank.B
+	return SkillData.Rank.C

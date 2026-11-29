@@ -32,7 +32,7 @@ func ranks() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 21
 	for chapter in [1, 3, 6, 7, 9, 10, 15]:
-		var top := Crucible.player_top_rank(chapter)
+		var top := RelicDrop.player_top_rank(chapter)
 		var highest := 0
 		var seen := {}
 		for i in 600:

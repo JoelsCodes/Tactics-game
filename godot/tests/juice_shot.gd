@@ -18,13 +18,13 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(out)
 	SaveSystem.dir = "user://test_saves_juice_shot"
 	BattleStage.show_intro = args.step == "intro"
-	var g := FirstBattle.chamber_game(FirstBattle.game())
+	var g := TestBattles.chamber_game(TestBattles.game())
 	if args.setup.begins_with("world:"):  # a world-map battle: setup=world:alley
 		BattleStage.pending_setup = WorldData.setup_for(String(args.setup).substr(6), 1)
 	elif args.setup == "chamber":
-		BattleStage.pending_setup = FirstBattle.chamber_setup(ChamberCutscene.WALL_SPOT, ChamberCutscene.SQUIRES_TO)
+		BattleStage.pending_setup = TestBattles.chamber_setup(TestBattles.WALL_SPOT, TestBattles.SQUIRES_TO)
 	else:
-		BattleStage.pending_setup = Riverford.setup(int(String(args.setup).substr(9)))
+		BattleStage.pending_setup = TestBattles.field(int(String(args.setup).substr(9)))
 	BattleStage.pending_game = g
 	s = load("res://scenes/battle.tscn").instantiate()
 	s.enemy_delay = 0.0

@@ -25,7 +25,7 @@ func _ready() -> void:
 	SaveSystem.dir = "user://test_saves_sacred_canal_battle"
 	var setup := WorldData.setup_for("pg_6", 1, true)
 	ok(setup != null, "pg_6 builds a battle setup")
-	BattleStage.pending_game = FirstBattle.chamber_game(FirstBattle.game())
+	BattleStage.pending_game = TestBattles.chamber_game(TestBattles.game())
 	BattleStage.pending_setup = setup
 	var b: BattleStage = load("res://scenes/battle.tscn").instantiate()
 	b.enemy_delay = 0.05

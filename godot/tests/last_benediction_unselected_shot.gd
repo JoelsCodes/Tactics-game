@@ -16,7 +16,7 @@ func _ready() -> void:
 		elif a == "keep":
 			keep = true  # keep the selected unit's move overlay
 	SaveSystem.dir = "user://test_saves_last_benediction_shot"
-	BattleStage.pending_game = FirstBattle.chamber_game(FirstBattle.game())
+	BattleStage.pending_game = TestBattles.chamber_game(TestBattles.game())
 	BattleStage.pending_setup = WorldData.setup_for("pg_4", 1, true)
 	var b: BattleStage = load("res://scenes/battle.tscn").instantiate()
 	b.enemy_delay = 0.05

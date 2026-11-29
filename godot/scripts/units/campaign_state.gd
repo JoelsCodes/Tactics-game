@@ -18,12 +18,6 @@ var missions_completed: Array[StringName] = []
 ## (cleared) once. A map is locked until then; replaying one unlocks nothing.
 var areas_unlocked: Array[StringName] = []
 var maps_cleared: Array[StringName] = []
-## Story scenes already played (a map's cutscene plays the first time it is picked from the world map: see WorldData.cutscene_for).
-var scenes_seen: Array[StringName] = []
-## The story scene still owed after a won story mission (the key of the first unfinished scene of its post-battle chain), or "". Set when the battle
-## is won (before the autosave), moved to the next scene of the chain as each one finishes, cleared when the chain ends. A saved game that has one
-## plays it on load (WorldData.resume_pending_story) instead of skipping it. Saved (SaveCodec); old saves have none.
-var pending_story := ""
 ## The best grade earned on each map (map id -> "S", "A", "B", "C" or "D": see BattleRating). A replay can raise it, never lower it.
 ## Saved (SaveCodec); old saves have none.
 var best_grades := {}
@@ -100,18 +94,6 @@ func mark_cleared(map_id: String) -> bool:
 		return false
 	maps_cleared.append(StringName(map_id))
 	return true
-
-
-## A story scene was played: it does not play again. Returns true when it was new.
-func mark_scene_seen(id: StringName) -> bool:
-	if scenes_seen.has(id):
-		return false
-	scenes_seen.append(id)
-	return true
-
-
-func is_scene_seen(id: StringName) -> bool:
-	return scenes_seen.has(id)
 
 
 func is_map_cleared(map_id: String) -> bool:

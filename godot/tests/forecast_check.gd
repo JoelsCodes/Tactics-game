@@ -37,10 +37,10 @@ func _battle() -> Array:  # [controller, king unit, foe unit]
 	var b := BattleController.new()
 	add_child(b)
 	b.setup(_board())
-	var k := b.deployment.deploy_king(FirstBattle.game().roster.king, Vector2i(2, 2))
+	var k := b.deployment.deploy_king(TestBattles.game().roster.king, Vector2i(2, 2))
 	k.data.stats.speed = 30
 	k.data.stats.attack = 60  # enough that a 33% hit still shows a spread when a skill rolls its band
-	var ed := FirstBattle.squire(3)
+	var ed := TestBattles.squire(3)
 	ed.stats.speed = 1
 	var foe := b.add_enemy(ed, Vector2i(3, 2))
 	b.start()
@@ -131,7 +131,7 @@ func _healing(support: String) -> SkillData:
 
 
 func stage() -> void:
-	BattleStage.pending_game = FirstBattle.game()
+	BattleStage.pending_game = TestBattles.game()
 	var s: BattleStage = load("res://scenes/battle.tscn").instantiate()
 	s.enemy_delay = 0.0
 	add_child(s)

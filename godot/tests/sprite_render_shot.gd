@@ -45,7 +45,7 @@ func _ready() -> void:
 		if a.begins_with("p_"):
 			UnitView3D.hybrid_params[a.substr(2, a.find("=") - 2)] = float(a.substr(a.find("=") + 1))
 	seed(7)  # the idle frames and the breathing phase start the same in every run
-	BattleStage.pending_game = FirstBattle.chamber_game(FirstBattle.game())
+	BattleStage.pending_game = TestBattles.chamber_game(TestBattles.game())
 	BattleStage.pending_setup = WorldData.setup_for(map_id, 1, true)
 	var b: BattleStage = load("res://scenes/battle.tscn").instantiate()
 	b.enemy_delay = 0.05

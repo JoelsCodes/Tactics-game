@@ -15,7 +15,7 @@ func _ready() -> void:
 			var xy := a.substr(3).split(",")
 			at = Vector2(xy[0].to_float(), xy[1].to_float())
 	SaveSystem.dir = "user://test_saves_screen_shot"
-	var g := FirstBattle.chamber_game(FirstBattle.game())
+	var g := TestBattles.chamber_game(TestBattles.game())
 	g.campaign.unlock_area(&"keep")
 	WorldData.clear_map(g.campaign, "hallway")
 	WorldData.clear_map(g.campaign, "chamber")

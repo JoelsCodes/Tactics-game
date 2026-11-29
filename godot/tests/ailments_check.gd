@@ -61,7 +61,6 @@ func _ready() -> void:
 	confusion_and_berserk()
 	skills_and_chips()
 	ai_behaviour()
-	soul_warden()
 	print("ailments checks: %d run, %d failed" % [count, fails])
 	get_tree().quit(1 if fails else 0)
 
@@ -198,15 +197,6 @@ func skills_and_chips() -> void:
 	SkillFx.apply(r[0], king, salts, res, RandomNumberGenerator.new())
 	ok(not king.has_status(BattleUnit.SLEEP) and not king.has_status(BattleUnit.STUN), "Smelling Salts wakes and un-stuns")
 	ok(SkillFx.status_label(BattleUnit.DOOM) == "Doomed", "ailments have names for the screen")
-
-
-## The Soul Warden's Borrowed Hour takes one tick off a vessel's Fade Clock, never the last, and does nothing to anyone without a clock.
-func soul_warden() -> void:
-	var e: EnemyData = Crucible.enemy("soulwarden", 1, 1)
-	eq(e.display_name, "Soul Warden", "the Soul Warden kind builds")
-	eq(UnitLook.sheet_for(e), "soul_warden", "the Soul Warden is drawn with his own sheet")
-	var hour := SkillLibrary.find("Borrowed Hour")
-	ok(hour != null and e.skills.has(hour), "he knows Borrowed Hour")
 
 
 ## The AI uses what it has: over many turns an enemy with several skills uses more than one; a wounded one with a heal heals.

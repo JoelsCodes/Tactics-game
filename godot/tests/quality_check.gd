@@ -16,7 +16,7 @@ func _ready() -> void:
 	Board3D._quality_loaded = true  # tests do not read or write the player's settings
 	var b := Board3D.new()
 	add_child(b)
-	b.setup(Terrain.load_map("res://samples/riverford_1.json"))
+	b.setup(Terrain.load_map("res://tests/fixtures/maps/riverford_1.json"))
 	await get_tree().process_frame
 	var fills := []
 	for c in b.get_children():
