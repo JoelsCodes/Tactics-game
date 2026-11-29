@@ -457,7 +457,7 @@ func toggle_favorite(skill: SkillData) -> void:
 	if _unit == null or skill == null:
 		return
 	var now := SkillCollection.toggle_favorite(_unit.data, skill)
-	CombatAudio.play(self, "ui_confirm" if now else "ui_back", 1.0, -6.0)
+	CombatAudio.play(self, "ui_confirm" if now else "ui_back")
 	var keep := detail_action
 	_fill_list("abilities")
 	if keep != null:

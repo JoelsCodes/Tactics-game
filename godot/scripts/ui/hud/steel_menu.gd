@@ -96,7 +96,7 @@ func select(b: SteelButton, animate := true, sound := false) -> void:
 		b.lit = true
 	_move_selector(animate and changed)
 	if sound and changed:
-		CombatAudio.play(self, "menu_tick", 1.0, -4.0)
+		CombatAudio.play(self, "menu_tick")
 	queue_redraw()
 
 
@@ -108,7 +108,7 @@ func _hover(b: SteelButton) -> void:
 func _confirm(b: SteelButton) -> void:
 	if b != selected and _selectable(b):
 		select(b, true, false)
-	CombatAudio.play(self, "menu_confirm", 1.0, -3.0)
+	CombatAudio.play(self, "menu_confirm")
 	var mat := selector.material as ShaderMaterial
 	mat.set_shader_parameter("flash", 1.0)
 	if _flash_tween != null:

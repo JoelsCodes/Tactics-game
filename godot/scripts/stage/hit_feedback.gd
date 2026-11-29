@@ -46,6 +46,7 @@ var _shake_tween: Tween
 var _bursts := 0
 var _timeline_gen := 0  ## cleanup() bumps it, so events still waiting for their time are dropped
 var _live_numbers := {}  ## BattleUnit -> how many of its damage numbers are still on screen
+var _acting: BattleAction  ## the action whose hit is landing (its sounds)
 var _last_shake_amount := 0.0  ## the strongest shake asked for (tests read it)
 var log: Array[Dictionary] = []  ## what was shown, newest last, capped (tests read it)
 
@@ -148,8 +149,13 @@ func anticipate(bu: BattleUnit, a: BattleAction, anim: String, at: Vector2i) -> 
 	var v: UnitView3D = views.get(bu)
 	if v == null or not v.is_inside_tree():
 		return
-	var p := profile_for(a, anim, false, absi(bu.cell.x - at.x) + absi(bu.cell.y - at.y))
-	CombatAudio.play(self, String(p.get("sfx_swing", "")))
+	var dist := absi(bu.cell.x - at.x) + absi(bu.cell.y - at.y)
+	var p := profile_for(a, anim, false, dist)
+	var voice := SkillSound.voice(a)
+	if voice != "":
+		CombatAudio.play(self, voice)
+	elif not (bool(p.get("projectile", false)) and dist >= 2):  # a shot is heard when it leaves (_fly)
+		CombatAudio.play(self, String(p.get("sfx_swing", "")))
 	if p.has("look") and fx_root != null and v.is_inside_tree():
 		EffectLibrary.ring(fx_root, String(p.look), v.global_position, 0.55)  # the cast gathers at the caster's feet
 	if bool(p.get("melee", false)) and float(p.get("lunge", 0.0)) > 0.0:
@@ -222,11 +228,14 @@ func play_hits(attacker: BattleUnit, r: ActionResult, anim: String, at: Vector2i
 		var av: UnitView3D = views.get(attacker)
 		var centre := board.to_global(board.top_point(at.x, at.y))
 		if av != null and av.is_inside_tree() and absi(attacker.cell.x - at.x) + absi(attacker.cell.y - at.y) >= 2:
+			CombatAudio.play(self, SkillSound.flight(r.action))
 			await EffectLibrary.projectile(fx_root, area_look, av.global_position + Vector3(0, 0.9, 0), centre + Vector3(0, 0.6, 0))
 		EffectLibrary.ring(fx_root, area_look, centre, 1.3)
 	if r.action != null and not r.hits.is_empty():
 		var tp := profile_for(r.action, anim, r.hits[0].crit, absi(attacker.cell.x - at.x) + absi(attacker.cell.y - at.y))
 		run_timeline(tp, "impact", attacker, at)
+	if not r.pushed.is_empty() and r.action != null and r.action.skill != null and r.action.skill.push > 0:
+		CombatAudio.play_later(self, "st_push", 0.12)
 	for h in r.hits:
 		_hit(attacker, r.action, h, anim, area_look != "")
 
@@ -242,17 +251,17 @@ func _hit(attacker: BattleUnit, a: BattleAction, h: ActionResult.Hit, anim: Stri
 	var dist := absi(attacker.cell.x - h.target.cell.x) + absi(attacker.cell.y - h.target.cell.y)
 	if h.missed:
 		number(h.target, "Resisted" if h.resisted else "Miss", "resist" if h.resisted else "miss")
-		CombatAudio.play(self, "miss")
+		CombatAudio.play(self, "st_resist" if h.resisted else "miss")
 	elif h.heal:
 		number(h.target, "+%d" % h.amount if h.amount > 0 else "", "heal")
 		var heal_look := SkillLook.art(a.skill) if a != null and a.skill != null else ""
 		if tv != null and heal_look != "" and fx_root != null and tv.is_inside_tree():
 			EffectLibrary.aura(fx_root, heal_look, tv.global_position, 1.3)  # the sheet's aura wraps the one healed
-			if h.amount > 0:
-				CombatAudio.play(self, "heal")
 		elif tv != null and h.amount > 0:
 			_burst(tv, "heal", Color(0.5, 1.0, 0.65), 8, Vector3.ZERO)
-			CombatAudio.play(self, "heal")
+		if h.amount > 0 and not (a != null and a.item != null):  # an item's own sound already says it
+			CombatAudio.play(self, SkillSound.heal(a))
+		_note_sounds(a, h, 0.22 if h.amount > 0 else 0.0)
 		for n in h.notes:
 			number(h.target, n, "note")
 	else:
@@ -262,15 +271,18 @@ func _hit(attacker: BattleUnit, a: BattleAction, h: ActionResult.Hit, anim: Stri
 			EffectLibrary.aura(fx_root, String(p.look), tv.global_position, 1.3)
 			for n in h.notes:
 				number(h.target, n, "note")
+			_note_sounds(a, h, 0.0)
 			_busy -= 1
 			if _busy <= 0:
 				_busy = 0
 				settled.emit()
 			return
 		if p.has("look") and not flew_already and av != null and tv != null and av.is_inside_tree() and tv.is_inside_tree() and dist >= 2:
+			CombatAudio.play(self, SkillSound.flight(a))
 			await EffectLibrary.projectile(fx_root, String(p.look), av.global_position + Vector3(0, 0.9, 0), tv.global_position + Vector3(0, 0.8, 0))
 		elif bool(p.get("projectile", false)) and av != null and tv != null and dist >= 2 and h.amount > 0:
 			await _fly(av, tv, p)
+		_acting = a
 		_land(attacker, av, h, tv, p)
 		var secs := minf(float(p.get("hitstop_ms", 0.0)) / 1000.0, MAX_HITSTOP)
 		if h.knocked_out and tv != null:  # the fall waits for the freeze to end, so the blow is seen before the unit drops
@@ -302,9 +314,21 @@ func _land(attacker: BattleUnit, av: UnitView3D, h: ActionResult.Hit, tv: UnitVi
 		number(h.target, text, "crit" if h.crit else ("block" if h.blocked else ("damage" if h.amount > 0 else "note")), float(p.get("number_scale", 1.0)))
 	if p.has("look") and tv != null and tv.is_inside_tree() and fx_root != null:
 		EffectLibrary.burst(fx_root, String(p.look), tv.global_position + Vector3(0, 0.7, 0), 1.0 if h.amount > 0 else 0.7)
+	var act := _acting
+	var element := SkillSound.hit(act)
 	if h.amount <= 0:
+		var did := SkillSound.hit_events(act, h)
+		if element != "" and did.is_empty():
+			CombatAudio.play(self, element)
+		_note_sounds(act, h, 0.0)
 		return
-	CombatAudio.play(self, String(p.get("sfx_impact", "")))
+	if element != "":
+		CombatAudio.play(self, element)
+		if h.crit:
+			CombatAudio.play(self, "impact_crit")
+	else:
+		CombatAudio.play(self, String(p.get("sfx_impact", "")))
+	_note_sounds(act, h, 0.28)
 	if h.blocked:
 		CombatAudio.play(self, "block")
 	entry_log({"hit": h.target.data.display_name, "profile": p.get("name", ""), "hitstop": secs, "recoil": float(p.get("recoil", 0.0)), "crit": h.crit, "blocked": h.blocked, "amount": h.amount})
@@ -326,6 +350,14 @@ func _land(attacker: BattleUnit, av: UnitView3D, h: ActionResult.Hit, tv: UnitVi
 	var amount := float(p.get("shake", 0.0))
 	if amount > 0.0 and tv != null:
 		shake(_screen_dir(dir), amount)
+
+
+## What else the hit did (a status, a cure, a stat change, SP): its own sound, a beat after the blow, one after the other.
+func _note_sounds(a: BattleAction, h: ActionResult.Hit, delay: float) -> void:
+	var at := delay
+	for e in SkillSound.hit_events(a, h):
+		CombatAudio.play_later(self, e, at)
+		at += 0.18
 
 
 # ---------- hitstop ----------

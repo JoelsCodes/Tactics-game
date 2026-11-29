@@ -1,0 +1,1201 @@
+{
+ "_doc": "Which sounds each skill uses (SkillSound). Written by tools/audio/forge_sfx.py; do not edit by hand.",
+ "skills": {
+  "Quick Jab": {
+   "voice": "skill_quick_jab",
+   "element": "steel",
+   "tier": 0
+  },
+  "Shield Prod": {
+   "voice": "skill_shield_prod",
+   "element": "steel",
+   "tier": 0
+  },
+  "Hamstring Cut": {
+   "voice": "skill_hamstring_cut",
+   "element": "steel",
+   "tier": 0
+  },
+  "Step-Aside Strike": {
+   "voice": "skill_step_aside_strike",
+   "element": "steel",
+   "tier": 0
+  },
+  "Feinting Lunge": {
+   "voice": "skill_feinting_lunge",
+   "element": "steel",
+   "tier": 0
+  },
+  "Dirty Sand Kick": {
+   "voice": "skill_dirty_sand_kick",
+   "element": "steel",
+   "tier": 0
+  },
+  "Grip Loosen": {
+   "voice": "skill_grip_loosen",
+   "element": "steel",
+   "tier": 0
+  },
+  "Crescent Strike": {
+   "voice": "skill_crescent_strike",
+   "element": "steel",
+   "tier": 0
+  },
+  "Pity Pity": {
+   "voice": "skill_pity_pity",
+   "element": "steel",
+   "tier": 0
+  },
+  "Hop": {
+   "voice": "skill_hop",
+   "element": "steel",
+   "tier": 0
+  },
+  "Wild Swing": {
+   "voice": "skill_wild_swing",
+   "element": "steel",
+   "tier": 0
+  },
+  "Bonk": {
+   "voice": "skill_bonk",
+   "element": "steel",
+   "tier": 0
+  },
+  "Rending Cut": {
+   "voice": "skill_rending_cut",
+   "element": "steel",
+   "tier": 0
+  },
+  "Shoulder Barge": {
+   "voice": "skill_shoulder_barge",
+   "element": "steel",
+   "tier": 0
+  },
+  "Twin Strike": {
+   "voice": "skill_twin_strike",
+   "element": "steel",
+   "tier": 0
+  },
+  "Rallying Blow": {
+   "voice": "skill_rallying_blow",
+   "element": "steel",
+   "tier": 0
+  },
+  "Pin Down": {
+   "voice": "skill_pin_down",
+   "element": "steel",
+   "tier": 0
+  },
+  "Cartwheel Slash": {
+   "voice": "skill_cartwheel_slash",
+   "element": "steel",
+   "tier": 0
+  },
+  "Cleaver of Ruin": {
+   "voice": "skill_cleaver_of_ruin",
+   "element": "steel",
+   "tier": 1
+  },
+  "Vampiric Slash": {
+   "voice": "skill_vampiric_slash",
+   "element": "steel",
+   "tier": 1
+  },
+  "Reckless Charge": {
+   "voice": "skill_reckless_charge",
+   "element": "steel",
+   "tier": 1
+  },
+  "Crippling Blow": {
+   "voice": "skill_crippling_blow",
+   "element": "steel",
+   "tier": 1
+  },
+  "Hooked Haul": {
+   "voice": "skill_hooked_haul",
+   "element": "steel",
+   "tier": 1
+  },
+  "Tavern Brawl": {
+   "voice": "skill_tavern_brawl",
+   "element": "steel",
+   "tier": 1
+  },
+  "Stunning Blow": {
+   "voice": "skill_stunning_blow",
+   "element": "steel",
+   "tier": 0
+  },
+  "Hammer Slam": {
+   "voice": "skill_hammer_slam",
+   "element": "steel",
+   "tier": 1
+  },
+  "Executioner's Cut": {
+   "voice": "skill_executioner_s_cut",
+   "element": "steel",
+   "tier": 1
+  },
+  "Whirlwind": {
+   "voice": "skill_whirlwind",
+   "element": "steel",
+   "tier": 1
+  },
+  "Iron Rain": {
+   "voice": "skill_iron_rain",
+   "element": "steel",
+   "tier": 1
+  },
+  "Barrel Roll": {
+   "voice": "skill_barrel_roll",
+   "element": "steel",
+   "tier": 1
+  },
+  "Blade Storm": {
+   "voice": "skill_blade_storm",
+   "element": "steel",
+   "tier": 2
+  },
+  "Last Stand": {
+   "voice": "skill_last_stand",
+   "element": "steel",
+   "tier": 2
+  },
+  "Shatter Guard": {
+   "voice": "skill_shatter_guard",
+   "element": "steel",
+   "tier": 2
+  },
+  "Sundering Blow": {
+   "voice": "skill_sundering_blow",
+   "element": "steel",
+   "tier": 2
+  },
+  "Thousand Cuts": {
+   "voice": "skill_thousand_cuts",
+   "element": "steel",
+   "tier": 2
+  },
+  "Ember Flick": {
+   "voice": "skill_ember_flick",
+   "element": "fire",
+   "tier": 0,
+   "hit": "hit_fire",
+   "fly": "fly_fire"
+  },
+  "Frost Prick": {
+   "voice": "skill_frost_prick",
+   "element": "ice",
+   "tier": 0,
+   "hit": "hit_ice",
+   "fly": "fly_ice"
+  },
+  "Static Snap": {
+   "voice": "skill_static_snap",
+   "element": "spark",
+   "tier": 0,
+   "hit": "hit_spark",
+   "fly": "fly_spark"
+  },
+  "Gust": {
+   "voice": "skill_gust",
+   "element": "wind",
+   "tier": 0,
+   "hit": "hit_wind",
+   "fly": "fly_wind"
+  },
+  "Pebble Toss": {
+   "voice": "skill_pebble_toss",
+   "element": "earth",
+   "tier": 0,
+   "hit": "hit_earth",
+   "fly": "fly_earth"
+  },
+  "Soak": {
+   "voice": "skill_soak",
+   "element": "water",
+   "tier": 0,
+   "hit": "hit_water",
+   "fly": "fly_water"
+  },
+  "Spark Sneeze": {
+   "voice": "skill_spark_sneeze",
+   "element": "spark",
+   "tier": 0,
+   "hit": "hit_spark",
+   "fly": "fly_spark"
+  },
+  "Fireball": {
+   "voice": "skill_fireball",
+   "element": "fire",
+   "tier": 0,
+   "hit": "hit_fire",
+   "fly": "fly_fire"
+  },
+  "Frost Lance": {
+   "voice": "skill_frost_lance",
+   "element": "ice",
+   "tier": 0,
+   "hit": "hit_ice",
+   "fly": "fly_ice"
+  },
+  "Chain Spark": {
+   "voice": "skill_chain_spark",
+   "element": "spark",
+   "tier": 0,
+   "hit": "hit_spark",
+   "fly": "fly_spark"
+  },
+  "Mudslide": {
+   "voice": "skill_mudslide",
+   "element": "earth",
+   "tier": 0,
+   "hit": "hit_earth",
+   "fly": "fly_earth"
+  },
+  "Sentient Snowball": {
+   "voice": "skill_sentient_snowball",
+   "element": "ice",
+   "tier": 0,
+   "hit": "hit_ice",
+   "fly": "fly_ice"
+  },
+  "Flame Wave": {
+   "voice": "skill_flame_wave",
+   "element": "fire",
+   "tier": 1,
+   "hit": "hit_fire",
+   "fly": "fly_fire"
+  },
+  "Glacier Spike": {
+   "voice": "skill_glacier_spike",
+   "element": "ice",
+   "tier": 1,
+   "hit": "hit_ice",
+   "fly": "fly_ice"
+  },
+  "Thunderclap": {
+   "voice": "skill_thunderclap",
+   "element": "spark",
+   "tier": 1,
+   "hit": "hit_spark",
+   "fly": "fly_spark"
+  },
+  "Cutting Wind": {
+   "voice": "skill_cutting_wind",
+   "element": "wind",
+   "tier": 1,
+   "hit": "hit_wind",
+   "fly": "fly_wind"
+  },
+  "Scorch": {
+   "voice": "skill_scorch",
+   "element": "fire",
+   "tier": 1,
+   "hit": "hit_fire",
+   "fly": "fly_fire"
+  },
+  "Hot Potato": {
+   "voice": "skill_hot_potato",
+   "element": "fire",
+   "tier": 1,
+   "hit": "hit_fire",
+   "fly": "fly_fire"
+  },
+  "Inferno": {
+   "voice": "skill_inferno",
+   "element": "fire",
+   "tier": 1,
+   "hit": "hit_fire",
+   "fly": "fly_fire"
+  },
+  "Blizzard": {
+   "voice": "skill_blizzard",
+   "element": "ice",
+   "tier": 1,
+   "hit": "hit_ice",
+   "fly": "fly_ice"
+  },
+  "Storm Call": {
+   "voice": "skill_storm_call",
+   "element": "spark",
+   "tier": 1,
+   "hit": "hit_spark",
+   "fly": "fly_spark"
+  },
+  "Tremor": {
+   "voice": "skill_tremor",
+   "element": "earth",
+   "tier": 1,
+   "hit": "hit_earth",
+   "fly": "fly_earth"
+  },
+  "Pocket Thunderstorm": {
+   "voice": "skill_pocket_thunderstorm",
+   "element": "spark",
+   "tier": 1,
+   "hit": "hit_spark",
+   "fly": "fly_spark"
+  },
+  "Meteor Fall": {
+   "voice": "skill_meteor_fall",
+   "element": "earth",
+   "tier": 2,
+   "hit": "hit_earth_big",
+   "fly": "fly_earth"
+  },
+  "Absolute Zero": {
+   "voice": "skill_absolute_zero",
+   "element": "ice",
+   "tier": 2,
+   "hit": "hit_ice_big",
+   "fly": "fly_ice"
+  },
+  "Tempest": {
+   "voice": "skill_tempest",
+   "element": "wind",
+   "tier": 2,
+   "hit": "hit_wind_big",
+   "fly": "fly_wind"
+  },
+  "Phoenix Dive": {
+   "voice": "skill_phoenix_dive",
+   "element": "fire",
+   "tier": 2,
+   "hit": "hit_fire_big",
+   "fly": "fly_fire"
+  },
+  "Worldsplitter": {
+   "voice": "skill_worldsplitter",
+   "element": "earth",
+   "tier": 2,
+   "hit": "hit_earth_big",
+   "fly": "fly_earth"
+  },
+  "Pray": {
+   "voice": "skill_pray",
+   "element": "holy",
+   "tier": 0,
+   "hit": "hit_holy",
+   "fly": "fly_holy"
+  },
+  "Heal": {
+   "voice": "skill_heal",
+   "element": "holy",
+   "tier": 0,
+   "hit": "hit_holy",
+   "fly": "fly_holy"
+  },
+  "HP Roulette": {
+   "voice": "skill_hp_roulette",
+   "element": "holy",
+   "tier": 0,
+   "hit": "hit_holy",
+   "fly": "fly_holy"
+  },
+  "Poison Spit": {
+   "voice": "skill_poison_spit",
+   "element": "poison",
+   "tier": 0,
+   "hit": "hit_poison",
+   "fly": "fly_poison"
+  },
+  "Venom Removal": {
+   "voice": "skill_venom_removal",
+   "element": "holy",
+   "tier": 0,
+   "hit": "hit_holy",
+   "fly": "fly_holy"
+  },
+  "Chance!": {
+   "voice": "skill_chance",
+   "element": "holy",
+   "tier": 0,
+   "hit": "hit_holy",
+   "fly": "fly_holy"
+  },
+  "SP Finisher": {
+   "voice": "skill_sp_finisher",
+   "element": "holy",
+   "tier": 0,
+   "hit": "hit_holy",
+   "fly": "fly_holy"
+  },
+  "Bandage Hat": {
+   "voice": "skill_bandage_hat",
+   "element": "holy",
+   "tier": 0,
+   "hit": "hit_holy",
+   "fly": "fly_holy"
+  },
+  "Hum a Tune": {
+   "voice": "skill_hum_a_tune",
+   "element": "holy",
+   "tier": 0,
+   "hit": "hit_holy",
+   "fly": "fly_holy"
+  },
+  "Mend": {
+   "voice": "skill_mend",
+   "element": "holy",
+   "tier": 0,
+   "hit": "hit_holy",
+   "fly": "fly_holy"
+  },
+  "Soothing Mist": {
+   "voice": "skill_soothing_mist",
+   "element": "holy",
+   "tier": 0,
+   "hit": "hit_holy",
+   "fly": "fly_holy"
+  },
+  "Purify": {
+   "voice": "skill_purify",
+   "element": "holy",
+   "tier": 0,
+   "hit": "hit_holy",
+   "fly": "fly_holy"
+  },
+  "Lucky Lollipop": {
+   "voice": "skill_lucky_lollipop",
+   "element": "holy",
+   "tier": 0,
+   "hit": "hit_holy",
+   "fly": "fly_holy"
+  },
+  "Spit Shine": {
+   "voice": "skill_spit_shine",
+   "element": "holy",
+   "tier": 0,
+   "hit": "hit_holy",
+   "fly": "fly_holy"
+  },
+  "Greater Heal": {
+   "voice": "skill_greater_heal",
+   "element": "holy",
+   "tier": 1,
+   "hit": "hit_holy",
+   "fly": "fly_holy"
+  },
+  "Rejuvenate": {
+   "voice": "skill_rejuvenate",
+   "element": "holy",
+   "tier": 1,
+   "hit": "hit_holy",
+   "fly": "fly_holy"
+  },
+  "Warm Blanket": {
+   "voice": "skill_warm_blanket",
+   "element": "holy",
+   "tier": 1,
+   "hit": "hit_holy",
+   "fly": "fly_holy"
+  },
+  "Second Wind": {
+   "voice": "skill_second_wind",
+   "element": "holy",
+   "tier": 1,
+   "hit": "hit_holy",
+   "fly": "fly_holy"
+  },
+  "Chicken Soup": {
+   "voice": "skill_chicken_soup",
+   "element": "holy",
+   "tier": 1,
+   "hit": "hit_holy",
+   "fly": "fly_holy"
+  },
+  "Healing Circle": {
+   "voice": "skill_healing_circle",
+   "element": "holy",
+   "tier": 1,
+   "hit": "hit_holy",
+   "fly": "fly_holy"
+  },
+  "Restorative Rain": {
+   "voice": "skill_restorative_rain",
+   "element": "holy",
+   "tier": 1,
+   "hit": "hit_holy",
+   "fly": "fly_holy"
+  },
+  "Sanctuary": {
+   "voice": "skill_sanctuary",
+   "element": "holy",
+   "tier": 1,
+   "hit": "hit_holy",
+   "fly": "fly_holy"
+  },
+  "Radiant Mend": {
+   "voice": "skill_radiant_mend",
+   "element": "holy",
+   "tier": 2,
+   "hit": "hit_holy_big",
+   "fly": "fly_holy"
+  },
+  "Mass Renewal": {
+   "voice": "skill_mass_renewal",
+   "element": "holy",
+   "tier": 2,
+   "hit": "hit_holy_big",
+   "fly": "fly_holy"
+  },
+  "Angel's Grace": {
+   "voice": "skill_angel_s_grace",
+   "element": "holy",
+   "tier": 2,
+   "hit": "hit_holy_big",
+   "fly": "fly_holy"
+  },
+  "Miracle": {
+   "voice": "skill_miracle",
+   "element": "holy",
+   "tier": 2,
+   "hit": "hit_holy_big",
+   "fly": "fly_holy"
+  },
+  "Cripple": {
+   "voice": "skill_cripple",
+   "element": "hex",
+   "tier": 0,
+   "hit": "hit_hex",
+   "fly": "fly_hex"
+  },
+  "Hush": {
+   "voice": "skill_hush",
+   "element": "hex",
+   "tier": 0,
+   "hit": "hit_hex",
+   "fly": "fly_hex"
+  },
+  "Dazzle": {
+   "voice": "skill_dazzle",
+   "element": "hex",
+   "tier": 0,
+   "hit": "hit_hex",
+   "fly": "fly_hex"
+  },
+  "Sap Strength": {
+   "voice": "skill_sap_strength",
+   "element": "hex",
+   "tier": 0,
+   "hit": "hit_hex",
+   "fly": "fly_hex"
+  },
+  "Itch Powder": {
+   "voice": "skill_itch_powder",
+   "element": "hex",
+   "tier": 0,
+   "hit": "hit_hex",
+   "fly": "fly_hex"
+  },
+  "Rubber Chicken Slap": {
+   "voice": "skill_rubber_chicken_slap",
+   "element": "hex",
+   "tier": 0,
+   "hit": "hit_hex",
+   "fly": "fly_hex"
+  },
+  "Weaken Armor": {
+   "voice": "skill_weaken_armor",
+   "element": "hex",
+   "tier": 0,
+   "hit": "hit_hex",
+   "fly": "fly_hex"
+  },
+  "Stinging Mark": {
+   "voice": "skill_stinging_mark",
+   "element": "hex",
+   "tier": 0,
+   "hit": "hit_hex",
+   "fly": "fly_hex"
+  },
+  "Slow Venom": {
+   "voice": "skill_slow_venom",
+   "element": "poison",
+   "tier": 0,
+   "hit": "hit_poison",
+   "fly": "fly_poison"
+  },
+  "Tar Trap": {
+   "voice": "skill_tar_trap",
+   "element": "hex",
+   "tier": 0,
+   "hit": "hit_hex",
+   "fly": "fly_hex"
+  },
+  "Embarrassing Secret": {
+   "voice": "skill_embarrassing_secret",
+   "element": "hex",
+   "tier": 0,
+   "hit": "hit_hex",
+   "fly": "fly_hex"
+  },
+  "Banana Peel": {
+   "voice": "skill_banana_peel",
+   "element": "hex",
+   "tier": 0,
+   "hit": "hit_hex",
+   "fly": "fly_hex"
+  },
+  "Mass Blind": {
+   "voice": "skill_mass_blind",
+   "element": "hex",
+   "tier": 1,
+   "hit": "hit_hex",
+   "fly": "fly_hex"
+  },
+  "Curse of Rust": {
+   "voice": "skill_curse_of_rust",
+   "element": "hex",
+   "tier": 1,
+   "hit": "hit_hex",
+   "fly": "fly_hex"
+  },
+  "Choke Spores": {
+   "voice": "skill_choke_spores",
+   "element": "poison",
+   "tier": 1,
+   "hit": "hit_poison",
+   "fly": "fly_poison"
+  },
+  "Drain Spirit": {
+   "voice": "skill_drain_spirit",
+   "element": "hex",
+   "tier": 1,
+   "hit": "hit_hex",
+   "fly": "fly_hex"
+  },
+  "Lethargy": {
+   "voice": "skill_lethargy",
+   "element": "time",
+   "tier": 1,
+   "hit": "hit_time"
+  },
+  "Mime's Curse": {
+   "voice": "skill_mime_s_curse",
+   "element": "hex",
+   "tier": 1,
+   "hit": "hit_hex",
+   "fly": "fly_hex"
+  },
+  "Witherblight": {
+   "voice": "skill_witherblight",
+   "element": "poison",
+   "tier": 1,
+   "hit": "hit_poison",
+   "fly": "fly_poison"
+  },
+  "Hex Chain": {
+   "voice": "skill_hex_chain",
+   "element": "hex",
+   "tier": 1,
+   "hit": "hit_hex",
+   "fly": "fly_hex"
+  },
+  "Paralyzing Gaze": {
+   "voice": "skill_paralyzing_gaze",
+   "element": "hex",
+   "tier": 1,
+   "hit": "hit_hex",
+   "fly": "fly_hex"
+  },
+  "Plague Cloud": {
+   "voice": "skill_plague_cloud",
+   "element": "poison",
+   "tier": 2,
+   "hit": "hit_poison_big",
+   "fly": "fly_poison"
+  },
+  "Soul Siphon": {
+   "voice": "skill_soul_siphon",
+   "element": "hex",
+   "tier": 2,
+   "hit": "hit_hex_big",
+   "fly": "fly_hex"
+  },
+  "Lullaby": {
+   "voice": "skill_lullaby",
+   "element": "hex",
+   "tier": 0,
+   "hit": "hit_hex",
+   "fly": "fly_hex"
+  },
+  "Sandman's Song": {
+   "voice": "skill_sandman_s_song",
+   "element": "hex",
+   "tier": 1,
+   "hit": "hit_hex",
+   "fly": "fly_hex"
+  },
+  "Nightfall": {
+   "voice": "skill_nightfall",
+   "element": "hex",
+   "tier": 2,
+   "hit": "hit_hex_big",
+   "fly": "fly_hex"
+  },
+  "Bewilder": {
+   "voice": "skill_bewilder",
+   "element": "hex",
+   "tier": 1,
+   "hit": "hit_hex",
+   "fly": "fly_hex"
+  },
+  "Mind Fog": {
+   "voice": "skill_mind_fog",
+   "element": "hex",
+   "tier": 1,
+   "hit": "hit_hex",
+   "fly": "fly_hex"
+  },
+  "Rage Song": {
+   "voice": "skill_rage_song",
+   "element": "tactic",
+   "tier": 1,
+   "hit": "hit_tactic"
+  },
+  "Blinding Flash": {
+   "voice": "skill_blinding_flash",
+   "element": "holy",
+   "tier": 0,
+   "hit": "hit_holy",
+   "fly": "fly_holy"
+  },
+  "Daze": {
+   "voice": "skill_daze",
+   "element": "hex",
+   "tier": 0,
+   "hit": "hit_hex",
+   "fly": "fly_hex"
+  },
+  "Slow Spell": {
+   "voice": "skill_slow_spell",
+   "element": "time",
+   "tier": 0,
+   "hit": "hit_time"
+  },
+  "Hex of Waning": {
+   "voice": "skill_hex_of_waning",
+   "element": "hex",
+   "tier": 1,
+   "hit": "hit_hex",
+   "fly": "fly_hex"
+  },
+  "Borrowed Hour": {
+   "voice": "skill_borrowed_hour",
+   "element": "time",
+   "tier": 0,
+   "hit": "hit_time"
+  },
+  "Soul Lantern": {
+   "voice": "skill_soul_lantern",
+   "element": "dread",
+   "tier": 1,
+   "hit": "hit_dread"
+  },
+  "Judgment Chains": {
+   "voice": "skill_judgment_chains",
+   "element": "dread",
+   "tier": 1,
+   "hit": "hit_dread"
+  },
+  "Ether Drain": {
+   "voice": "skill_ether_drain",
+   "element": "dread",
+   "tier": 1,
+   "hit": "hit_dread"
+  },
+  "Final Absolution": {
+   "voice": "skill_final_absolution",
+   "element": "dread",
+   "tier": 1,
+   "hit": "hit_dread"
+  },
+  "Griefbound": {
+   "voice": "skill_griefbound",
+   "element": "dread",
+   "tier": 1,
+   "hit": "hit_dread"
+  },
+  "Unbroken Oath": {
+   "voice": "skill_unbroken_oath",
+   "element": "holy",
+   "tier": 1,
+   "hit": "hit_holy",
+   "fly": "fly_holy"
+  },
+  "Final Lament": {
+   "voice": "skill_final_lament",
+   "element": "dread",
+   "tier": 1,
+   "hit": "hit_dread"
+  },
+  "Doom Mark": {
+   "voice": "skill_doom_mark",
+   "element": "dread",
+   "tier": 1,
+   "hit": "hit_dread"
+  },
+  "Death Knell": {
+   "voice": "skill_death_knell",
+   "element": "dread",
+   "tier": 2,
+   "hit": "hit_dread_big"
+  },
+  "Time Stop": {
+   "voice": "skill_time_stop",
+   "element": "time",
+   "tier": 2,
+   "hit": "hit_time_big"
+  },
+  "Doom Shroud": {
+   "voice": "skill_doom_shroud",
+   "element": "dread",
+   "tier": 2,
+   "hit": "hit_dread_big"
+  },
+  "Brace": {
+   "voice": "skill_brace",
+   "element": "tactic",
+   "tier": 0,
+   "hit": "hit_tactic"
+  },
+  "Rally Cry": {
+   "voice": "skill_rally_cry",
+   "element": "tactic",
+   "tier": 0,
+   "hit": "hit_tactic"
+  },
+  "Study Foe": {
+   "voice": "skill_study_foe",
+   "element": "tactic",
+   "tier": 0,
+   "hit": "hit_tactic"
+  },
+  "Fleet Foot": {
+   "voice": "skill_fleet_foot",
+   "element": "tactic",
+   "tier": 0,
+   "hit": "hit_tactic"
+  },
+  "Signal Flare": {
+   "voice": "skill_signal_flare",
+   "element": "tactic",
+   "tier": 0,
+   "hit": "hit_tactic"
+  },
+  "Swap Meet": {
+   "voice": "skill_swap_meet",
+   "element": "tactic",
+   "tier": 0,
+   "hit": "hit_tactic"
+  },
+  "Fortify": {
+   "voice": "skill_fortify",
+   "element": "tactic",
+   "tier": 0,
+   "hit": "hit_tactic"
+  },
+  "Hasten": {
+   "voice": "skill_hasten",
+   "element": "time",
+   "tier": 0,
+   "hit": "hit_time"
+  },
+  "Taunting Shout": {
+   "voice": "skill_taunting_shout",
+   "element": "tactic",
+   "tier": 0,
+   "hit": "hit_tactic"
+  },
+  "Ankle Snare": {
+   "voice": "skill_ankle_snare",
+   "element": "tactic",
+   "tier": 0,
+   "hit": "hit_tactic"
+  },
+  "Shift Places": {
+   "voice": "skill_shift_places",
+   "element": "tactic",
+   "tier": 0,
+   "hit": "hit_tactic"
+  },
+  "Bulwark": {
+   "voice": "skill_bulwark",
+   "element": "tactic",
+   "tier": 1,
+   "hit": "hit_tactic"
+  },
+  "Battle Hymn": {
+   "voice": "skill_battle_hymn",
+   "element": "tactic",
+   "tier": 1,
+   "hit": "hit_tactic"
+  },
+  "Grapple Line": {
+   "voice": "skill_grapple_line",
+   "element": "tactic",
+   "tier": 1,
+   "hit": "hit_tactic"
+  },
+  "Disrupt Formation": {
+   "voice": "skill_disrupt_formation",
+   "element": "tactic",
+   "tier": 1,
+   "hit": "hit_tactic"
+  },
+  "Scout's Eye": {
+   "voice": "skill_scout_s_eye",
+   "element": "tactic",
+   "tier": 1,
+   "hit": "hit_tactic"
+  },
+  "Surprise Party": {
+   "voice": "skill_surprise_party",
+   "element": "tactic",
+   "tier": 1,
+   "hit": "hit_tactic"
+  },
+  "Haste": {
+   "voice": "skill_haste",
+   "element": "time",
+   "tier": 0,
+   "hit": "hit_time"
+  },
+  "Mass Haste": {
+   "voice": "skill_mass_haste",
+   "element": "time",
+   "tier": 1,
+   "hit": "hit_time"
+  },
+  "Smelling Salts": {
+   "voice": "skill_smelling_salts",
+   "element": "tactic",
+   "tier": 0,
+   "hit": "hit_tactic"
+  },
+  "Flank Order": {
+   "voice": "skill_flank_order",
+   "element": "tactic",
+   "tier": 1,
+   "hit": "hit_tactic"
+  },
+  "Phalanx": {
+   "voice": "skill_phalanx",
+   "element": "tactic",
+   "tier": 1,
+   "hit": "hit_tactic"
+  },
+  "Entangle": {
+   "voice": "skill_entangle",
+   "element": "tactic",
+   "tier": 1,
+   "hit": "hit_tactic"
+  },
+  "Weak Point": {
+   "voice": "skill_weak_point",
+   "element": "tactic",
+   "tier": 1,
+   "hit": "hit_tactic"
+  },
+  "Grand Strategy": {
+   "voice": "skill_grand_strategy",
+   "element": "tactic",
+   "tier": 2,
+   "hit": "hit_tactic_big"
+  },
+  "Time Fold": {
+   "voice": "skill_time_fold",
+   "element": "time",
+   "tier": 2,
+   "hit": "hit_time_big"
+  },
+  "Checkmate": {
+   "voice": "skill_checkmate",
+   "element": "tactic",
+   "tier": 2,
+   "hit": "hit_tactic_big"
+  },
+  "Commander's Aura": {
+   "voice": "skill_commander_s_aura",
+   "element": "tactic",
+   "tier": 2,
+   "hit": "hit_tactic_big"
+  },
+  "Stalemate": {
+   "voice": "skill_stalemate",
+   "element": "tactic",
+   "tier": 2,
+   "hit": "hit_tactic_big"
+  },
+  "Hollow Touch": {
+   "voice": "skill_hollow_touch",
+   "element": "void",
+   "tier": 0,
+   "hit": "hit_void",
+   "fly": "fly_void"
+  },
+  "Shadow Nip": {
+   "voice": "skill_shadow_nip",
+   "element": "void",
+   "tier": 0,
+   "hit": "hit_void",
+   "fly": "fly_void"
+  },
+  "Dim Light": {
+   "voice": "skill_dim_light",
+   "element": "void",
+   "tier": 0,
+   "hit": "hit_void",
+   "fly": "fly_void"
+  },
+  "Null Pulse": {
+   "voice": "skill_null_pulse",
+   "element": "void",
+   "tier": 0,
+   "hit": "hit_void",
+   "fly": "fly_void"
+  },
+  "Existential Hiccup": {
+   "voice": "skill_existential_hiccup",
+   "element": "void",
+   "tier": 0,
+   "hit": "hit_void",
+   "fly": "fly_void"
+  },
+  "Void Lance": {
+   "voice": "skill_void_lance",
+   "element": "void",
+   "tier": 0,
+   "hit": "hit_void",
+   "fly": "fly_void"
+  },
+  "Gravity Well": {
+   "voice": "skill_gravity_well",
+   "element": "void",
+   "tier": 0,
+   "hit": "hit_void",
+   "fly": "fly_void"
+  },
+  "Entropy Touch": {
+   "voice": "skill_entropy_touch",
+   "element": "void",
+   "tier": 0,
+   "hit": "hit_void",
+   "fly": "fly_void"
+  },
+  "Umbra Bite": {
+   "voice": "skill_umbra_bite",
+   "element": "void",
+   "tier": 0,
+   "hit": "hit_void",
+   "fly": "fly_void"
+  },
+  "Void Pun": {
+   "voice": "skill_void_pun",
+   "element": "void",
+   "tier": 0,
+   "hit": "hit_void",
+   "fly": "fly_void"
+  },
+  "Rift Slash": {
+   "voice": "skill_rift_slash",
+   "element": "void",
+   "tier": 1,
+   "hit": "hit_void",
+   "fly": "fly_void"
+  },
+  "Black Hole Pinch": {
+   "voice": "skill_black_hole_pinch",
+   "element": "void",
+   "tier": 1,
+   "hit": "hit_void",
+   "fly": "fly_void"
+  },
+  "Soul Rend": {
+   "voice": "skill_soul_rend",
+   "element": "void",
+   "tier": 1,
+   "hit": "hit_void",
+   "fly": "fly_void"
+  },
+  "Erase": {
+   "voice": "skill_erase",
+   "element": "void",
+   "tier": 1,
+   "hit": "hit_void",
+   "fly": "fly_void"
+  },
+  "Cosmic Wedgie": {
+   "voice": "skill_cosmic_wedgie",
+   "element": "void",
+   "tier": 1,
+   "hit": "hit_void",
+   "fly": "fly_void"
+  },
+  "Abyssal Maw": {
+   "voice": "skill_abyssal_maw",
+   "element": "void",
+   "tier": 1,
+   "hit": "hit_void",
+   "fly": "fly_void"
+  },
+  "Event Horizon": {
+   "voice": "skill_event_horizon",
+   "element": "void",
+   "tier": 1,
+   "hit": "hit_void",
+   "fly": "fly_void"
+  },
+  "Null Field": {
+   "voice": "skill_null_field",
+   "element": "void",
+   "tier": 1,
+   "hit": "hit_void",
+   "fly": "fly_void"
+  },
+  "Stare Into Abyss": {
+   "voice": "skill_stare_into_abyss",
+   "element": "void",
+   "tier": 1,
+   "hit": "hit_void",
+   "fly": "fly_void"
+  },
+  "Collapse": {
+   "voice": "skill_collapse",
+   "element": "void",
+   "tier": 2,
+   "hit": "hit_void_big",
+   "fly": "fly_void"
+  },
+  "Oblivion": {
+   "voice": "skill_oblivion",
+   "element": "void",
+   "tier": 2,
+   "hit": "hit_void_big",
+   "fly": "fly_void"
+  },
+  "Unmake": {
+   "voice": "skill_unmake",
+   "element": "void",
+   "tier": 2,
+   "hit": "hit_void_big",
+   "fly": "fly_void"
+  },
+  "Singularity": {
+   "voice": "skill_singularity",
+   "element": "void",
+   "tier": 2,
+   "hit": "hit_void_big",
+   "fly": "fly_void"
+  },
+  "Annihilate": {
+   "voice": "skill_annihilate",
+   "element": "void",
+   "tier": 2,
+   "hit": "hit_void_big",
+   "fly": "fly_void"
+  }
+ }
+}

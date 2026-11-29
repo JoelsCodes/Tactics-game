@@ -144,7 +144,7 @@ func _ready() -> void:
 	frame_board()
 	get_viewport().size_changed.connect(frame_board)
 	if animate:
-		music.play("battle_theme")
+		music.play("winners_losers")
 		if speed != 1.0:
 			Engine.time_scale = speed
 		if show_intro:
@@ -209,11 +209,13 @@ func next_turn() -> void:
 	if bu.team != 0 or bu.is_unruly():  # a confused or berserk unit acts by itself, whoever it fights for
 		_set_mode(Mode.ENEMY)
 		hud.palette.show_enemy_turn(bu)
+		if animate and bu.team != 0:
+			CombatAudio.play(self, "turn_enemy")
 		_enemy_turn(bu)
 		return
 	hud.say("%s's turn" % bu.data.display_name)
 	if animate:
-		CombatAudio.play(self, "turn_player", 1.0, -5.0)
+		CombatAudio.play(self, "turn_player")
 	_player_commands()
 
 
@@ -221,9 +223,13 @@ func next_turn() -> void:
 func _on_turn_ended(bu: BattleUnit) -> void:
 	if bu.last_poison > 0 and views.has(bu):
 		_float(bu, "Poison -%d" % bu.last_poison, Color(0.55, 0.9, 0.35), true)
+		if animate:
+			CombatAudio.play(self, "tick_poison")
 	for n in bu.tick_notes:
 		if views.has(bu):
 			_float(bu, n, Color(1.0, 0.6, 0.3) if n.begins_with("Burn") or n.begins_with("Doom") else Color(0.5, 1.0, 0.6), true)
+			if animate:
+				CombatAudio.play_later(self, SkillSound.tick_event(n), 0.2)
 	if bu.is_down() and views.has(bu) and not bu.fled:
 		views[bu].play("ko")  # a doom that ran out
 		views[bu].set_gray(0.45)
@@ -255,6 +261,8 @@ func defend() -> void:
 	if views.has(bu):
 		views[bu].set_guard(true)
 	hud.say("%s takes a defensive stance." % bu.data.display_name)
+	if animate:
+		CombatAudio.play(self, "st_guard")
 	if _check_end():
 		return
 	next_turn()
@@ -456,7 +464,7 @@ func walk(bu: BattleUnit, c: Vector2i) -> void:
 				if not is_instance_valid(v):
 					return
 				focus_cell(to_tile)  # the camera goes along with the walk
-				CombatAudio.play(self, "step", randf_range(0.85, 1.15), -2.0)
+				CombatAudio.play(self, SkillSound.step(grid, to_tile), randf_range(0.95, 1.05))
 				v.face(board.screen_dir(to_tile - from_tile, from_tile)))
 			tw.tween_property(v, "position", board.top_point(step.x, step.y), RUN_STEP if gait == "run" else WALK_STEP)
 			prev = step
@@ -538,6 +546,7 @@ func _perform() -> void:
 	action = null
 	if not r.ok:
 		hud.say(r.error.capitalize())
+		CombatAudio.play(self, "ui_error")
 		_player_commands()
 		return
 	if _check_end():
@@ -843,6 +852,8 @@ func _enemy_turn(bu: BattleUnit) -> void:
 		if views.has(bu):
 			views[bu].set_guard(true)
 		hud.say("%s takes a defensive stance." % bu.data.display_name)
+		if animate:
+			CombatAudio.play(self, "st_guard")
 		if enemy_delay > 0.0:
 			await get_tree().create_timer(enemy_delay * 0.5).timeout
 		if _check_end():
@@ -1120,6 +1131,8 @@ func _on_treasure_found(bu: BattleUnit, cell: Vector2i, it: ConsumableItem) -> v
 	hud.say("%s found a %s!" % [bu.data.display_name, it.display_name])
 	if views.has(bu):
 		_float(bu, "Found: %s" % it.display_name, Color(1.0, 0.86, 0.45), true)
+	if animate:
+		CombatAudio.play(self, "treasure")
 	var n: Node3D = glint_views.get(cell)
 	glint_views.erase(cell)
 	if n == null:
@@ -1580,7 +1593,7 @@ func _juice(bu: BattleUnit, r: ActionResult) -> void:
 		elif heavy:
 			feedback.shake(Vector2(1, 0.2), 0.045)
 	if said:
-		CombatAudio.play(self, "callout", 1.0, -3.0)
+		CombatAudio.play(self, "callout")
 
 
 ## "+N XP" rising off a beaten enemy, in gold, a moment after it falls.
@@ -1662,7 +1675,7 @@ func _skill_training(bu: BattleUnit, r: ActionResult) -> void:
 		hud.feed.progress(bu.data.display_name, skill, r.skill_before, r.skill_after, animate)
 		if animate and r.skill_learned == null and int(r.skill_after[0]) > int(r.skill_before[0]):
 			_float(bu, "%s  Lv %d" % [skill.display_name, int(r.skill_after[0])], Color(1.0, 0.9, 0.5), true)
-			CombatAudio.play(self, "reward", 1.0, -4.0)
+			CombatAudio.play(self, "reward")
 	if r.skill_learned == null:
 		return
 	game.campaign.record_skill(skill.display_name, bu.data.display_name, _skill_source(bu, skill, r), _place_name())
