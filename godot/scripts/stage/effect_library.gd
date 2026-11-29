@@ -165,10 +165,10 @@ static func aura(parent: Node3D, look_name: String, at: Vector3, secs := 1.2, he
 	ring(parent, look_name, at, 0.55)
 
 
-## A quick line of light from `from` to `to`.
-static func beam(parent: Node3D, look_name: String, from: Vector3, to: Vector3, secs := 0.4) -> void:
+## A quick line of light from `from` to `to`; `thick` makes the drawn strip that many times as wide.
+static func beam(parent: Node3D, look_name: String, from: Vector3, to: Vector3, secs := 0.4, thick := 1.0) -> void:
 	if _strip(look_name, "beam") != null:
-		_sheet_beam(parent, look_name, from, to, secs)
+		_sheet_beam(parent, look_name, from, to, secs, thick)
 		return
 	if not _room(parent) or from.distance_to(to) < 0.05:
 		return
@@ -313,12 +313,12 @@ static func _sheet_aura(parent: Node3D, look_name: String, at: Vector3, secs: fl
 
 
 ## A beam from `from` to `to`: the strip is stretched to the length it covers on screen, its flared end at the source.
-static func _sheet_beam(parent: Node3D, look_name: String, from: Vector3, to: Vector3, secs: float) -> void:
+static func _sheet_beam(parent: Node3D, look_name: String, from: Vector3, to: Vector3, secs: float, thick := 1.0) -> void:
 	if not _room(parent) or from.distance_to(to) < 0.05:
 		return
 	var sc := _screen_of(parent, to - from)
 	var w := maxf(sc.y, 0.3) * FRAME_PX.x / BEAM_PX
-	var fx := _fx(parent, _strip(look_name, "beam"), Vector2(w, 1.25), secs, false)
+	var fx := _fx(parent, _strip(look_name, "beam"), Vector2(w, 1.25 * thick), secs, false)
 	var mid := (from + to) / 2.0
 	fx.global_transform = Transform3D(_facing(parent, sc.x), mid)
 

@@ -93,6 +93,9 @@ func enemy_turn(bu: BattleUnit) -> bool:
 	if not exits.is_empty():
 		var goal := Vector2i(int(exits[0][0]), int(exits[0][1]))
 		var reach := battle.move_range(bu)
+		if battle.realtime:  # a lantern bearer plods: its Move in tiles, not the real-time run, or it would be off the map before it is caught
+			var steps := mini(battle.move_budget(bu), maxi(0, bu.stat(StatModifier.Stat.MOVE) - bu.slow))
+			reach = battle.grid.reachable(bu.cell, steps, bu.stat(StatModifier.Stat.JUMP), bu.team)
 		var dm := battle.grid.reachable(goal, 400, bu.stat(StatModifier.Stat.JUMP), bu.team)
 		var best_cost := dm.cost_to(bu.cell) if dm.can_reach(bu.cell) else 9999
 		for c in reach.cells():

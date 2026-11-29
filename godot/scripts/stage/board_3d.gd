@@ -159,34 +159,38 @@ func apply_quality() -> void:
 
 
 const COLUMN_SHADER := preload("res://shaders/light_column.gdshader")
-const COLUMN_HEIGHT := 3.4
-const COLUMN_DAMAGE := Color(0.55, 0.8, 1.0)
+const COLUMN_HEIGHT := 4.6
+const COLUMN_WARNING := Color(1.0, 0.2, 0.08)
+const COLUMN_DAMAGE := Color(0.16, 0.56, 1.0)
 const COLUMN_HEAL := Color(0.55, 1.0, 0.65)
 
 
-var _columns := {}  ## Vector2i -> MeshInstance3D: the light columns shown now
+var _column_layers := {}  ## layer name -> {Vector2i -> MeshInstance3D}: the light columns shown now
 
 
 ## Columns of light over the tiles an aimed attack or skill would hit (owner's reference, Nov 2026), on top of the area highlight
 ## (TileHighlights shows them with Kind.AREA, before the player confirms). New tiles rise and brighten; tiles no longer in the area
-## fade out; an empty list clears them.
-func show_columns(cells: Array, tint := COLUMN_DAMAGE) -> void:
+## fade out; an empty list clears them. Each `layer` is kept apart (the aimed area; the marks of charging spells).
+func show_columns(cells: Array, tint := COLUMN_DAMAGE, layer := "area") -> void:
+	if not _column_layers.has(layer):
+		_column_layers[layer] = {}
+	var shown: Dictionary = _column_layers[layer]
 	var want := {}
 	for c in cells:
 		if in_bounds(c):
 			want[c] = true
-	for c in _columns.keys():
+	for c in shown.keys():
 		if not want.has(c):
-			var old: MeshInstance3D = _columns[c]
-			_columns.erase(c)
+			var old: MeshInstance3D = shown[c]
+			shown.erase(c)
 			var m0: ShaderMaterial = old.material_override
 			var tw0 := old.create_tween()
 			var a0 = m0.get_shader_parameter("alpha")
 			tw0.tween_method(func(a): m0.set_shader_parameter("alpha", a), float(a0) if a0 != null else 0.0, 0.0, 0.15)
 			tw0.tween_callback(old.queue_free)
 	for c in want:
-		if _columns.has(c):
-			(_columns[c].material_override as ShaderMaterial).set_shader_parameter("tint", tint)
+		if shown.has(c):
+			(shown[c].material_override as ShaderMaterial).set_shader_parameter("tint", tint)
 			continue
 		var mesh := BoxMesh.new()
 		mesh.size = Vector3(0.92, COLUMN_HEIGHT, 0.92)
@@ -205,7 +209,35 @@ func show_columns(cells: Array, tint := COLUMN_DAMAGE) -> void:
 		tw.set_parallel(true)
 		tw.tween_property(mi, "scale:y", 1.0, 0.18).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		tw.tween_method(func(a): m.set_shader_parameter("alpha", a), 0.0, 1.0, 0.18)
-		_columns[c] = mi
+		shown[c] = mi
+
+
+var _curtains := {}  ## layer name -> AreaCurtain: the finished-look beams shown now
+
+
+## The curtain of light round these tiles on `layer` (AreaCurtain); an empty list clears it. The same tiles and colour again leave it be.
+func show_curtain(cells: Array, tint := COLUMN_DAMAGE, layer := "area") -> void:
+	var want: Array[Vector2i] = []
+	for c in cells:
+		if in_bounds(c):
+			want.append(c)
+	var old: AreaCurtain = _curtains.get(layer)
+	if old != null:
+		if old.cells == want and old.tint == tint:
+			return
+		_curtains.erase(layer)
+		old.dismiss()
+	if want.is_empty():
+		return
+	var made := AreaCurtain.new()
+	add_child(made)
+	made.build(self, want, tint)
+	_curtains[layer] = made
+
+
+## The curtain shown on `layer`, or null.
+func curtain(layer := "area") -> AreaCurtain:
+	return _curtains.get(layer)
 
 
 ## World position of the top of a cell (cell centers at x + .5, y + .5).

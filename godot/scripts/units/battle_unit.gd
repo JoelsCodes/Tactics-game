@@ -14,6 +14,7 @@ var sp := 0
 var cell := TacticalGrid.NO_CELL
 var on_field := false
 var facing := Vector2i(0, 1)  ## board direction it faces (Pawn footprints, sprites)
+var look := Vector2.ZERO  ## real-time battles (RealtimeRules): where it is turned while tracking a runner, any angle; ZERO = its facing
 var ct := 0  ## charge time for the turn order (TurnManager)
 var guarding := false  ## chose Defend: takes half damage until its next turn starts
 var slow := 0  ## movement points lost on its next turn (Hamstring Cut); cleared when that turn ends
@@ -126,6 +127,25 @@ static func end_planning() -> void:
 
 
 func stat(s: StatModifier.Stat) -> int:
+	var v := _unstatused(s)
+	if s == StatModifier.Stat.SPEED:
+		if has_status(HASTE):
+			v = v * 3 / 2
+		if has_status(SLOWED):
+			v = maxi(1, v * 3 / 5)
+	elif s == StatModifier.Stat.ATTACK and has_status(BERSERK):
+		v = v * 13 / 10
+	return v
+
+
+## The Speed that sets how fast it runs in a real-time turn: without Haste or Slowed, which change the length of its clock instead
+## (RealtimeRules.clock_seconds).
+func pace_speed() -> int:
+	return _unstatused(StatModifier.Stat.SPEED)
+
+
+## A stat before statuses: the character's own, plus buffs.
+func _unstatused(s: StatModifier.Stat) -> int:
 	var v := 0
 	if data.stats:
 		if planning:
@@ -141,13 +161,6 @@ func stat(s: StatModifier.Stat) -> int:
 			v = data.stats.final_stat(s, data.loadout)
 	if buffs.has(s):
 		v = v * (100 + int(buffs[s][0])) / 100
-	if s == StatModifier.Stat.SPEED:
-		if has_status(HASTE):
-			v = v * 3 / 2
-		if has_status(SLOWED):
-			v = maxi(1, v * 3 / 5)
-	elif s == StatModifier.Stat.ATTACK and has_status(BERSERK):
-		v = v * 13 / 10
 	return v
 
 

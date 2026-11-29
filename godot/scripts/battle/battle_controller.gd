@@ -108,6 +108,13 @@ var bag: ItemBag
 ## hides a couple on the Proving Grounds (`hide_treasures`) and marks them with a faint glint.
 var treasures := {}
 var outcome := Outcome.ONGOING
+## Real-time turns (RealtimeRules; the stage turns it on): facing is read from a unit's tracked `look`, strong spells are charged on a timer,
+## and units react (Counter). Off: every rule is exactly the classic one.
+var realtime := false
+## The unit that dodged the next performed blow in a real-time Clash (RealtimeBurst.clash): its hit misses. The stage sets it around one `perform`.
+var force_miss: BattleUnit
+## The unit whose Counter reaction does not fire on the next performed blow (a Clash already decided that exchange).
+var no_counter: BattleUnit
 
 
 ## `dm` is the player's DeploymentManager; one is created (as a child) if none is given.
@@ -127,8 +134,20 @@ func setup(board: TacticalGrid, dm: DeploymentManager = null) -> void:
 var swords := {}
 ## BattleUnit -> percent of max HP: such a unit is never knocked out; at or below the percent it flees (see _flee).
 var fleeing := {}
-var telegraphs: Array = []  ## charged attacks waiting for their caster's next turn: {user, action, aim, tiles}
+var telegraphs: Array = []  ## charged attacks waiting for their caster's next turn: {user, action, aim, tiles, time (seconds left in a real-time battle, INF otherwise)}
 var _landing := false
+var _land_from := TacticalGrid.NO_CELL  ## while a charge lands: where its caster stood when it began (line skills fire from there)
+## Skills every unit has in this battle on top of its own (BattleSetup.test_skills: the real-time test duel's line skills).
+var extra_skills: Array[SkillData] = []
+var enemy_extra_skills: Array[SkillData] = []  ## the same for the enemies alone (the test duel's square spell)
+var ally_extra_skills: Array[SkillData] = []  ## and for the party alone (the test duel's Elemental Footsteps)
+
+## Burning tiles (Elemental Footsteps): cell -> {team, owner: BattleUnit, turns: the owner's turns still to start before it dies}.
+signal fires_changed
+const FIRE_BURN_PERCENT := 10  ## of max HP, to a unit of another side that ends its turn in the flames (only a shove puts it there)
+var fires := {}
+var _trail: BattleUnit = null  ## who is leaving fire behind its heels, for the rest of this turn
+var _trail_turns := 0
 var drop_chapter := 1  ## the chapter whose skill ranks the dropped relics carry (the stage sets it from the map)
 var drop_rng := RandomNumberGenerator.new()
 var _dropped := {}  ## enemies that already left a relic
@@ -183,8 +202,10 @@ func next_turn() -> BattleUnit:
 	walked = 0
 	walk_budget = -1
 	_undo = {}
+	_trail = null
 	if current == null:
 		return null
+	_age_fires(current)
 	summary.turns += 1
 	summary.line(current).turns += 1
 	current.guarding = false  # a Defend lasts until the unit's own next turn
@@ -209,6 +230,8 @@ func end_turn() -> void:
 	SupportRules.poison_tick(bu)  ## poison takes its share at the end of the poisoned unit's turn
 	SkillFx.tick(bu)  ## burn and regen
 	TerrainRules.end_turn(bu, grid)  ## the ground: water, sand and snow slow the next turn (WADING_SLOW), embers burn
+	_trail = null  ## the footsteps cool with the turn
+	_burn_in_fire(bu)
 	var doomed := bu.has_status(BattleUnit.DOOM) and int(bu.statuses[BattleUnit.DOOM]) <= 1
 	bu.tick_statuses()
 	if doomed and not bu.is_down():  # the countdown ran out
@@ -289,18 +312,23 @@ func threat_cells() -> Array[Vector2i]:
 	return out
 
 
-## The move points a walk may use now: the full MOVE stat, or what a reopened walk has left.
+## A whole turn's walk: the MOVE stat, or in a real-time battle all the tiles the clock allows.
+func full_walk(bu: BattleUnit) -> int:
+	return RealtimeRules.run_tiles(bu) if realtime else bu.stat(StatModifier.Stat.MOVE)
+
+
+## The move points a walk may use now: the full walk, or what a reopened walk has left.
 func move_budget(bu: BattleUnit) -> int:
-	if bu.has_status(BattleUnit.ROOT):
+	if bu.has_status(BattleUnit.ROOT) or is_charging(bu):
 		return 0
-	var base := walk_budget if walk_budget >= 0 else bu.stat(StatModifier.Stat.MOVE)
+	var base := walk_budget if walk_budget >= 0 else full_walk(bu)
 	return maxi(0, base - bu.slow)
 
 
 ## Walks the current unit to `cell` (once per turn; a skill with allows_move_after reopens it after the action,
 ## with the move points the walk left). Returns false if not allowed.
 func move(bu: BattleUnit, cell: Vector2i) -> bool:
-	if not is_turn_of(bu) or moved or cell == bu.cell:
+	if not is_turn_of(bu) or moved or cell == bu.cell or is_charging(bu):
 		return false
 	var r := move_range(bu)
 	if not r.can_reach(cell):
@@ -368,6 +396,8 @@ func skills_of(bu: BattleUnit) -> Array[SkillData]:
 	var out: Array[SkillData] = []
 	var d := bu.data
 	if d is EnemyData and (d as EnemyData).basic_attack_only:
+		out.append_array(extra_skills)
+		out.append_array(enemy_extra_skills if bu.team != 0 else ally_extra_skills)
 		return out
 	if d.skill_tree:
 		out.append_array(d.skill_tree.usable_skills())
@@ -379,6 +409,8 @@ func skills_of(bu: BattleUnit) -> Array[SkillData]:
 		out.append_array((d as EnemyData).skills)
 	if d.loadout:
 		out.append_array(d.loadout.skills())
+	out.append_array(extra_skills)
+	out.append_array(enemy_extra_skills if bu.team != 0 else ally_extra_skills)
 	var seen: Array[SkillData] = []
 	for s in out:
 		if not seen.has(s):
@@ -400,7 +432,85 @@ func footprint(bu: BattleUnit, action: BattleAction) -> GeometryPattern:
 
 ## Whether the action follows the weapon style and stance (the basic attack and Physical skills) rather than the bare footprint.
 func is_styled(action: BattleAction) -> bool:
-	return action.skill == null or action.skill.is_physical()
+	return (action.skill == null or action.skill.is_physical()) and SkillFx.num(action.skill, "line") <= 0 and SkillFx.num(action.skill, "square") <= 0
+
+
+## A straight-line skill (fx "line": N tiles): it fires along one of the four board directions from the user and hits everyone on the
+## first N tiles, through bodies; a wall, a tree, a gap or a climb above the reach ends it. Any tile on a line aims down that line.
+func line_tiles(from: Vector2i, dir: Vector2i, n: int) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var oh := grid.height(from)
+	for i in range(1, n + 1):
+		var c := from + dir * i
+		if not grid.in_bounds(c) or grid.is_void(c) or grid.is_obstacle(c) or absf(grid.height(c) - oh) > VERTICAL_REACH:
+			break
+		out.append(c)
+	return out
+
+
+func _line_aims(bu: BattleUnit, n: int) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for d in TacticalMath.ORTHOGONAL:
+		out.append_array(line_tiles(bu.cell, d, n))
+	return out
+
+
+## A charged line lands on the tiles it marked, from where the caster stood when it began (a charging caster cannot walk, but a push or a
+## pull can still move it).
+func _line_area(bu: BattleUnit, n: int, aim: Vector2i) -> TargetArea:
+	var from := _land_from if _landing and _land_from != TacticalGrid.NO_CELL else bu.cell
+	var area := TargetArea.new()
+	area.origin = from
+	area.aim = aim
+	var d := aim - from
+	if (d.x != 0 and d.y != 0) or d == Vector2i.ZERO:
+		return area
+	var tiles := line_tiles(from, Vector2i(signi(d.x), signi(d.y)), n)
+	if not tiles.has(aim):
+		return area
+	area.tiles = tiles
+	for t in tiles:
+		if t != bu.cell and grid.is_occupied(t):
+			area.occupants.append(grid.occupant(t))
+	area.tiles.assign(area.tiles.filter(func(t): return t != bu.cell))  # a caster who walked into its own line is not hit by it
+	return area
+
+
+## A square skill (fx "square": N tiles a side, "range": R): aimed at any tile within R steps of the user, it covers the N x N tiles round
+## that tile (an even N reaches one further toward +x and +y). Walls, trees, gaps and ground out of the vertical reach are left out.
+func square_tiles(centre: Vector2i, n: int) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	if not grid.in_bounds(centre):
+		return out
+	var oh := grid.height(centre)
+	for dy in n:
+		for dx in n:
+			var c := centre + Vector2i(dx - (n - 1) / 2, dy - (n - 1) / 2)
+			if grid.in_bounds(c) and not grid.is_void(c) and not grid.is_obstacle(c) and absf(grid.height(c) - oh) <= VERTICAL_REACH:
+				out.append(c)
+	return out
+
+
+func _square_aims(bu: BattleUnit, reach: int) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for dy in range(-reach, reach + 1):
+		for dx in range(-reach + absi(dy), reach - absi(dy) + 1):
+			var c := bu.cell + Vector2i(dx, dy)
+			if grid.in_bounds(c) and not grid.is_void(c) and not grid.is_obstacle(c):
+				out.append(c)
+	return out
+
+
+func _square_area(bu: BattleUnit, n: int, aim: Vector2i) -> TargetArea:
+	var area := TargetArea.new()
+	area.origin = bu.cell
+	area.aim = aim
+	area.tiles = square_tiles(aim, n)
+	area.tiles.assign(area.tiles.filter(func(t): return t != bu.cell))  # never the caster itself
+	for t in area.tiles:
+		if grid.is_occupied(t):
+			area.occupants.append(grid.occupant(t))
+	return area
 
 
 ## The unit's weapon style geometry (King without a style).
@@ -416,6 +526,10 @@ func highlights(bu: BattleUnit, action: BattleAction) -> Array[Vector2i]:
 		return _hop_cells(bu)
 	if SkillFx.flag(action.skill, "self_only"):
 		return [bu.cell]
+	if SkillFx.num(action.skill, "line") > 0:
+		return _line_aims(bu, SkillFx.num(action.skill, "line"))
+	if SkillFx.num(action.skill, "square") > 0:
+		return _square_aims(bu, SkillFx.num(action.skill, "range", 5))
 	if is_styled(action):
 		return StyleResolver.targetable(grid, bu.cell, geometry_of(bu), bu.stance(), bu.facing)
 	return GeometryResolver.targetable(grid, bu.cell, footprint(bu, action))
@@ -434,7 +548,7 @@ func action_error(bu: BattleUnit, action: BattleAction, aim: Vector2i) -> String
 		return "the battle is over"
 	if _landing:
 		return ""  # a telegraphed attack lands as it was aimed
-	if action.skill != null and SkillFx.flag(action.skill, "telegraph") and telegraphs.any(func(t): return t.user == bu):
+	if action.skill != null and _charged(action.skill) and telegraphs.any(func(t): return t.user == bu):
 		return "already charging"
 	if not is_turn_of(bu):
 		return "not this unit's turn"
@@ -499,12 +613,24 @@ func preview(bu: BattleUnit, action: BattleAction, aim: Vector2i, mult := -1.0, 
 		r.ok = aim == hop_destination(bu)
 		r.sp_spent = action.sp_cost()
 		return r
+	if SkillFx.num(action.skill, "footsteps") > 0:  # Elemental Footsteps: nothing is struck, the user's next steps burn
+		r.area = TargetArea.new()
+		r.area.origin = bu.cell
+		r.area.aim = bu.cell
+		r.area.tiles = [bu.cell]
+		r.ok = aim == bu.cell
+		r.sp_spent = action.sp_cost()
+		return r
 	if SkillFx.flag(action.skill, "self_only"):
 		r.area = TargetArea.new()
 		r.area.origin = bu.cell
 		r.area.aim = bu.cell
 		r.area.tiles = [bu.cell]
 		r.area.occupants = [bu]
+	elif SkillFx.num(action.skill, "line") > 0:
+		r.area = _line_area(bu, SkillFx.num(action.skill, "line"), aim)
+	elif SkillFx.num(action.skill, "square") > 0:
+		r.area = _square_area(bu, SkillFx.num(action.skill, "square"), aim)
 	elif known_area != null and is_styled(action):
 		r.area = known_area
 	elif is_styled(action):
@@ -541,6 +667,8 @@ func preview(bu: BattleUnit, action: BattleAction, aim: Vector2i, mult := -1.0, 
 		var ground := TerrainRules.adjust(grid, t, action, h.amount)  # water conducts lightning, snow feeds ice... (TerrainRules)
 		h.amount = int(ground[0])
 		h.terrain_note = String(ground[1])
+		if realtime and not h.heal and h.amount > 0 and effect == DamageFormula.Effect.DAMAGE:  # no hit chance: the target's guard by direction cuts it
+			h.amount = maxi(1, h.amount * RealtimeRules.damage_percent(grid, bu, target, action) / 100)
 		if action.skill != null and action.skill.spare and not h.heal:
 			h.amount = mini(h.amount, maxi(0, target.hp - 1))  # Pity Pity: never takes the target below 1 HP
 		h.knocked_out = not h.heal and h.amount >= target.hp
@@ -558,12 +686,26 @@ func perform(bu: BattleUnit, action: BattleAction, aim: Vector2i) -> ActionResul
 		return ActionResult.refused(err)
 	if action.item != null:
 		return _use_item(bu, action, aim)
-	if action.skill != null and SkillFx.flag(action.skill, "telegraph") and not _landing:
+	if action.skill != null and SkillFx.num(action.skill, "footsteps") > 0:
+		var lit := preview(bu, action, aim)
+		bu.sp -= lit.sp_spent
+		acted = true
+		moved = false  # the run goes on (or starts): from here every step leaves fire
+		_trail = bu
+		_trail_turns = SkillFx.num(action.skill, "footsteps")
+		return lit
+	if action.skill != null and _charged(action.skill) and not _landing:
 		# a telegraphed attack (the Soul Warden's Final Absolution): the aim is marked now, the blow lands when the caster's next turn comes
+		# (in a real-time battle every strong spell charges, and it also lands when its countdown of burst time runs out: tick_charges)
 		var pre := preview(bu, action, aim)
 		bu.sp -= pre.sp_spent
 		acted = true
-		telegraphs.append({"user": bu, "action": action, "aim": aim, "tiles": pre.area.tiles.duplicate()})
+		if realtime and aim != bu.cell:  # a real-time caster turns to its spell and holds that way until it goes off (owner, Nov 27 2026)
+			bu.facing = dir_toward(bu.cell, aim)
+			bu.look = Vector2.ZERO
+			unit_faced.emit(bu)
+		telegraphs.append({"user": bu, "action": action, "aim": aim, "tiles": pre.area.tiles.duplicate(), "origin": bu.cell,
+			"time": RealtimeRules.charge_seconds(action.skill) if realtime else INF, "total": RealtimeRules.charge_seconds(action.skill) if realtime else INF})
 		telegraph_set.emit(bu, pre.area.tiles)
 		pre.hits.clear()
 		pre.ok = true
@@ -574,7 +716,12 @@ func perform(bu: BattleUnit, action: BattleAction, aim: Vector2i) -> ActionResul
 	if (SupportRules.is_support(action.skill) or SkillFx.needs_target(action.skill)) and r.hits.is_empty():
 		return ActionResult.refused("no valid target there")
 	for h in r.hits:
-		if not h.heal and not SkillFx.never_misses(action.skill) and rng.randf() < miss_chance_for(bu, h.target, action):
+		if not h.heal and h.target == force_miss:  # a real-time Clash: this target dodged the blow
+			h.missed = true
+			h.amount = 0
+			h.blocked = false
+			h.knocked_out = false
+		elif not h.heal and not SkillFx.never_misses(action.skill) and rng.randf() < miss_chance_for(bu, h.target, action):
 			h.missed = true
 			h.resisted = action.skill != null and action.skill.category == Proficiency.Category.STATUS
 			h.amount = 0
@@ -597,15 +744,17 @@ func perform(bu: BattleUnit, action: BattleAction, aim: Vector2i) -> ActionResul
 			h.knocked_out = h.amount >= h.target.hp
 	if r.surged:
 		surge_unit = null  # spent on this blow
-	bu.sp -= r.sp_spent  # attacking does not turn the unit: its facing is its last step (or where it was placed)
+	bu.sp -= r.sp_spent  # in a classic battle attacking does not turn the unit: its facing is its last step (or where it was placed)
 	acted = true
+	if realtime and not _landing and not (action.skill != null and action.skill.hop):  # a landing charge already faces its spell
+		_turn_to(bu, aim)
 	if action.skill != null and action.skill.hop:
 		r.pushed.append({"unit": bu, "from": bu.cell, "to": aim})  # the stage slides it there
 		grid.move_occupant(bu, aim)
 		bu.cell = aim
 	# Quick Jab (allows_move_after): the walk is open again with the move points the first walk left
-	if action.skill != null and action.skill.allows_move_after and moved and bu.stat(StatModifier.Stat.MOVE) > walked:
-		walk_budget = bu.stat(StatModifier.Stat.MOVE) - walked
+	if action.skill != null and action.skill.allows_move_after and moved and full_walk(bu) > walked:
+		walk_budget = full_walk(bu) - walked
 		moved = false
 	for h in r.hits:
 		if h.missed:
@@ -624,6 +773,8 @@ func perform(bu: BattleUnit, action: BattleAction, aim: Vector2i) -> ActionResul
 			if fleeing.has(h.target) and h.target.hp * 100 <= h.target.max_hp() * int(fleeing[h.target]):
 				_flee(h.target)
 	_flank_followups(bu, r)
+	if realtime:
+		_counters(bu, action, r)
 	if SkillFx.has(action.skill):
 		SkillFx.apply(self, bu, action.skill, r, rng)
 	_push_back(bu, action, r)
@@ -704,6 +855,12 @@ func _flank_followups(bu: BattleUnit, r: ActionResult) -> void:
 
 
 ## Lands every telegraphed attack `bu` charged on its last turn (call at the start of its turn); returns what each one did.
+## A caster charging a spell is locked (owner, Nov 27 2026): casting ends its turn facing the spell, and until the spell goes off (by its
+## countdown, or at the start of the caster's next turn, which it then plays as usual) it cannot walk, run, roll or turn.
+func is_charging(bu: BattleUnit) -> bool:
+	return telegraphs.any(func(t): return t.user == bu)
+
+
 func land_telegraphs(bu: BattleUnit) -> Array[ActionResult]:
 	var out: Array[ActionResult] = []
 	for t in telegraphs.filter(func(t): return t.user == bu):
@@ -712,14 +869,213 @@ func land_telegraphs(bu: BattleUnit) -> Array[ActionResult]:
 			continue
 		var was := acted
 		_landing = true
+		_land_from = t.get("origin", TacticalGrid.NO_CELL)
 		acted = false
 		var r := perform(bu, t.action, t.aim)
 		_landing = false
+		_land_from = TacticalGrid.NO_CELL
 		acted = was
 		bu.sp += r.sp_spent  # it was paid for when the aim was marked
 		telegraph_landed.emit(bu, t.tiles)
 		out.append(r)
 	return out
+
+
+# ---------- real-time turns (RealtimeRules) ----------
+
+## Whether a skill waits on a charge: a "telegraph" skill always; in a real-time battle every strong spell (RealtimeRules.charges).
+func _charged(skill: SkillData) -> bool:
+	if skill == null:
+		return false
+	return SkillFx.flag(skill, "telegraph") or (realtime and RealtimeRules.charges(skill))
+
+
+## Runs the charges' countdowns by `delta` seconds of burst time; returns the ones that are due, oldest first (the stage lands them).
+func tick_charges(delta: float) -> Array:
+	var due := []
+	for t in telegraphs:
+		if t.has("time") and is_finite(float(t.time)):
+			t.time = float(t.time) - delta
+			if float(t.time) <= 0.0:
+				due.append(t)
+	return due
+
+
+## Lands one charge now, whoever's turn it is (its countdown ran out). The turn in progress keeps what it had done.
+func land_charge(t: Dictionary) -> ActionResult:
+	if not telegraphs.has(t):
+		return ActionResult.refused("already landed")
+	telegraphs.erase(t)
+	var bu: BattleUnit = t.user
+	if bu.is_down() or not bu.on_field:
+		return ActionResult.refused("the caster is down")
+	var keep := {"acted": acted, "moved": moved, "walked": walked, "budget": walk_budget}
+	_landing = true
+	_land_from = t.get("origin", TacticalGrid.NO_CELL)
+	acted = false
+	var r := perform(bu, t.action, t.aim)
+	_landing = false
+	_land_from = TacticalGrid.NO_CELL
+	acted = keep.acted
+	moved = keep.moved
+	walked = keep.walked
+	walk_budget = keep.budget
+	bu.sp += r.sp_spent  # it was paid for when the aim was marked
+	telegraph_landed.emit(bu, t.tiles)
+	return r
+
+
+## A blow struck from the next tile with the basic attack or a physical skill.
+func _melee(bu: BattleUnit, target: BattleUnit, action: BattleAction) -> bool:
+	if action == null or action.item != null:
+		return false
+	if not (action.is_attack() or (action.skill != null and action.skill.is_physical())):
+		return false
+	return absi(bu.cell.x - target.cell.x) + absi(bu.cell.y - target.cell.y) == 1
+
+
+## Counter: every unit `bu` struck in melee that is still standing, can react and has Counter strikes back once (RealtimeRules.COUNTER_PERCENT).
+func _counters(bu: BattleUnit, action: BattleAction, r: ActionResult) -> void:
+	var done := {}
+	for h in r.hits.duplicate():
+		var t: BattleUnit = h.target
+		if done.has(t) or h.heal or t.team == bu.team or bu.is_down() or not bu.on_field or t == no_counter:
+			continue
+		if h.amount <= 0:
+			continue
+		if not _melee(bu, t, action) or not RealtimeRules.can_react(t) or not RealtimeRules.has_reaction(t, "counter"):
+			continue
+		done[t] = true
+		var fu := reaction_strike(t, bu, RealtimeRules.COUNTER_PERCENT, "Counter!", false)
+		if fu != null:
+			r.followups.append(fu)
+
+
+## One reaction blow: `by` strikes `target` with its basic attack for `percent` of its damage (it rolls the usual miss chance, never crits and never
+## finishes a fleeing unit). Used by Counter and the Clash. Returns the follow-up (to be shown), or null when nothing could be struck.
+## `announce` false leaves the knock-out signal to the caller (perform announces its follow-ups itself).
+func reaction_strike(by: BattleUnit, target: BattleUnit, percent: int, label: String, announce := true) -> ActionResult.FollowUp:
+	if by == null or target == null or target.is_down() or not target.on_field or by.is_down():
+		return null
+	if realtime:
+		_turn_to(by, target.cell)  # nobody strikes without facing the one it strikes (owner, Nov 28 2026)
+	var atk := BattleAction.attack()
+	var fh := ActionResult.Hit.new()
+	fh.target = target
+	fh.tile = target.cell
+	var area := TargetArea.new()
+	area.origin = by.cell
+	area.aim = target.cell
+	area.tiles = [target.cell]
+	var full := DamageFormula.amount(by, target, atk, skill_level(by, null), area, target.cell)
+	if realtime and full > 0:
+		full = maxi(1, full * RealtimeRules.damage_percent(grid, by, target, atk) / 100)  # the target's guard by direction
+	if full > 0 and rng.randf() < miss_chance_for(by, target, atk):
+		fh.missed = true
+	elif full > 0:
+		fh.amount = maxi(1, full * percent / 100)
+		fh.amount = mini(fh.amount, target.hp - 1 if fleeing.has(target) else target.hp)
+		fh.blocked = target.guarding
+		fh.knocked_out = fh.amount >= target.hp and not fleeing.has(target)
+		target.hp -= fh.amount
+		if fh.amount > 0:
+			target.statuses.erase(BattleUnit.SLEEP)
+		if fleeing.has(target) and target.hp * 100 <= target.max_hp() * int(fleeing[target]):
+			_flee(target)
+	var fu := ActionResult.FollowUp.new()
+	fu.unit = by
+	fu.hit = fh
+	fu.label = label
+	if fh.knocked_out and announce:
+		unit_knocked_out.emit(target)
+		_drop_sword(target)
+		_check_outcome()
+	return fu
+
+
+## A real-time blow turns its striker to the tile `at` (owner, Nov 28 2026: the enemy "can attack without facing the player"). A striker
+## that already has the tile in its front quarter keeps its facing.
+func _turn_to(bu: BattleUnit, at: Vector2i) -> void:
+	var d := at - bu.cell
+	if d == Vector2i.ZERO:
+		return
+	var along := d.x * bu.facing.x + d.y * bu.facing.y
+	var across := absi(d.x * bu.facing.y - d.y * bu.facing.x)
+	if along <= 0 or along < across:
+		bu.facing = dir_toward(bu.cell, at)
+	bu.look = Vector2.ZERO
+	unit_faced.emit(bu)
+
+
+## Turns `bu` at the end of its real-time turn (after it acted or its time ran out): any of the four directions.
+func lock_facing(bu: BattleUnit, dir: Vector2i) -> bool:
+	if not is_turn_of(bu) or absi(dir.x) + absi(dir.y) != 1 or is_charging(bu):  # a charging caster keeps facing its spell
+		return false
+	bu.facing = dir
+	bu.look = Vector2.ZERO
+	unit_faced.emit(bu)
+	return true
+
+
+## A step of a real-time run: `bu` goes from its tile to the neighbouring `to` (the stage checks the rules and the clock). It counts as
+## the turn's walk for the turn order.
+func run_step(bu: BattleUnit, to: Vector2i) -> bool:
+	if not is_turn_of(bu) or is_charging(bu) or not grid.move_occupant(bu, to):
+		return false
+	var from := bu.cell
+	bu.cell = to
+	bu.facing = dir_toward(from, to)
+	bu.look = Vector2.ZERO
+	moved = true
+	walked += 1
+	_undo = {}
+	if _trail == bu:
+		light_fire(from, bu, _trail_turns)  # behind its heels: the tile it just left
+	return true
+
+
+# ---------- burning tiles (Elemental Footsteps) ----------
+
+## Whether `bu`'s steps are leaving fire right now.
+func laying_fire(bu: BattleUnit) -> bool:
+	return bu != null and _trail == bu
+
+
+## Sets `cell` alight for `turns` of `owner`'s turns to come (not on water or ground nobody can walk on).
+func light_fire(cell: Vector2i, owner: BattleUnit, turns: int) -> void:
+	if turns <= 0 or not grid.is_passable(cell) or grid.terrain(cell) == "w":
+		return
+	fires[cell] = {"team": owner.team, "owner": owner, "turns": turns}
+	grid.fire_teams[cell] = owner.team
+	fires_changed.emit()
+
+
+## As `bu`'s turn starts its fires lose a cycle; fires of a knocked-out unit die with it.
+func _age_fires(bu: BattleUnit) -> void:
+	var changed := false
+	for c in fires.keys():
+		var f: Dictionary = fires[c]
+		var gone: bool = f.owner.is_down()
+		if f.owner == bu:
+			f.turns -= 1
+			changed = true
+			gone = gone or f.turns <= 0
+		if gone:
+			fires.erase(c)
+			grid.fire_teams.erase(c)
+			changed = true
+	if changed:
+		fires_changed.emit()
+
+
+## A unit of another side that ends its turn in the flames is scorched (never to knock-out).
+func _burn_in_fire(bu: BattleUnit) -> void:
+	if bu.is_down() or not grid.burns(bu.cell, bu.team):
+		return
+	var amount := mini(maxi(1, bu.max_hp() * FIRE_BURN_PERCENT / 100), bu.hp - 1)
+	if amount > 0:
+		bu.hp -= amount
+		bu.tick_notes.append("Flames -%d" % amount)
 
 
 ## A fleeing unit reaches its HP percent: it leaves the field alive (counted as beaten, no sword), and the stage is told.
@@ -826,6 +1182,8 @@ static func angle_of(bu: BattleUnit, target: BattleUnit) -> Angle:
 	var d := bu.cell - target.cell
 	if d == Vector2i.ZERO:
 		return Angle.SIDE
+	if target.look != Vector2.ZERO:  # a real-time battle: the target has turned to some angle tracking a runner (RealtimeRules)
+		return RealtimeRules.angle_from(Vector2(bu.cell), Vector2(target.cell), target.look)
 	var along := d.x * target.facing.x + d.y * target.facing.y  # positive: the attacker is on the side the target faces
 	var across := absi(d.x * target.facing.y - d.y * target.facing.x)
 	if absi(along) <= across:
@@ -839,6 +1197,8 @@ static func angle_name(a: Angle) -> String:
 
 ## The chance (percent, 0 to 100) that a hit by `bu` on `target` lands. See the header of this section for the rule.
 func hit_percent_for(bu: BattleUnit, target: BattleUnit, action: BattleAction) -> float:
+	if realtime:
+		return 100.0  # no hit chance in a real-time battle: the guard by direction cuts the damage instead (RealtimeRules.damage_percent)
 	if surge_unit == bu:
 		return 100.0
 	if miss_chance <= 0.0:

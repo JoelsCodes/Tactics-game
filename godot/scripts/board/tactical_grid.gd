@@ -210,6 +210,15 @@ func occupants() -> Array:
 
 # ---------- walking ----------
 
+## Burning tiles (BattleController.fires, kept in step by it): cell -> the team that lit it. The fire shuts the tile to walkers of any
+## other team; its own side walks through.
+var fire_teams := {}
+
+
+func burns(c: Vector2i, team: int) -> bool:
+	return fire_teams.has(c) and int(fire_teams[c]) != team
+
+
 ## Cost of one walking step between neighbouring cells for a unit with this Jump, or -1 if not allowed.
 ## Every unit can climb one level naturally; nothing more than one level higher can be walked onto (a ramp or a half step
 ## climbs half a level at a time, so a run of them is a way up a cliff). `jump` is how far it can step down (the JUMP stat).
@@ -225,7 +234,8 @@ func step_cost(from: Vector2i, to: Vector2i, jump: int) -> int:
 ## Every cell a unit at `origin` can walk to with `move` points and `jump` levels of climb.
 ## The unit passes through its own team and through knocked-out bodies, not standing units of other
 ## teams, and cannot end on an occupied cell.
-func reachable(origin: Vector2i, move: int, jump: int, team := 0) -> MovementRange:
+## `walker`: whose walk it is, for the burning tiles, when the road is searched for someone else (a road traced back from a foe).
+func reachable(origin: Vector2i, move: int, jump: int, team := 0, walker := -1) -> MovementRange:
 	var r := MovementRange.new()
 	r.origin = origin
 	var best := {origin: 0}
@@ -239,7 +249,7 @@ func reachable(origin: Vector2i, move: int, jump: int, team := 0) -> MovementRan
 		open.remove_at(bi)
 		for n in neighbors4(c):
 			var sc := step_cost(c, n, jump)
-			if sc < 0:
+			if sc < 0 or burns(n, walker if walker >= 0 else team):
 				continue
 			if is_occupied(n) and team_at(n) != team and not is_body(n):
 				continue  # standing enemies block the way; bodies do not

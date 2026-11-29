@@ -162,7 +162,7 @@ static func _plan_end(battle: BattleController, bu: BattleUnit, st: Dictionary) 
 	# nothing worth doing in reach: walk toward the most wanted foe, by the real road
 	var walk := Plan.new()
 	walk.target = pick_target(bu, foes)
-	var dm: MovementRange = battle.grid.reachable(walk.target.cell, 400, bu.stat(StatModifier.Stat.JUMP), walk.target.team)
+	var dm: MovementRange = battle.grid.reachable(walk.target.cell, 400, bu.stat(StatModifier.Stat.JUMP), walk.target.team, bu.team)
 	var dest := origin
 	ctx["target"] = walk.target
 	var dest_score := _approach_score(dm, bu, origin, costs[origin], ctx, battle)

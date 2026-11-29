@@ -65,6 +65,10 @@ var _surge_for: BattleUnit  ## the unit a Surge is armed on (its Momentum comes 
 var _slow_id := 0
 var _slow_base := 1.0  ## the engine's time scale before a slow-motion beat
 var _slowed := false
+## Real-time turns (RealtimeRules.enabled: every battle on screen): each turn is a timed burst of free movement. null: classic turns.
+var rt: RealtimeBurst
+## Game controller support (BattlePad): the stick, D-pad and buttons give the same commands as the mouse and keys.
+var pad: BattlePad
 
 ## Battle speed (Tab or the SPEED button): how fast the whole fight plays. Saved with the settings.
 const SPEEDS: Array[float] = [1.0, 2.0, 3.0]
@@ -92,14 +96,22 @@ func _ready() -> void:
 	add_child(battle)
 	battle.setup(grid)
 	battle.turn_ended.connect(_on_turn_ended)
+	battle.fires_changed.connect(_sync_fire)
 	battle.deployment.unit_deployed.connect(_add_view)
 	battle.unit_fled.connect(func(u): _fled_queue.append(u))
 	battle.telegraph_set.connect(func(u, tiles):
-		highlights.show_cells(TileHighlights.Kind.WARNING, tiles)
-		hud.say("%s begins a judgment: leave the marked ground!" % u.data.display_name)
-		_float(u, "Judgment! Move off the red tiles", Color(1.0, 0.4, 0.3), true)
+		show_warnings()
+		if battle.realtime and battle.telegraphs.size() > 0 and is_finite(float(battle.telegraphs[-1].get("time", INF))):
+			var t: Dictionary = battle.telegraphs[-1]
+			hud.say("%s charges %s: it lands in %.1f seconds of anyone's run, or on %s's next turn. Get off the red tiles!" % [u.data.display_name, t.action.display_name(), float(t.time), u.data.display_name])
+			_float(u, "Charging! %.1fs" % float(t.time), Color(1.0, 0.6, 0.3), true)
+		else:
+			hud.say("%s begins a judgment: leave the marked ground!" % u.data.display_name)
+			_float(u, "Judgment! Move off the red tiles", Color(1.0, 0.4, 0.3), true)
 		if animate:
-			CombatAudio.play(self, "warning")
+			if battle.realtime:
+				CombatAudio.play(self, "charge_start")
+			CombatAudio.play_later(self, "warning", 0.35 if battle.realtime else 0.0)
 			hud.callouts.callout("DANGER", Color("#ff5a4a"), 52))
 	battle.sword_dropped.connect(_on_sword_dropped)
 	battle.relic_dropped.connect(_on_relic_dropped)
@@ -131,6 +143,10 @@ func _ready() -> void:
 		setup.populate(self)
 	else:
 		SampleBattle.populate(self)
+	if setup != null:
+		battle.extra_skills = setup.test_skills
+		battle.enemy_extra_skills = setup.enemy_test_skills
+		battle.ally_extra_skills = setup.ally_test_skills
 	if setup != null and setup.objective != "":
 		hud.set_objective(setup.objective)
 	if setup != null and not setup.rules.is_empty():
@@ -141,6 +157,13 @@ func _ready() -> void:
 		for c in battle.hide_treasures(2, battle.drop_rng):
 			_add_glint(c)
 	battle.start()
+	if animate and RealtimeRules.enabled(setup):  # headless tests keep the classic turns: they drive taps, not a clock
+		rt = RealtimeBurst.new()
+		add_child(rt)
+		rt.setup(self)
+	pad = BattlePad.new()  # a game controller drives the same calls as the mouse and keys
+	add_child(pad)
+	pad.setup(self)
 	frame_board()
 	get_viewport().size_changed.connect(frame_board)
 	if animate:
@@ -172,6 +195,8 @@ func next_turn() -> void:
 		battle.surge_unit = null
 		momentum.refund()
 	var bu := battle.next_turn()
+	if rt != null:
+		rt.on_turn(bu)
 	hud.bars.current = bu
 	if bu == null:
 		_check_end()
@@ -241,6 +266,8 @@ func _on_turn_ended(bu: BattleUnit) -> void:
 func end_turn() -> void:
 	if battle.current == null or mode == Mode.OVER:
 		return
+	if rt != null:
+		rt.finish()
 	highlights.clear_all()
 	_clear_previews()
 	battle.end_turn()
@@ -254,6 +281,8 @@ func defend() -> void:
 	var bu := battle.current
 	if bu == null or mode == Mode.OVER or bu.team != 0:
 		return
+	if rt != null:
+		rt.finish()
 	highlights.clear_all()
 	_clear_previews()
 	if not battle.defend(bu):
@@ -273,6 +302,9 @@ func _on_move_pressed() -> void:
 	var bu := battle.current
 	if bu == null or battle.moved:
 		return
+	if rt != null and rt.owns(bu):  # a real-time turn: the run is already open
+		_player_commands()
+		return
 	var cells := battle.move_range(bu).cells().filter(func(c): return c != bu.cell)
 	highlights.clear(TileHighlights.Kind.REACH)
 	highlights.show_cells(TileHighlights.Kind.MOVE, cells)
@@ -283,6 +315,8 @@ func _on_move_pressed() -> void:
 ## Takes back this turn's walk, before anything else is done (Cancel / Esc with no menu open).
 func undo_move() -> bool:
 	var bu := battle.current
+	if rt != null and rt.owns(bu):
+		return false  # real time cannot be taken back
 	if bu == null or bu.team != 0 or not mode in [Mode.IDLE, Mode.MOVE, Mode.AIM, Mode.CONFIRM] or not battle.undo_move(bu):
 		return false
 	action = null
@@ -329,6 +363,12 @@ func _refresh_threat() -> void:
 func _player_commands() -> void:
 	_refresh_threat()
 	var bu := battle.current
+	if rt != null and bu != null and rt.commands(bu):  # a real-time turn: the run, then the facing (RealtimeBurst)
+		_refresh_threat()
+		hud.palette.show_commands(bu, battle)
+		hud.card.show_unit(bu)
+		_refresh_gauge()
+		return
 	_face_view(bu)
 	highlights.clear_all()
 	action = null
@@ -366,6 +406,8 @@ const TURN_ORDER: Array[Vector2i] = [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1
 ## Turns the acting unit a quarter turn (+1 clockwise on the board's steps, -1 back) at any time before it acts (owner, Nov 2026: Q and E, or a click on the
 ## unit itself): while aiming, the reach, the aim and the preview are redrawn for the new direction. Returns true when it turned.
 func turn_current(step: int) -> bool:
+	if rt != null and rt.turn(step):  # a real-time turn's facing after the action
+		return true
 	var bu := battle.current
 	if bu == null or bu.team != 0 or mode in [Mode.BUSY, Mode.OVER, Mode.ENEMY]:
 		return false
@@ -373,6 +415,8 @@ func turn_current(step: int) -> bool:
 	var to := TURN_ORDER[posmod((i if i >= 0 else 0) + step, 4)]
 	if not battle.face(bu, to):
 		return false
+	if animate:
+		CombatAudio.play(self, "turn_face")
 	var v: UnitView3D = views.get(bu)
 	if v:
 		v.face(board.screen_dir(bu.facing, bu.cell))
@@ -384,11 +428,50 @@ func turn_current(step: int) -> bool:
 			highlights.clear(TileHighlights.Kind.AIM)
 			highlights.show_cells(TileHighlights.Kind.REACH, battle.highlights(bu, action))
 			_set_mode(Mode.AIM)
+			if rt != null:
+				aim_facing()  # in a real-time turn the direction is the choice: turning aims that way
 		Mode.IDLE:
 			highlights.clear(TileHighlights.Kind.AIM)
 			highlights.show_cells(TileHighlights.Kind.AIM, [bu.cell + bu.facing] if grid.in_bounds(bu.cell + bu.facing) else [])
 	hud.card.show_unit(bu)
 	return true
+
+
+## Aims the chosen action the way the unit faces (owner, Nov 28 2026: "select a direction when attacking by just turning"): among the
+## reachable tiles that way, one with someone to hit, then one straight ahead, then the nearest. False when nothing lies that way.
+func aim_facing() -> bool:
+	var bu := battle.current
+	if bu == null or action == null:
+		return false
+	var best := TacticalGrid.NO_CELL
+	var best_score := INF
+	for c in battle.highlights(bu, action):
+		var d: Vector2i = c - bu.cell
+		if d != Vector2i.ZERO and BattleController.dir_toward(bu.cell, c) != bu.facing:
+			continue
+		var hit := battle.preview(bu, action, c).hits.any(func(h): return h.heal or h.target.team != bu.team)
+		var off := absi(d.x * bu.facing.y - d.y * bu.facing.x)
+		var score := (0.0 if hit else 1000.0) + off * 100.0 + absi(d.x) + absi(d.y)
+		if score < best_score:
+			best = c
+			best_score = score
+	if best == TacticalGrid.NO_CELL:
+		return false
+	_aim_at(best)
+	if pad != null:
+		pad.cursor = best  # A on the pad confirms it
+	return true
+
+
+## Turns toward one of the four board directions while aiming, and aims that way. Returns false when not aiming or it cannot turn.
+func aim_direction(dir: Vector2i) -> bool:
+	if not mode in [Mode.AIM, Mode.CONFIRM] or battle.current == null:
+		return false
+	var i := TURN_ORDER.find(dir)
+	var now := TURN_ORDER.find(battle.current.facing)
+	if i < 0 or now < 0:
+		return false
+	return turn_current(i - now)
 
 
 ## A tap on one of the four tiles beside the unit turns it that way.
@@ -398,6 +481,8 @@ func face_cell(c: Vector2i) -> bool:
 		return false
 	if not battle.face(bu, c - bu.cell):
 		return false
+	if animate:
+		CombatAudio.play(self, "turn_face")
 	var v: UnitView3D = views.get(bu)
 	if v:
 		v.face(board.screen_dir(bu.facing, bu.cell))
@@ -411,6 +496,8 @@ func face_cell(c: Vector2i) -> bool:
 
 ## What a tap on a board cell does in the current mode.
 func tap_cell(c: Vector2i) -> void:
+	if rt != null and rt.tap(c):  # a real-time turn: a run to the tile, or the facing after the action
+		return
 	var me := battle.current
 	if me != null and me.team == 0 and c == me.cell and mode in [Mode.IDLE, Mode.MOVE, Mode.AIM, Mode.CONFIRM] \
 			and not (mode in [Mode.AIM, Mode.CONFIRM] and highlights.shown(TileHighlights.Kind.REACH).has(c)):  # a tap on the unit turns it (a self-target is aimed instead)
@@ -478,6 +565,9 @@ func walk(bu: BattleUnit, c: Vector2i) -> void:
 
 ## Seconds per tile when walking / running, and the path length from which a unit runs.
 const WALK_STEP := 0.3
+const BOLT_HEIGHT := 0.8  ## tiles above the ground a line spell's beam runs
+const BOLT_SECONDS := 0.55
+const BOLT_THICK := 2.4  ## a charged line spell's beam: thick enough to read at the battle camera
 const RUN_STEP := 0.17
 const RUN_FROM := 4
 
@@ -529,7 +619,7 @@ func _aim_at(c: Vector2i) -> void:
 	if battle.current != null:
 		focus(float(battle.current.cell.y + c.y) / 2.0 + 0.5)  # keep the user and the aimed tile in view
 	var p := battle.preview(battle.current, action, c)
-	highlights.show_cells(TileHighlights.Kind.AREA, p.area.tiles)
+	highlights.show_cells(TileHighlights.Kind.AREA, p.area.tiles, p.area.tiles if wants_curtain(action) else [])
 	highlights.show_cells(TileHighlights.Kind.AIM, [c])
 	_clear_previews()
 	for h in p.hits:
@@ -542,7 +632,8 @@ func _aim_at(c: Vector2i) -> void:
 
 
 func _perform() -> void:
-	var r := await _resolve(battle.current, action, aim)
+	var bu := battle.current
+	var r := await _resolve(bu, action, aim)
 	action = null
 	if not r.ok:
 		hud.say(r.error.capitalize())
@@ -550,6 +641,13 @@ func _perform() -> void:
 		_player_commands()
 		return
 	if _check_end():
+		return
+	if rt != null and battle.current == bu and battle.is_charging(bu):  # a real-time charge ends the caster's turn, facing its spell
+		hud.say("%s is charging. The turn ends." % bu.data.display_name)
+		if animate:
+			await get_tree().create_timer(0.5).timeout
+		if is_inside_tree() and battle.current == bu and mode != Mode.OVER:
+			end_turn()
 		return
 	_player_commands()
 
@@ -559,7 +657,16 @@ func _perform() -> void:
 func _resolve(bu: BattleUnit, a: BattleAction, at: Vector2i) -> ActionResult:
 	hud.hide_forecast()
 	_clear_previews()
+	var foe := rt.clash_target(bu, a, at) if rt != null and battle.action_error(bu, a, at) == "" else null
+	if foe != null:  # a real-time Clash: two units facing each other trade a frontal blow
+		var c := await rt.clash(bu, foe)
+		if not is_inside_tree() or mode == Mode.OVER:
+			return ActionResult.refused("the battle is over")
+		if c.get("dodged", false):
+			return await _resolve_clash(bu, a, at, c)
+	battle.no_counter = foe  # a clashed blow that landed: the clash was the counter, the Counter reaction does not fire on top
 	var r := battle.perform(bu, a, at)
+	battle.no_counter = null
 	highlights.clear(TileHighlights.Kind.REACH)
 	highlights.clear(TileHighlights.Kind.AREA)
 	highlights.clear(TileHighlights.Kind.AIM)
@@ -597,7 +704,7 @@ func _resolve(bu: BattleUnit, a: BattleAction, at: Vector2i) -> ActionResult:
 		_show_hits(bu, r, anim, at)
 	var names := r.hits.map(func(h): return h.target.data.display_name)
 	hud.say("%s used %s%s." % [bu.data.display_name, a.display_name(), (" on " + ", ".join(names)) if not names.is_empty() else ""]
-		+ "".join(r.followups.map(func(f): return "  %s follows up%s." % [f.unit.data.display_name, " and misses" if f.hit.missed else ""]))
+		+ "".join(r.followups.map(func(f): return "  %s %s%s." % [f.unit.data.display_name, "counters" if f.label != "" else "follows up", " and misses" if f.hit.missed else ""]))
 		+ ("  %s gained a skill level." % bu.data.display_name if r.skill_levels_gained > 0 else "")
 		+ ("  %s learned %s for good!" % [bu.data.display_name, r.skill_learned.display_name] if r.skill_learned != null else "")
 		+ ("  The %s breaks: the skill is %s's to keep." % [r.relic_broken.display_name, bu.data.display_name] if r.relic_broken != null else ""))
@@ -607,11 +714,54 @@ func _resolve(bu: BattleUnit, a: BattleAction, at: Vector2i) -> ActionResult:
 	return r
 
 
+## The end of a Clash whose first blow was dodged: that blow is spent and misses (SP, the turn's action), and the last counter that was not
+## dodged lands: its striker swings at the one who failed to dodge (a basic attack, cut by the front guard).
+func _resolve_clash(bu: BattleUnit, a: BattleAction, at: Vector2i, c: Dictionary) -> ActionResult:
+	battle.force_miss = c.first_defender
+	var r := battle.perform(bu, a, at)
+	battle.force_miss = null
+	highlights.clear(TileHighlights.Kind.REACH)
+	highlights.clear(TileHighlights.Kind.AREA)
+	highlights.clear(TileHighlights.Kind.AIM)
+	if not r.ok:
+		return r
+	_record(bu, r)
+	_skill_training(bu, r)
+	var by: BattleUnit = c.last_attacker
+	var to: BattleUnit = c.last_defender
+	var fu := battle.reaction_strike(by, to, 100, "Counter!")
+	if fu != null:
+		var bv: UnitView3D = views.get(by)
+		if bv:
+			bv.face(board.screen_dir(BattleController.dir_toward(by.cell, to.cell), by.cell))
+			bv.act("attack")
+		var fr := ActionResult.new()
+		fr.ok = true
+		fr.action = BattleAction.attack()
+		fr.hits.append(fu.hit)
+		hud.say("%s lands the blow on %s!" % [by.data.display_name, to.data.display_name])
+		if animate and feedback != null:
+			await get_tree().create_timer(0.18).timeout
+			feedback.play_hits(by, fr, "attack", to.cell)
+			await get_tree().create_timer(0.7).timeout
+		elif fu.hit.knocked_out and views.has(to):
+			views[to].play("ko")
+			views[to].set_gray(0.45)
+	if not _fled_queue.is_empty():
+		await _play_flees()
+	return r
+
+
 ## A telegraphed attack lands (BattleController.land_telegraphs): the marked tiles flash and everyone standing on them takes the blow.
 func _land_telegraphs(bu: BattleUnit) -> void:
-	var aims: Array = battle.telegraphs.filter(func(t): return t.user == bu).map(func(t): return t.aim)
+	var due: Array = battle.telegraphs.filter(func(t): return t.user == bu)
+	var aims: Array = due.map(func(t): return t.aim)
 	var results := battle.land_telegraphs(bu)
-	highlights.clear(TileHighlights.Kind.WARNING)
+	show_warnings()  # the other casters' marks stay
+	if not bu.is_down():
+		for t in due:
+			line_bolt(t)
+			square_blast(t)
 	for i in results.size():
 		var r: ActionResult = results[i]
 		if not r.ok:
@@ -623,6 +773,110 @@ func _land_telegraphs(bu: BattleUnit) -> void:
 		hud.say("%s's judgment falls!" % bu.data.display_name)
 	if animate:
 		await get_tree().create_timer(1.2).timeout
+
+
+## A line spell going off (Lightning Lance): its look's beam runs from where it was cast to the far end of the marked line, whether or not
+## anyone is still standing on it. Returns whether a beam was drawn.
+func line_bolt(t: Dictionary) -> bool:
+	var a: BattleAction = t.action
+	if a.skill == null or a.skill.is_physical() or SkillFx.num(a.skill, "line") <= 0 or feedback == null or feedback.fx_root == null or board == null:
+		return false
+	var look := SkillLook.art(a.skill)
+	var from_cell: Vector2i = t.get("origin", t.user.cell)
+	var end := from_cell
+	for c in t.tiles:
+		if (c - from_cell).length_squared() > (end - from_cell).length_squared():
+			end = c
+	if look == "" or end == from_cell:
+		return false
+	var up := Vector3(0, BOLT_HEIGHT, 0)
+	var from := board.to_global(board.top_point(from_cell.x, from_cell.y)) + up
+	var to := board.to_global(board.top_point(end.x, end.y)) + up
+	EffectLibrary.beam(feedback.fx_root, look, from, to, BOLT_SECONDS, BOLT_THICK)
+	EffectLibrary.burst(feedback.fx_root, look, to, 0.8)
+	return true
+
+
+## A square spell going off: its look bursts across the marked tiles, whether or not anyone is still on them. Returns whether it did.
+func square_blast(t: Dictionary) -> bool:
+	var a: BattleAction = t.action
+	if a.skill == null or SkillFx.num(a.skill, "square") <= 0 or feedback == null or feedback.fx_root == null or board == null or t.tiles.is_empty():
+		return false
+	var look := SkillLook.art(a.skill)
+	if look == "":
+		return false
+	var middle := Vector3.ZERO
+	for i in t.tiles.size():
+		var c: Vector2i = t.tiles[i]
+		var at := board.to_global(board.top_point(c.x, c.y)) + Vector3(0, 0.45, 0)
+		middle += at
+		if i % 3 == 0:  # every third tile: enough to fill the square without crowding out the hit effects
+			EffectLibrary.burst(feedback.fx_root, look, at, 1.0)
+	EffectLibrary.burst(feedback.fx_root, look, middle / t.tiles.size() + Vector3(0, 0.3, 0), 2.6)
+	return true
+
+
+## Every charge still waiting marks its tiles.
+func show_warnings() -> void:
+	var tiles := []
+	var curtained := []
+	for t in battle.telegraphs:
+		for c in t.tiles:
+			if not tiles.has(c):
+				tiles.append(c)
+			if wants_curtain(t.get("action")) and not curtained.has(c):
+				curtained.append(c)
+	highlights.show_cells(TileHighlights.Kind.WARNING, tiles, curtained)
+
+
+## The fire on the board follows BattleController.fires (made when the first tile is lit).
+func _sync_fire() -> void:
+	if board == null:
+		return
+	if fire_trail == null:
+		fire_trail = FireTrail.new()
+		board.add_child(fire_trail)
+	if animate and battle.fires.size() > _fires_heard:
+		CombatAudio.play(self, "fire_ignite")
+	_fires_heard = battle.fires.size()
+	fire_trail.sync(board, battle.fires)
+
+
+## Whether an action's damage tiles get the curtain of light: every skill's do (owner, Nov 28 2026); the basic attack and items keep the
+## plain columns.
+static func wants_curtain(a: BattleAction) -> bool:
+	return a != null and a.skill != null and SkillFx.num(a.skill, "footsteps") <= 0
+
+
+## A real-time charge whose countdown ran out lands now, whoever's turn it is (RealtimeBurst): everything waits while it plays.
+func land_charge(t: Dictionary) -> void:
+	var bu: BattleUnit = t.user
+	var r := battle.land_charge(t)
+	show_warnings()
+	if (r.ok or r.error == "no valid target there") and not bu.is_down():
+		if animate:
+			CombatAudio.play(self, "charge_release")
+		line_bolt(t)
+		square_blast(t)
+	if not r.ok:
+		if r.error == "no valid target there" and not bu.is_down():  # everyone stepped off the marked tiles
+			var cv: UnitView3D = views.get(bu)
+			if cv:
+				cv.act("cast")
+			hud.say("%s's %s hits nothing." % [bu.data.display_name, t.action.display_name()])
+		return
+	var v: UnitView3D = views.get(bu)
+	if v:
+		v.act("cast")
+	focus_cell(t.aim)
+	hud.say("%s's %s goes off!" % [bu.data.display_name, t.action.display_name()])
+	if animate:
+		hud.callouts.callout("RELEASE", Color("#ffb070"), 44)
+	_show_hits(bu, r, "cast", t.aim)
+	if animate:
+		await get_tree().create_timer(1.1).timeout
+	if is_inside_tree() and not _fled_queue.is_empty():
+		await _play_flees()
 
 
 ## A fleeing unit (Vesper at 40% HP): after the blow has shown, it throws a smoke bomb, says its line and is gone from the field.
@@ -795,7 +1049,7 @@ func _show_followups(r: ActionResult) -> void:
 			var d := Vector2i(signi(t.cell.x - fu.unit.cell.x), signi(t.cell.y - fu.unit.cell.y))
 			fv.face(board.screen_dir(d, fu.unit.cell))
 			fv.act("attack")
-		feedback.number(fu.unit, "Follow-up!", "note")
+		feedback.number(fu.unit, fu.label if fu.label != "" else "Follow-up!", "note")
 		CombatAudio.play(self, "swing_sword", 1.1)
 		await get_tree().create_timer(0.18).timeout
 		if not is_inside_tree():
@@ -814,14 +1068,27 @@ func _show_followups(r: ActionResult) -> void:
 func _enemy_turn(bu: BattleUnit) -> void:
 	if scenario != null and await scenario.enemy_turn(bu):
 		return
+	if rt != null and bu.team == 0 and bu.is_unruly():  # real time: it sprints by itself while the player bends its run, then acts
+		await rt.rush(bu)
+		if not is_inside_tree() or battle.current != bu or mode == Mode.OVER:
+			return
+		if bu.is_down():
+			end_turn()
+			return
 	var p: EnemyAI.Plan = await EnemyAI.plan_async(battle, bu)  # time-sliced: the picture keeps moving while it thinks
 	if not is_inside_tree() or battle.current != bu or mode == Mode.OVER:
 		return
 	if enemy_delay > 0.0:
 		await get_tree().create_timer(enemy_delay * 0.5).timeout
 	if p.moves():
-		await walk(bu, p.move_to)
-	if not is_inside_tree() or battle.current != bu:
+		if rt != null:
+			await rt.enemy_walk(bu, p.move_to)  # real time: it runs, the clock ticks, the party tracks it and may strike first
+		else:
+			await walk(bu, p.move_to)
+	if not is_inside_tree() or battle.current != bu or mode == Mode.OVER:
+		return
+	if bu.is_down():  # struck down on the way (a charge that went off mid-run)
+		end_turn()
 		return
 	if p.face != Vector2i.ZERO and battle.face(bu, p.face):  # it turns toward its target before striking
 		var ev: UnitView3D = views.get(bu)
@@ -832,7 +1099,7 @@ func _enemy_turn(bu: BattleUnit) -> void:
 	if p.acts():
 		if enemy_delay > 0.0:
 			var area := battle.preview(bu, p.action, p.aim).area
-			highlights.show_cells(TileHighlights.Kind.AREA, area.tiles)
+			highlights.show_cells(TileHighlights.Kind.AREA, area.tiles, area.tiles if wants_curtain(p.action) else [])
 			highlights.show_cells(TileHighlights.Kind.AIM, [p.aim])
 			await get_tree().create_timer(enemy_delay).timeout
 			if not is_inside_tree() or battle.current != bu:
@@ -845,7 +1112,10 @@ func _enemy_turn(bu: BattleUnit) -> void:
 		if battle.walk_budget >= 0 and not battle.moved and battle.current == bu:
 			var again: EnemyAI.Plan = await EnemyAI.plan_async(battle, bu)
 			if again.moves():
-				await walk(bu, again.move_to)
+				if rt != null:
+					await rt.enemy_walk(bu, again.move_to)
+				else:
+					await walk(bu, again.move_to)
 			if not is_inside_tree() or battle.current != bu:
 				return
 	elif p.defend and battle.defend(bu):
@@ -1282,6 +1552,8 @@ func _x_scrolls() -> bool:
 
 
 var _status_clock := 0.0
+var fire_trail: FireTrail  ## the burning tiles on the board
+var _fires_heard := 0  ## how many tiles burned when the fire last sounded
 
 
 ## What every unit shows of its statuses (the floating marks): fed from the units' own state, a few times a second.
@@ -1299,11 +1571,21 @@ func _process(delta: float) -> void:
 		_sync_statuses()
 	if not scrolling or board == null or board.cam == null:
 		return
+	if rt != null and rt.phase == RealtimeBurst.Phase.BURST:  # WASD and the arrows steer the runner; the camera follows it
+		var k := 1.0 - exp(-SCROLL_EASE * delta)
+		var was := Vector2(_cam_z, _cam_x)
+		_cam_z = lerpf(_cam_z, _goal_z, k) if _z_scrolls() else _cam_z
+		_cam_x = lerpf(_cam_x, _goal_x, k) if _x_scrolls() else _cam_x
+		if was.distance_to(Vector2(_cam_z, _cam_x)) > 0.0005:
+			var vw := get_viewport().get_visible_rect().size
+			board.scroll_to(_cam_z, scroll_range, free_rect(vw), vw, _cam_x, scroll_range_x)
+		return
 	# the keys and the mouse at the screen's edge move the view the way they point on screen: left / right (arrows, A / D) and
 	# up / down (arrows, W / S), each moving whichever board axis runs that way on screen in this view, if that axis scrolls
 	var across := board.scroll_across()  # the long side (z) runs across the screen; the depth (x) then runs up it
 	var h := 0.0
 	var v := 0.0
+	var aiming := rt != null and (mode in [Mode.AIM, Mode.CONFIRM] or rt.phase == RealtimeBurst.Phase.RUSH)  # there the same keys steer
 	if Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_A):
 		h -= 1.0
 	if Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D):
@@ -1312,6 +1594,9 @@ func _process(delta: float) -> void:
 		v -= 1.0
 	if Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_S):
 		v += 1.0
+	if aiming:
+		h = 0.0
+		v = 0.0
 	var view := get_viewport().get_visible_rect().size
 	if _mouse_seen and h == 0.0 and v == 0.0:
 		var mp := get_viewport().get_mouse_position()
@@ -1559,7 +1844,7 @@ func _juice(bu: BattleUnit, r: ActionResult) -> void:
 	for f in r.followups:
 		if f.hit.missed or f.hit.amount <= 0:
 			continue
-		pincer = true
+		pincer = pincer or f.label == ""  # a Counter (real-time reaction) is not a pincer: no PINCER callout for it
 		if f.hit.knocked_out:
 			kos += 1
 			ally_fell = ally_fell or f.hit.target.team == 0

@@ -23,6 +23,7 @@ class Hit:
 class FollowUp:
 	var unit: BattleUnit
 	var hit: Hit
+	var label := ""  ## what to call it on screen ("" = "Follow-up!"; real-time reactions: "Counter!")
 
 
 var ok := false
