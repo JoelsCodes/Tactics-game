@@ -22,6 +22,7 @@ func _ready() -> void:
 	rules()
 	controller()
 	await lines()
+	await footsteps()
 	await burst()
 	await unruly()
 	await pad_realtime()
@@ -514,6 +515,82 @@ func burst() -> void:
 	ok(s.battle.current != bu or s.mode == BattleStage.Mode.OVER, "the turn ended")
 	ok(not s.rt.ring.visible or s.battle.current.team == 0, "the ring goes with the turn")
 	s.queue_free()
+	await get_tree().process_frame
+
+
+# ---------- Elemental Footsteps: the trail of fire ----------
+
+func footsteps() -> void:
+	RealtimeRules.force = true
+	BattleStage.show_intro = false
+	var s := make_stage(true)
+	RealtimeRules.force = false
+	var skill := RealtimeTest.footsteps_skill()
+	s.battle.ally_extra_skills = [skill]
+	var n := 0
+	while (s.battle.current == null or s.battle.current.team != 0 or s.rt.phase == RealtimeBurst.Phase.NONE) and n < 3000 and s.mode != BattleStage.Mode.OVER:
+		await get_tree().process_frame
+		n += 1
+	var bu := s.battle.current
+	ok(bu != null and bu.team == 0, "a player turn")
+	if bu == null or bu.team != 0:
+		s.queue_free()
+		return
+	var foe := s.battle.nearest_foe(bu)
+	ok(s.battle.skills_of(bu).has(skill) and not s.battle.skills_of(foe).has(skill), "only the party has the footsteps")
+	ok(not RealtimeRules.charges(skill), "they are not charged")
+	bu.sp = 30
+	s.action = BattleAction.use(skill)
+	s.aim = bu.cell
+	await s._perform()
+	eq(s.battle.current, bu, "casting them does not end the turn")
+	eq(s.rt.phase, RealtimeBurst.Phase.BURST, "the run goes on")
+	ok(s.battle.laying_fire(bu) and s.battle.acted, "the cast was the turn's action")
+	eq(bu.sp, 26, "4 SP")
+	ok(s.battle.fires.is_empty(), "nothing burns before a step")
+	var start := bu.cell
+	var goal := TacticalGrid.NO_CELL
+	var came := s.rt._reach()
+	for c in came:
+		if absi(c.x - start.x) + absi(c.y - start.y) == 3:
+			goal = c
+			break
+	ok(goal != TacticalGrid.NO_CELL, "somewhere to run")
+	s.tap_cell(goal)
+	n = 0
+	while bu.cell != goal and n < 900 and s.rt.phase == RealtimeBurst.Phase.BURST:
+		await get_tree().process_frame
+		n += 1
+	ok(s.battle.fires.has(start) and not s.battle.fires.has(bu.cell), "the tiles behind burn, not the one underfoot")
+	ok(s.battle.fires.size() >= 3, "a trail (%d tiles)" % s.battle.fires.size())
+	ok(s.fire_trail != null and s.fire_trail.cells.size() == s.battle.fires.size(), "and it is drawn")
+	ok(s.grid.burns(start, foe.team) and not s.grid.burns(start, bu.team), "shut to the other side only")
+	var reach := s.grid.reachable(foe.cell, 400, 9, foe.team)
+	ok(s.battle.fires.keys().all(func(c): return not reach.can_reach(c)), "no enemy walk goes into the flames")
+	ok(not s.grid.reachable(bu.cell, 400, 9, bu.team).path_to(start).is_empty(), "its own side walks through")
+	s.queue_free()
+	await get_tree().process_frame
+
+	# the wall itself, and how long it lasts, on a bare grid
+	var g := make_stage(false)
+	var caster := g.battle.next_turn()
+	var wall: Array[Vector2i] = []
+	for x in g.grid.width:
+		wall.append(Vector2i(x, g.grid.depth / 2))
+	var low := Vector2i(g.grid.width / 2, 0)
+	for c in wall:
+		g.battle.light_fire(c, caster, 2)
+	var other := 1 - caster.team
+	var across := g.grid.reachable(wall[0] + Vector2i(0, -1), 400, 9, other).cells()
+	ok(across.all(func(c): return c.y < g.grid.depth / 2), "a full line seals the way across")
+	var count_lit := g.battle.fires.size()
+	ok(count_lit > 0, "lit")
+	g.battle._age_fires(caster)
+	eq(g.battle.fires.size(), count_lit, "still burning at the caster's next turn")
+	g.battle._age_fires(caster)
+	ok(g.battle.fires.is_empty() and g.grid.fire_teams.is_empty(), "out after 2 turn cycles")
+	eq(FireTrail.sheets({Vector2i(0, 0): {}, Vector2i(1, 0): {}}).size(), 8, "four flame sheets a tile")
+	g.queue_free()
 	await get_tree().process_frame
 
 

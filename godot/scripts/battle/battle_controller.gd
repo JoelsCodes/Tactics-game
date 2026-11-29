@@ -140,6 +140,14 @@ var _land_from := TacticalGrid.NO_CELL  ## while a charge lands: where its caste
 ## Skills every unit has in this battle on top of its own (BattleSetup.test_skills: the real-time test duel's line skills).
 var extra_skills: Array[SkillData] = []
 var enemy_extra_skills: Array[SkillData] = []  ## the same for the enemies alone (the test duel's square spell)
+var ally_extra_skills: Array[SkillData] = []  ## and for the party alone (the test duel's Elemental Footsteps)
+
+## Burning tiles (Elemental Footsteps): cell -> {team, owner: BattleUnit, turns: the owner's turns still to start before it dies}.
+signal fires_changed
+const FIRE_BURN_PERCENT := 10  ## of max HP, to a unit of another side that ends its turn in the flames (only a shove puts it there)
+var fires := {}
+var _trail: BattleUnit = null  ## who is leaving fire behind its heels, for the rest of this turn
+var _trail_turns := 0
 var drop_chapter := 1  ## the chapter whose skill ranks the dropped relics carry (the stage sets it from the map)
 var drop_rng := RandomNumberGenerator.new()
 var _dropped := {}  ## enemies that already left a relic
@@ -194,8 +202,10 @@ func next_turn() -> BattleUnit:
 	walked = 0
 	walk_budget = -1
 	_undo = {}
+	_trail = null
 	if current == null:
 		return null
+	_age_fires(current)
 	summary.turns += 1
 	summary.line(current).turns += 1
 	current.guarding = false  # a Defend lasts until the unit's own next turn
@@ -220,6 +230,8 @@ func end_turn() -> void:
 	SupportRules.poison_tick(bu)  ## poison takes its share at the end of the poisoned unit's turn
 	SkillFx.tick(bu)  ## burn and regen
 	TerrainRules.end_turn(bu, grid)  ## the ground: water, sand and snow slow the next turn (WADING_SLOW), embers burn
+	_trail = null  ## the footsteps cool with the turn
+	_burn_in_fire(bu)
 	var doomed := bu.has_status(BattleUnit.DOOM) and int(bu.statuses[BattleUnit.DOOM]) <= 1
 	bu.tick_statuses()
 	if doomed and not bu.is_down():  # the countdown ran out
@@ -385,8 +397,7 @@ func skills_of(bu: BattleUnit) -> Array[SkillData]:
 	var d := bu.data
 	if d is EnemyData and (d as EnemyData).basic_attack_only:
 		out.append_array(extra_skills)
-		if bu.team != 0:
-			out.append_array(enemy_extra_skills)
+		out.append_array(enemy_extra_skills if bu.team != 0 else ally_extra_skills)
 		return out
 	if d.skill_tree:
 		out.append_array(d.skill_tree.usable_skills())
@@ -399,8 +410,7 @@ func skills_of(bu: BattleUnit) -> Array[SkillData]:
 	if d.loadout:
 		out.append_array(d.loadout.skills())
 	out.append_array(extra_skills)
-	if bu.team != 0:
-		out.append_array(enemy_extra_skills)
+	out.append_array(enemy_extra_skills if bu.team != 0 else ally_extra_skills)
 	var seen: Array[SkillData] = []
 	for s in out:
 		if not seen.has(s):
@@ -603,6 +613,14 @@ func preview(bu: BattleUnit, action: BattleAction, aim: Vector2i, mult := -1.0, 
 		r.ok = aim == hop_destination(bu)
 		r.sp_spent = action.sp_cost()
 		return r
+	if SkillFx.num(action.skill, "footsteps") > 0:  # Elemental Footsteps: nothing is struck, the user's next steps burn
+		r.area = TargetArea.new()
+		r.area.origin = bu.cell
+		r.area.aim = bu.cell
+		r.area.tiles = [bu.cell]
+		r.ok = aim == bu.cell
+		r.sp_spent = action.sp_cost()
+		return r
 	if SkillFx.flag(action.skill, "self_only"):
 		r.area = TargetArea.new()
 		r.area.origin = bu.cell
@@ -668,6 +686,14 @@ func perform(bu: BattleUnit, action: BattleAction, aim: Vector2i) -> ActionResul
 		return ActionResult.refused(err)
 	if action.item != null:
 		return _use_item(bu, action, aim)
+	if action.skill != null and SkillFx.num(action.skill, "footsteps") > 0:
+		var lit := preview(bu, action, aim)
+		bu.sp -= lit.sp_spent
+		acted = true
+		moved = false  # the run goes on (or starts): from here every step leaves fire
+		_trail = bu
+		_trail_turns = SkillFx.num(action.skill, "footsteps")
+		return lit
 	if action.skill != null and _charged(action.skill) and not _landing:
 		# a telegraphed attack (the Soul Warden's Final Absolution): the aim is marked now, the blow lands when the caster's next turn comes
 		# (in a real-time battle every strong spell charges, and it also lands when its countdown of burst time runs out: tick_charges)
@@ -1003,7 +1029,53 @@ func run_step(bu: BattleUnit, to: Vector2i) -> bool:
 	moved = true
 	walked += 1
 	_undo = {}
+	if _trail == bu:
+		light_fire(from, bu, _trail_turns)  # behind its heels: the tile it just left
 	return true
+
+
+# ---------- burning tiles (Elemental Footsteps) ----------
+
+## Whether `bu`'s steps are leaving fire right now.
+func laying_fire(bu: BattleUnit) -> bool:
+	return bu != null and _trail == bu
+
+
+## Sets `cell` alight for `turns` of `owner`'s turns to come (not on water or ground nobody can walk on).
+func light_fire(cell: Vector2i, owner: BattleUnit, turns: int) -> void:
+	if turns <= 0 or not grid.is_passable(cell) or grid.terrain(cell) == "w":
+		return
+	fires[cell] = {"team": owner.team, "owner": owner, "turns": turns}
+	grid.fire_teams[cell] = owner.team
+	fires_changed.emit()
+
+
+## As `bu`'s turn starts its fires lose a cycle; fires of a knocked-out unit die with it.
+func _age_fires(bu: BattleUnit) -> void:
+	var changed := false
+	for c in fires.keys():
+		var f: Dictionary = fires[c]
+		var gone: bool = f.owner.is_down()
+		if f.owner == bu:
+			f.turns -= 1
+			changed = true
+			gone = gone or f.turns <= 0
+		if gone:
+			fires.erase(c)
+			grid.fire_teams.erase(c)
+			changed = true
+	if changed:
+		fires_changed.emit()
+
+
+## A unit of another side that ends its turn in the flames is scorched (never to knock-out).
+func _burn_in_fire(bu: BattleUnit) -> void:
+	if bu.is_down() or not grid.burns(bu.cell, bu.team):
+		return
+	var amount := mini(maxi(1, bu.max_hp() * FIRE_BURN_PERCENT / 100), bu.hp - 1)
+	if amount > 0:
+		bu.hp -= amount
+		bu.tick_notes.append("Flames -%d" % amount)
 
 
 ## A fleeing unit reaches its HP percent: it leaves the field alive (counted as beaten, no sword), and the stage is told.

@@ -30,6 +30,7 @@ static func start() -> void:
 	s.test_skills = line_skills()
 	s.enemy_test_skills = [square_skill()]
 	s.status_keys = true
+	s.ally_test_skills = [footsteps_skill()]
 	s.objective = "Real-time test: defeat the Watchman  (1 Haste · 2 Slow · 3 Berserk · 4 Confuse)"
 	BattleStage.pending_game = SaveGame.new_game()
 	BattleStage.pending_setup = s
@@ -49,6 +50,21 @@ static func square_skill() -> SkillData:
 	s.animation = "cast"
 	s.enemies_only = true
 	s.fx = {"square": 4, "range": 5, "charge": 6.0}
+	return s
+
+
+## Elemental Footsteps, the Pyromancer's trail (owner, Nov 28 2026): cast it, then the run leaves a burning tile behind every step, for
+## 2 turn cycles. Enemies cannot walk through the flames. In the duel Alaric has it (there is no Pyromancer there).
+static func footsteps_skill() -> SkillData:
+	var s := SkillData.new()
+	s.id = &"rt_elemental_footsteps"
+	s.display_name = "Elemental Footsteps"
+	s.description = "The rest of this turn's run leaves fire behind your heels for 2 turn cycles. Enemies cannot walk through it."
+	s.category = Proficiency.Category.ELEMENTAL
+	s.rank = SkillData.Rank.C
+	s.sp_cost = 4
+	s.animation = "cast"
+	s.fx = {"self_only": true, "footsteps": 2, "look": "fire"}
 	return s
 
 

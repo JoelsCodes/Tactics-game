@@ -96,6 +96,7 @@ func _ready() -> void:
 	add_child(battle)
 	battle.setup(grid)
 	battle.turn_ended.connect(_on_turn_ended)
+	battle.fires_changed.connect(_sync_fire)
 	battle.deployment.unit_deployed.connect(_add_view)
 	battle.unit_fled.connect(func(u): _fled_queue.append(u))
 	battle.telegraph_set.connect(func(u, tiles):
@@ -143,6 +144,7 @@ func _ready() -> void:
 	if setup != null:
 		battle.extra_skills = setup.test_skills
 		battle.enemy_extra_skills = setup.enemy_test_skills
+		battle.ally_extra_skills = setup.ally_test_skills
 	if setup != null and setup.objective != "":
 		hud.set_objective(setup.objective)
 	if setup != null and not setup.rules.is_empty():
@@ -812,10 +814,20 @@ func show_warnings() -> void:
 	highlights.show_cells(TileHighlights.Kind.WARNING, tiles, curtained)
 
 
+## The fire on the board follows BattleController.fires (made when the first tile is lit).
+func _sync_fire() -> void:
+	if board == null:
+		return
+	if fire_trail == null:
+		fire_trail = FireTrail.new()
+		board.add_child(fire_trail)
+	fire_trail.sync(board, battle.fires)
+
+
 ## Whether an action's damage tiles get the curtain of light: every skill's do (owner, Nov 28 2026); the basic attack and items keep the
 ## plain columns.
 static func wants_curtain(a: BattleAction) -> bool:
-	return a != null and a.skill != null
+	return a != null and a.skill != null and SkillFx.num(a.skill, "footsteps") <= 0
 
 
 ## A real-time charge whose countdown ran out lands now, whoever's turn it is (RealtimeBurst): everything waits while it plays.
@@ -1514,6 +1526,7 @@ func _x_scrolls() -> bool:
 
 
 var _status_clock := 0.0
+var fire_trail: FireTrail  ## the burning tiles on the board
 
 
 ## What every unit shows of its statuses (the floating marks): fed from the units' own state, a few times a second.

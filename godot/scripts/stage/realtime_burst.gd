@@ -114,8 +114,8 @@ func commands(bu: BattleUnit) -> bool:
 		begin(bu)
 	stage.highlights.clear_all()
 	stage.action = null
-	if battle.acted and battle.walk_budget >= 0 and not battle.moved and time_left > 0.0:
-		phase = Phase.BURST  # Quick Jab: the run goes on with the time left
+	if battle.acted and time_left > 0.0 and (battle.laying_fire(bu) or (battle.walk_budget >= 0 and not battle.moved)):
+		phase = Phase.BURST  # Quick Jab or Elemental Footsteps: the run goes on with the time left
 	elif battle.acted:
 		phase = Phase.FACING
 	if phase == Phase.BURST and (battle.move_budget(bu) <= 0 or time_left <= 0.0):
@@ -124,7 +124,10 @@ func commands(bu: BattleUnit) -> bool:
 		Phase.BURST:
 			_show_reach()
 			stage._set_mode(BattleStage.Mode.MOVE)
-			stage.hud.say("%s: run! WASD / arrows or click a tile · the clock stops in menus.%s" % [bu.data.display_name, clock_note()])
+			if battle.laying_fire(bu):
+				stage.hud.say("%s's heels are burning: run to draw a wall of fire. Enemies cannot walk through it." % bu.data.display_name)
+			else:
+				stage.hud.say("%s: run! WASD / arrows or click a tile · the clock stops in menus.%s" % [bu.data.display_name, clock_note()])
 		Phase.STILL:
 			stage._set_mode(BattleStage.Mode.IDLE)
 			stage._show_facing()
@@ -166,7 +169,7 @@ func _reach() -> Dictionary:
 		var c: Vector2i = open[bi]
 		open.remove_at(bi)
 		for n in g.neighbors4(c):
-			if g.is_occupied(n):
+			if g.is_occupied(n) or g.burns(n, unit.team):
 				continue
 			var sc := g.step_cost(c, n, jump)
 			if sc < 0:
@@ -420,7 +423,7 @@ func _advance(dir: Vector2, dist: float) -> void:
 ## Whether the runner may step onto `to` now, and if so it does.
 func _enter(to: Vector2i) -> bool:
 	var g := stage.grid
-	if battle.move_budget(unit) <= 0 or not g.in_bounds(to) or g.is_occupied(to):
+	if battle.move_budget(unit) <= 0 or not g.in_bounds(to) or g.is_occupied(to) or g.burns(to, unit.team):
 		return false
 	var sc := g.step_cost(unit.cell, to, unit.stat(StatModifier.Stat.JUMP))
 	if sc < 0:
@@ -533,7 +536,7 @@ func rush_target(bu: BattleUnit) -> BattleUnit:
 
 ## The walking cost to every tile from `target` outward.
 func _road_to(target: BattleUnit) -> MovementRange:
-	return stage.grid.reachable(target.cell, 400, unit.stat(StatModifier.Stat.JUMP), target.team)
+	return stage.grid.reachable(target.cell, 400, unit.stat(StatModifier.Stat.JUMP), target.team, unit.team)
 
 
 ## Whether the runner is right beside its target.
@@ -549,7 +552,7 @@ func auto_heading(target: BattleUnit) -> Vector2:
 	var best := 1000000
 	for n in stage.grid.neighbors4(unit.cell):
 		var c := road.cost_to(n)
-		if c >= 0 and c < best and not stage.grid.is_occupied(n) and stage.grid.step_cost(unit.cell, n, unit.stat(StatModifier.Stat.JUMP)) >= 0:
+		if c >= 0 and c < best and not stage.grid.is_occupied(n) and not stage.grid.burns(n, unit.team) and stage.grid.step_cost(unit.cell, n, unit.stat(StatModifier.Stat.JUMP)) >= 0:
 			next = n
 			best = c
 	var goal := Vector2(next if next != TacticalGrid.NO_CELL else target.cell) + Vector2(0.5, 0.5)
