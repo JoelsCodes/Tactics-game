@@ -67,6 +67,8 @@ const YARD_ENV := {"background_mode": Environment.BG_COLOR, "background_color": 
 const MAPS := {
 	# the views cut only what stands between the camera and the yard (view 1 is the default: it looks north past the south wall)
 	"reclaimers_ward": {"glb": "reclaimers_ward/reclaimers_ward.glb", "offset": Vector3(0, 0, 8), "env": YARD_ENV,
+		# the well: dark, still water lit only by its lantern (the default water glowed bright green in a stone well)
+		"water": {"shallow": Color(0.2, 0.26, 0.28), "deep": Color(0.02, 0.035, 0.045), "glow": Color(0.12, 0.15, 0.16), "absorb_depth": 0.5, "glow_strength": 0.03, "foam_strength": 0.0, "flow_speed": 0.005, "rough": 0.12, "spec": 0.3},
 		"planes": {1: {"axis": 0, "below": -0.05, "above": 0.35}, 3: {"axis": 0, "beyond": 16.05, "above": 0.35}, 0: {"axis": 2, "beyond": 16.05, "above": 0.35}, 2: {"axis": 2, "below": -0.05, "above": 0.35}}},
 	"sluice_vault": {"glb": "drowned_reliquary/drowned_reliquary.glb", "offset": Vector3(8, 0, 8),
 		"hide": {0: ["cavern east wall"], 1: ["cavern west wall"], 2: ["cavern west", "cavern north-west"], 3: ["cavern back wall", "back wall brick"]},
