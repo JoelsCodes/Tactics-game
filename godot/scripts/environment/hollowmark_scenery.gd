@@ -70,6 +70,14 @@ const MAPS := {
 		# the well: dark, still water lit only by its lantern (the default water glowed bright green in a stone well)
 		"water": {"shallow": Color(0.2, 0.26, 0.28), "deep": Color(0.02, 0.035, 0.045), "glow": Color(0.12, 0.15, 0.16), "absorb_depth": 0.5, "glow_strength": 0.03, "foam_strength": 0.0, "flow_speed": 0.005, "rough": 0.12, "spec": 0.3},
 		"planes": {1: {"axis": 0, "below": -0.05, "above": 0.35}, 3: {"axis": 0, "beyond": 16.05, "above": 0.35}, 0: {"axis": 2, "beyond": 16.05, "above": 0.35}, 2: {"axis": 2, "below": -0.05, "above": 0.35}}},
+	# maps 2-4 of the new story (Nov 29 2026): the owner's own models as they are, imported by codex/hollowmark-reclaimers/story_maps_import.py;
+	# each view cuts what stands beyond the board edge nearest the camera, above that edge's highest standing cell
+	"giltworks_alley": {"glb": "giltworks_alley/giltworks_alley.glb", "offset": Vector3(0, 0, 4), "env": YARD_ENV,
+		"planes": {1: {"axis": 0, "below": -0.05, "above": 0.35}, 3: {"axis": 0, "beyond": 19.05, "above": 0.35}, 0: {"axis": 2, "beyond": 8.05, "above": 0.35}, 2: {"axis": 2, "below": -0.05, "above": 1.25}}},
+	"guild_exchange_square": {"glb": "guild_exchange_square/guild_exchange_square.glb", "offset": Vector3(0, 0, 9), "env": YARD_ENV,
+		"planes": {1: {"axis": 0, "below": -0.05, "above": 0.35}, 3: {"axis": 0, "beyond": 17.05, "above": 1.25}, 0: {"axis": 2, "beyond": 18.05, "above": 1.25}, 2: {"axis": 2, "below": -0.05, "above": 1.25}}},
+	"broken_aqueduct": {"glb": "broken_aqueduct/broken_aqueduct.glb", "offset": Vector3(0, 0, 0), "env": {"glow_intensity": 0.6, "sun_energy": 1.15},
+		"planes": {1: {"axis": 0, "below": -0.05, "above": 0.35}, 3: {"axis": 0, "beyond": 20.05, "above": 2.35}, 0: {"axis": 2, "beyond": 22.05, "above": 2.35}, 2: {"axis": 2, "below": -0.05, "above": 2.35}}},
 	"sluice_vault": {"glb": "drowned_reliquary/drowned_reliquary.glb", "offset": Vector3(8, 0, 8),
 		"hide": {0: ["cavern east wall"], 1: ["cavern west wall"], 2: ["cavern west", "cavern north-west"], 3: ["cavern back wall", "back wall brick"]},
 		"drop": ["stalactite"], "cut_above": 7.0,  # cutaway: the cave ceiling (and what hangs from it) would stand between the tactical camera and the arena in every view

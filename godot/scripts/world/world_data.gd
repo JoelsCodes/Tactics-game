@@ -22,6 +22,12 @@ const PLACES := [
 		"maps": [
 			{"id": "map_1", "name": "Map 1: Story's Beginning", "skirmish": true, "blurb": "A walled yard between two rows of town houses, with a raised walk on each side.",
 				"levels": ["Level 1 (foes level 3)", "Level 2 (foes level 10)", "Level 3 (foes level 20)", "Level 4 (foes level 35)", "Level 5 (foes level 55)"]},
+			{"id": "map_2", "name": "Map 2: Giltworks Alley", "skirmish": true, "blurb": "A narrow lane between the gilders' workshops: a raised loading walk along one wall, and a freight wagon stopped in the lane.",
+				"levels": ["Level 1 (foes level 3)", "Level 2 (foes level 10)", "Level 3 (foes level 20)", "Level 4 (foes level 35)", "Level 5 (foes level 55)"]},
+			{"id": "map_3", "name": "Map 3: Guild Exchange Square", "skirmish": true, "blurb": "The traders' square: a fountain and market stalls below, the exchange's terrace above, a flight of steps either side of the notice desk.",
+				"levels": ["Level 1 (foes level 3)", "Level 2 (foes level 10)", "Level 3 (foes level 20)", "Level 4 (foes level 35)", "Level 5 (foes level 55)"]},
+			{"id": "map_4", "name": "Map 4: The Broken Aqueduct", "skirmish": true, "blurb": "Three stone terraces climbing a metre at a time, cut through by a deep canal and its three bridges.",
+				"levels": ["Level 1 (foes level 3)", "Level 2 (foes level 10)", "Level 3 (foes level 20)", "Level 4 (foes level 35)", "Level 5 (foes level 55)"]},
 		]},
 	# Claude's draft (Nov 2026, the owner's "smaller map class"): optional skirmishes on compact maps; opens with the base (CampaignState.OPEN_WITH).
 	{"id": &"proving", "name": "The Proving Grounds", "pos": Vector2(0.72, 0.4), "kind": "keep", "links": [&"base"],
