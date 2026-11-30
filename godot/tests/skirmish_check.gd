@@ -17,6 +17,7 @@ func _ready() -> void:
 	c.unlock_area(&"base")
 	ok(c.is_area_unlocked(&"proving"), "the Proving Grounds open with the base")
 	c.unlock_area(&"chapter_one")
+	c.unlock_area(&"chapter_two")
 	for id in Skirmish.MAPS:
 		ok(WorldData.map_state(c, id) == "cleared", "%s can be played at once" % id)
 		var m := Terrain.load_map(Skirmish.MAPS[id])

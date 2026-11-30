@@ -72,6 +72,7 @@ func screen() -> void:
 	var buttons := w.body.get_children().filter(func(n): return n is Button and not n.is_queued_for_deletion())
 	ok(buttons.size() == 4 and buttons.all(func(b): return not b.disabled), "chapter one lists maps one to four, open")
 	eq(WorldData.PLACES[1].maps.map(func(m): return m.id), ["map_1", "map_2", "map_3", "map_4"], "the story's maps in order")
+	eq(WorldData.PLACES[2].maps.map(func(m): return m.id), ["map_5", "map_6", "map_7"], "chapter two: the station, the express, the dining car")
 	w.open_map("map_1")
 	await get_tree().process_frame
 	w.start_level("map_1", 2)

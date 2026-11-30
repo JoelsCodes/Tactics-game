@@ -29,9 +29,17 @@ const PLACES := [
 			{"id": "map_4", "name": "Map 4: The Broken Aqueduct", "skirmish": true, "blurb": "Three stone terraces climbing a metre at a time, cut through by a deep canal and its three bridges.",
 				"levels": ["Level 1 (foes level 3)", "Level 2 (foes level 10)", "Level 3 (foes level 20)", "Level 4 (foes level 35)", "Level 5 (foes level 55)"]},
 		]},
-	# ready for the owner's Chapter Two (Nov 30 2026): no maps yet; clearing Map 4 opens it
+	# the owner's Chapter Two (Nov 30 2026: gallery maps 8, 6, 7 in that order; the same scenes as Proving Grounds 11, 9, 10); clearing Map 4 opens it
 	{"id": &"chapter_two", "name": "Chapter Two", "pos": Vector2(0.6, 0.16), "kind": "keep", "links": [&"chapter_one"],
-		"blurb": "The story goes on here.", "maps": []},
+		"blurb": "The story goes on here.",
+		"maps": [
+			{"id": "map_5", "name": "Map 5: Hollowmark Station", "skirmish": true, "blurb": "A cast-iron platform under a glass vault, the night train waiting: two stairs up from the cobbled yard, a ticket office.",
+				"levels": ["Level 1 (foes level 3)", "Level 2 (foes level 10)", "Level 3 (foes level 20)", "Level 4 (foes level 35)", "Level 5 (foes level 55)"]},
+			{"id": "map_6", "name": "Map 6: The Night Express", "skirmish": true, "blurb": "A walnut-panelled passenger car at night: booths either side of a narrow aisle, luggage racks, crates by the door.",
+				"levels": ["Level 1 (foes level 3)", "Level 2 (foes level 10)", "Level 3 (foes level 20)", "Level 4 (foes level 35)", "Level 5 (foes level 55)"]},
+			{"id": "map_7", "name": "Map 7: The Dining Car", "skirmish": true, "blurb": "Linen tables, a candle chandelier and a long walnut bar: a crowded dining car with room to move between the tables.",
+				"levels": ["Level 1 (foes level 3)", "Level 2 (foes level 10)", "Level 3 (foes level 20)", "Level 4 (foes level 35)", "Level 5 (foes level 55)"]},
+		]},
 	# Claude's draft (Nov 2026, the owner's "smaller map class"): optional skirmishes on compact maps; opens with the base (CampaignState.OPEN_WITH).
 	{"id": &"proving", "name": "The Proving Grounds", "pos": Vector2(0.72, 0.4), "kind": "keep", "links": [&"base"],
 		"blurb": "Small fields near the base where the Watch trains. Short, sharp fights on compact ground, at whatever strength you choose.",
