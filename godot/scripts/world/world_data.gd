@@ -8,7 +8,7 @@ extends RefCounted
 
 const BASE := &"base"
 const OPEN_FROM_START: Array[StringName] = [&"base", &"chapter_one", &"proving"]
-const UNLOCKED_BY_CLEARING := {"map_4": [&"chapter_two"]}  ## Chapter One's last map opens Chapter Two
+const UNLOCKED_BY_CLEARING := {"map_4": [&"chapter_two"], "map_7": [&"chapter_three"]}  ## each chapter's last map opens the next
 
 const LEVEL_NAMES: Array = ["Level 1 (foes level 3)", "Level 2 (foes level 10)", "Level 3 (foes level 20)", "Level 4 (foes level 35)", "Level 5 (foes level 55)"]
 
@@ -30,7 +30,7 @@ const PLACES := [
 				"levels": ["Level 1 (foes level 3)", "Level 2 (foes level 10)", "Level 3 (foes level 20)", "Level 4 (foes level 35)", "Level 5 (foes level 55)"]},
 		]},
 	# the owner's Chapter Two (Nov 30 2026: gallery maps 8, 6, 7 in that order; the same scenes as Proving Grounds 11, 9, 10); clearing Map 4 opens it
-	{"id": &"chapter_two", "name": "Chapter Two", "pos": Vector2(0.6, 0.16), "kind": "keep", "links": [&"chapter_one"],
+	{"id": &"chapter_two", "name": "Chapter Two", "pos": Vector2(0.6, 0.16), "kind": "keep", "links": [&"chapter_one", &"chapter_three"],
 		"blurb": "The story goes on here.",
 		"maps": [
 			{"id": "map_5", "name": "Map 5: Hollowmark Station", "skirmish": true, "blurb": "A cast-iron platform under a glass vault, the night train waiting: two stairs up from the cobbled yard, a ticket office.",
@@ -38,6 +38,19 @@ const PLACES := [
 			{"id": "map_6", "name": "Map 6: The Night Express", "skirmish": true, "blurb": "A walnut-panelled passenger car at night: booths either side of a narrow aisle, luggage racks, crates by the door.",
 				"levels": ["Level 1 (foes level 3)", "Level 2 (foes level 10)", "Level 3 (foes level 20)", "Level 4 (foes level 35)", "Level 5 (foes level 55)"]},
 			{"id": "map_7", "name": "Map 7: The Dining Car", "skirmish": true, "blurb": "Linen tables, a candle chandelier and a long walnut bar: a crowded dining car with room to move between the tables.",
+				"levels": ["Level 1 (foes level 3)", "Level 2 (foes level 10)", "Level 3 (foes level 20)", "Level 4 (foes level 35)", "Level 5 (foes level 55)"]},
+		]},
+	# the owner's Chapter Three (Nov 30 2026: gallery maps 11-14; the same scenes as Proving Grounds 14-17); clearing Map 7 opens it
+	{"id": &"chapter_three", "name": "Chapter Three", "pos": Vector2(0.88, 0.16), "kind": "keep", "links": [&"chapter_two"],
+		"blurb": "The story goes on here.",
+		"maps": [
+			{"id": "map_8", "name": "Map 8: The Rat's Wharf", "skirmish": true, "blurb": "A smugglers' warehouse on a canal: piers and a moored barge below the quay, climbable cargo stacks and a loft where the gang keeps its loot.",
+				"levels": ["Level 1 (foes level 3)", "Level 2 (foes level 10)", "Level 3 (foes level 20)", "Level 4 (foes level 35)", "Level 5 (foes level 55)"]},
+			{"id": "map_9", "name": "Map 9: The Crooked Cellar", "skirmish": true, "blurb": "A thieves' den under the city: down the street stair, over the sewer channel's bridges, past the betting pit to the boss's gallery.",
+				"levels": ["Level 1 (foes level 3)", "Level 2 (foes level 10)", "Level 3 (foes level 20)", "Level 4 (foes level 35)", "Level 5 (foes level 55)"]},
+			{"id": "map_10", "name": "Map 10: Blackrock Quarry", "skirmish": true, "blurb": "An outlaw camp in an abandoned quarry: a campfire on the floor, cut benches up to a timber scaffold, a crane and a lookout on the rim.",
+				"levels": ["Level 1 (foes level 3)", "Level 2 (foes level 10)", "Level 3 (foes level 20)", "Level 4 (foes level 35)", "Level 5 (foes level 55)"]},
+			{"id": "map_11", "name": "Map 11: The Crow's Roost", "skirmish": true, "blurb": "A gang's rooftop on an old guildhall: a low tiled annex, a stair up to the main roof, a catwalk and a deck on the flanks, and the boss's water tower at the far end.",
 				"levels": ["Level 1 (foes level 3)", "Level 2 (foes level 10)", "Level 3 (foes level 20)", "Level 4 (foes level 35)", "Level 5 (foes level 55)"]},
 		]},
 	# Claude's draft (Nov 2026, the owner's "smaller map class"): optional skirmishes on compact maps; opens with the base (CampaignState.OPEN_WITH).
