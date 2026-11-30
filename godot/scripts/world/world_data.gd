@@ -8,7 +8,7 @@ extends RefCounted
 
 const BASE := &"base"
 const OPEN_FROM_START: Array[StringName] = [&"base", &"chapter_one", &"proving"]
-const UNLOCKED_BY_CLEARING := {}
+const UNLOCKED_BY_CLEARING := {"map_4": [&"chapter_two"]}  ## Chapter One's last map opens Chapter Two
 
 const LEVEL_NAMES: Array = ["Level 1 (foes level 3)", "Level 2 (foes level 10)", "Level 3 (foes level 20)", "Level 4 (foes level 35)", "Level 5 (foes level 55)"]
 
@@ -17,7 +17,7 @@ const LEVEL_NAMES: Array = ["Level 1 (foes level 3)", "Level 2 (foes level 10)",
 const PLACES := [
 	{"id": &"base", "name": "The Hollow Base", "pos": Vector2(0.16, 0.62), "kind": "base", "links": [&"chapter_one", &"proving"],
 		"blurb": "Walk about, and use the altar to change your party's loadout.", "maps": []},
-	{"id": &"chapter_one", "name": "Chapter One", "pos": Vector2(0.44, 0.38), "kind": "keep", "links": [&"base"],
+	{"id": &"chapter_one", "name": "Chapter One", "pos": Vector2(0.44, 0.38), "kind": "keep", "links": [&"base", &"chapter_two"],
 		"blurb": "The new story starts here.",
 		"maps": [
 			{"id": "map_1", "name": "Map 1: Story's Beginning", "skirmish": true, "blurb": "A walled yard between two rows of town houses, with a raised walk on each side.",
@@ -29,6 +29,9 @@ const PLACES := [
 			{"id": "map_4", "name": "Map 4: The Broken Aqueduct", "skirmish": true, "blurb": "Three stone terraces climbing a metre at a time, cut through by a deep canal and its three bridges.",
 				"levels": ["Level 1 (foes level 3)", "Level 2 (foes level 10)", "Level 3 (foes level 20)", "Level 4 (foes level 35)", "Level 5 (foes level 55)"]},
 		]},
+	# ready for the owner's Chapter Two (Nov 30 2026): no maps yet; clearing Map 4 opens it
+	{"id": &"chapter_two", "name": "Chapter Two", "pos": Vector2(0.6, 0.16), "kind": "keep", "links": [&"chapter_one"],
+		"blurb": "The story goes on here.", "maps": []},
 	# Claude's draft (Nov 2026, the owner's "smaller map class"): optional skirmishes on compact maps; opens with the base (CampaignState.OPEN_WITH).
 	{"id": &"proving", "name": "The Proving Grounds", "pos": Vector2(0.72, 0.4), "kind": "keep", "links": [&"base"],
 		"blurb": "Small fields near the base where the Watch trains. Short, sharp fights on compact ground, at whatever strength you choose.",

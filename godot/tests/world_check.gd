@@ -28,7 +28,7 @@ func _ready() -> void:
 
 
 func data() -> void:
-	eq(WorldData.PLACES.map(func(p): return p.id), [&"base", &"chapter_one", &"proving"], "three places")
+	eq(WorldData.PLACES.map(func(p): return p.id), [&"base", &"chapter_one", &"chapter_two", &"proving"], "four places")
 	eq(WorldData.place_of("map_1").id, &"chapter_one", "map one is in chapter one")
 	for p in WorldData.PLACES:
 		for m in p.maps:
@@ -42,6 +42,9 @@ func data() -> void:
 	c.unlock_area(&"chapter_one")
 	eq(WorldData.map_state(c, "map_1"), "cleared", "map one is open for play once its place is")
 	ok(WorldData.clear_map(c, "map_1").is_empty() and c.is_map_cleared("map_1"), "winning can mark a map cleared; it opens no place yet")
+	ok(not c.is_area_unlocked(&"chapter_two"), "chapter two starts closed")
+	eq(WorldData.clear_map(c, "map_4"), [&"chapter_two"], "clearing map four opens chapter two")
+	ok(c.is_area_unlocked(&"chapter_two") and WorldData.clear_map(c, "map_4").is_empty(), "and only once")
 	var res := SaveCodec.decode(SaveCodec.encode(NewGame.make()))
 	ok(res.ok and res.game.campaign.is_area_unlocked(&"chapter_one"), "the open places are saved")
 
