@@ -451,27 +451,14 @@ func burst() -> void:
 	eq(bu.cell, goal, "the click ran there")
 	ok(s.rt.time_left < t0, "the clock ran")
 	ok(s.battle.moved, "the run counts as the turn's move")
-	# once it has moved, the clock keeps running in a menu (owner, Nov 30 2026); the unit stands
-	s.rt.time_left = maxf(s.rt.time_left, 3.0)
-	var at_cell := bu.cell
+	# the clock runs only while Move is open: it stops in a menu, even after the first step (owner, Dec 1 2026)
 	s._on_action_chosen(BattleAction.attack())
 	var frozen := s.rt.time_left
 	for i in 20:
 		await get_tree().process_frame
-	ok(s.rt.time_left < frozen, "time passes while aiming after the first step")
-	ok(s.rt.ring.visible and not s.rt.ring.paused, "the ring stays lit while the clock runs")
-	eq(bu.cell, at_cell, "the unit stands while aiming")
-	# time runs out while aiming: it stands, and the aim is left alone
-	s.rt.time_left = 0.02
-	for i in 5:
-		await get_tree().process_frame
-	eq(s.rt.phase, RealtimeBurst.Phase.STILL, "time up while aiming: it stands")
-	ok(s.mode in [BattleStage.Mode.AIM, BattleStage.Mode.CONFIRM], "still aiming")
-	s.cancel()
-	s.rt.phase = RealtimeBurst.Phase.BURST  # back to the run for the checks below
-	s.rt.time_left = 3.0
-	s._player_commands()
-	frozen = s.rt.time_left
+	eq(s.rt.time_left, frozen, "no time passes while aiming")
+	ok(s.rt.ring.visible and s.rt.ring.paused, "the ring dims while the clock is stopped")
+	ok(absf(s.rt.ring.remaining - frozen / RealtimeRules.burst_seconds) < 0.001, "and holds the share left")
 	# turning is enough to choose where it goes
 	var toward := BattleController.dir_toward(bu.cell, s.battle.nearest_foe(bu).cell)
 	var thrust_t: SkillData = RealtimeTest.line_skills()[1]
@@ -771,7 +758,7 @@ func pad_realtime() -> void:
 	ok(s.pad.cursor != TacticalGrid.NO_CELL, "a tile cursor to aim with")
 	var t := s.rt.time_left
 	await press(JOY_BUTTON_DPAD_RIGHT)
-	ok(s.rt.time_left < t, "the clock runs on while aiming on the pad after the first step")
+	eq(s.rt.time_left, t, "no time passes while aiming on the pad")
 	await press(JOY_BUTTON_B)
 	eq(s.mode, BattleStage.Mode.MOVE, "B cancels back to the run")
 	await press(JOY_BUTTON_START)

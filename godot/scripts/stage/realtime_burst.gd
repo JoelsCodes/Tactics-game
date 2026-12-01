@@ -5,8 +5,8 @@ extends Node
 ##
 ## A player unit's turn:
 ##   BURST   the clock (RealtimeRules.burst_seconds) runs and the unit runs freely: WASD / arrows steer (in screen directions), a click on a
-##           glowing tile runs there. Only the clock limits the run (rough ground and climbs slow it). Until the first step the
-##           menus and aiming are untimed; from the first step the clock keeps running through them (owner, Nov 30 2026). Charged spells count down and units of the other side turn to
+##           glowing tile runs there. Only the clock limits the run (rough ground and climbs slow it). The clock stops while the
+##           Attack / Abilities / Items menus are open or a tile is being aimed. Charged spells count down and units of the other side turn to
 ##           track the runner.
 ##   STILL   time has run out: the unit stays where it is; it may still act (menus are untimed), turn (Q / E) or end its turn.
 ##   FACING  it has acted: pick the way it faces until its next turn (a glowing tile, Q / E), then End turn (or Enter).
@@ -128,7 +128,7 @@ func commands(bu: BattleUnit) -> bool:
 			if battle.laying_fire(bu):
 				stage.hud.say("%s's heels are burning: run to draw a wall of fire. Enemies cannot walk through it." % bu.data.display_name)
 			else:
-				stage.hud.say("%s: run! WASD / arrows or click a tile · once you move, the clock keeps running, menus too.%s" % [bu.data.display_name, clock_note()])
+				stage.hud.say("%s: run! WASD / arrows or click a tile · the clock stops in menus.%s" % [bu.data.display_name, clock_note()])
 		Phase.STILL:
 			stage._set_mode(BattleStage.Mode.IDLE)
 			stage._show_facing()
@@ -249,21 +249,11 @@ func finish() -> void:
 
 # ---------- every frame ----------
 
-## The unit is free to run: no menu, no aim, nothing playing.
+## The clock runs only while the unit is free to move: no menu, no aim, nothing playing (owner, Dec 1 2026: "the clock should only
+## be running as long as move is open").
 func _clock_free() -> bool:
 	return not _busy and stage.mode == BattleStage.Mode.MOVE and stage.action == null \
 		and stage.hud.palette.state == CommandPalette.State.COMMANDS
-
-
-## Whether the clock runs (owner, Nov 30 2026: "the 6 second timer shouldn't stop once you start moving"). Before the first step the
-## menus are untimed, so the turn can be planned; from the first step the clock (and every charge) keeps running through the menus and
-## aiming. It still holds while a charge lands or a Clash plays (_busy) and while an action plays out (Mode.BUSY).
-func _clock_runs() -> bool:
-	if _busy:
-		return false
-	if not battle.moved:
-		return _clock_free()
-	return stage.mode in [BattleStage.Mode.MOVE, BattleStage.Mode.AIM, BattleStage.Mode.CONFIRM]
 
 
 func _process(delta: float) -> void:
@@ -275,25 +265,18 @@ func _process(delta: float) -> void:
 		return
 	_sync_charges()
 	_camera(delta)
-	var running := phase == Phase.BURST and unit != null and battle.current == unit and _clock_runs()
+	var running := phase == Phase.BURST and unit != null and battle.current == unit and _clock_free()
 	if running:
 		var before := time_left
 		time_left = maxf(0.0, time_left - delta)
 		_clock_sound(before, time_left)
 		_tick_charges(delta)
-		var free := _clock_free()
-		if free:
-			_steer(delta)
-			_show_wedges(unit)
-		else:
-			_idle_anim()  # in a menu or aiming: the unit stands while the clock runs on
+		_steer(delta)
 		_track(unit, pos, delta)
+		_show_wedges(unit)
 		if time_left <= 0.0:
-			if free:
-				_stop("Time!")
-			else:
-				_out_of_time()
-		elif free and _walk_path.is_empty() and _reach_limit() != _shown_reach:
+			_stop("Time!")
+		elif _walk_path.is_empty() and _reach_limit() != _shown_reach and stage.mode == BattleStage.Mode.MOVE:
 			stage.highlights.clear(TileHighlights.Kind.MOVE)
 			_show_reach()  # the glowing tiles shrink as the clock runs
 	elif phase == Phase.BURST:
@@ -316,7 +299,7 @@ func _sync_ring() -> void:
 	if not phase in [Phase.BURST, Phase.RUSH] or v == null or battle.current != unit or clash_open:
 		ring.visible = false
 		return
-	var stopped := _busy if phase == Phase.RUSH else not _clock_runs()
+	var stopped := _busy if phase == Phase.RUSH else not _clock_free()
 	ring.show_clock(v.position, time_left / maxf(clock_full, 0.01), stopped, _board_dir(Vector2(0, -1)))
 
 
@@ -327,15 +310,6 @@ func _stop(why: String) -> void:
 	phase = Phase.STILL
 	stage.hud.say("%s %s stops here: act, turn (Q / E) or end the turn." % [why, unit.data.display_name])
 	stage._player_commands()
-
-
-## Time ran out while a menu was open or an action was being aimed: the run is over, but the choice in hand is left alone (it may still
-## act; Cancel brings back the still unit's commands).
-func _out_of_time() -> void:
-	_walk_path.clear()
-	_finish_motion()
-	phase = Phase.STILL
-	stage.hud.say("Time! %s stops here: finish the action, or Cancel to turn or end the turn." % unit.data.display_name)
 
 
 ## While an action is being aimed, WASD / arrows turn the unit and aim that way, and Enter confirms. Read before the buttons get the keys.

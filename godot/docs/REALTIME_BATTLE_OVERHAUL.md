@@ -35,7 +35,7 @@ memorial never turn, guard or counter.
 |---|---|
 | WASD / arrows | run (in screen directions; works in any of the four camera views) |
 | Click a glowing tile | run there |
-| Attack / Abilities / Items | open the menu. Before the first step it is untimed (plan the turn); **once the unit has moved the clock keeps running** through menus and aiming (owner, Nov 30 2026). If time runs out there, the unit stands where it is and may still finish the action |
+| Attack / Abilities / Items | open the menu: **the clock stops** until you act or Cancel (owner, Dec 1 2026: it runs only while Move is open) |
 | Q / E or click a tile beside the unit | turn (after acting: the end-of-turn facing) |
 | While aiming: WASD / arrows or Q / E, then Enter | turn and aim that way (a foe in reach first), then confirm (a click still works) |
 | Enter or End turn | end the turn |
