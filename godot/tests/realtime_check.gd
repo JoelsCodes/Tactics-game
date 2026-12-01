@@ -451,14 +451,27 @@ func burst() -> void:
 	eq(bu.cell, goal, "the click ran there")
 	ok(s.rt.time_left < t0, "the clock ran")
 	ok(s.battle.moved, "the run counts as the turn's move")
-	# the clock stops in a menu
+	# once it has moved, the clock keeps running in a menu (owner, Nov 30 2026); the unit stands
+	s.rt.time_left = maxf(s.rt.time_left, 3.0)
+	var at_cell := bu.cell
 	s._on_action_chosen(BattleAction.attack())
 	var frozen := s.rt.time_left
 	for i in 20:
 		await get_tree().process_frame
-	eq(s.rt.time_left, frozen, "no time passes while aiming")
-	ok(s.rt.ring.visible and s.rt.ring.paused, "the ring dims while the clock is stopped")
-	ok(absf(s.rt.ring.remaining - frozen / RealtimeRules.burst_seconds) < 0.001, "and holds the share left")
+	ok(s.rt.time_left < frozen, "time passes while aiming after the first step")
+	ok(s.rt.ring.visible and not s.rt.ring.paused, "the ring stays lit while the clock runs")
+	eq(bu.cell, at_cell, "the unit stands while aiming")
+	# time runs out while aiming: it stands, and the aim is left alone
+	s.rt.time_left = 0.02
+	for i in 5:
+		await get_tree().process_frame
+	eq(s.rt.phase, RealtimeBurst.Phase.STILL, "time up while aiming: it stands")
+	ok(s.mode in [BattleStage.Mode.AIM, BattleStage.Mode.CONFIRM], "still aiming")
+	s.cancel()
+	s.rt.phase = RealtimeBurst.Phase.BURST  # back to the run for the checks below
+	s.rt.time_left = 3.0
+	s._player_commands()
+	frozen = s.rt.time_left
 	# turning is enough to choose where it goes
 	var toward := BattleController.dir_toward(bu.cell, s.battle.nearest_foe(bu).cell)
 	var thrust_t: SkillData = RealtimeTest.line_skills()[1]
@@ -511,6 +524,22 @@ func burst() -> void:
 		ok(not BattleStage.wants_curtain(BattleAction.attack()), "the basic attack keeps the plain columns")
 		eq(AreaCurtain.outline([Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0)]).size(), 8, "one wall round a line, none between its tiles")
 		ok(s.battle.is_charging(bu) or s.mode == BattleStage.Mode.OVER, "still charging into the next turns")
+		# the turn-order fuse: a charge's seconds on its caster's cards (checked on a shown card with a made-up charge)
+		var bar := s.hud.turn_order
+		ok(bar.entries.size() >= 3, "cards in the turn order")
+		if bar.entries.size() >= 3:
+			var who: BattleUnit = bar.entries[1]
+			var other: BattleUnit = bar.entries[2] if bar.entries[2] != who else bar.entries[0]
+			bar.show_fuses([{"user": who, "time": 2.4, "total": 3.0}, {"user": who, "time": 3.6, "total": 4.2}])
+			var parts: Array = bar._fuses[who][0]
+			eq(parts[0].text, "2.4s", "the card shows the soonest charge's seconds")
+			ok(parts[0].visible and parts[1].visible, "badge and fuse line shown")
+			ok(absf(parts[1].anchor_right - 0.8) < 0.001, "the line has drained by the share spent")
+			ok(not bar._fuses[other][0][0].visible, "a unit not charging has no fuse")
+			bar.show_fuses([{"user": who, "time": 0.6, "total": 3.0}])
+			eq(parts[0].get_theme_color("font_color"), TurnOrderBar.FUSE_HOT, "red in the last second")
+			bar.show_fuses([])
+			ok(not parts[0].visible and not parts[1].visible, "gone once it has landed")
 		eq(SkillLook.art(lance), "spark", "the lance is drawn as lightning")
 		var charge := {"user": bu, "action": BattleAction.use(lance), "origin": bu.cell, "aim": at, "tiles": [bu.cell + want, at]}
 		var made := s.feedback.fx_root.get_child_count()
@@ -742,7 +771,7 @@ func pad_realtime() -> void:
 	ok(s.pad.cursor != TacticalGrid.NO_CELL, "a tile cursor to aim with")
 	var t := s.rt.time_left
 	await press(JOY_BUTTON_DPAD_RIGHT)
-	eq(s.rt.time_left, t, "no time passes while aiming on the pad")
+	ok(s.rt.time_left < t, "the clock runs on while aiming on the pad after the first step")
 	await press(JOY_BUTTON_B)
 	eq(s.mode, BattleStage.Mode.MOVE, "B cancels back to the run")
 	await press(JOY_BUTTON_START)

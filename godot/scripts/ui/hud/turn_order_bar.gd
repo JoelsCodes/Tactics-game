@@ -18,6 +18,11 @@ const FACE := 48
 
 var entries: Array[BattleUnit] = []  ## what is shown, in order
 var now_frame: Control  ## the acting unit's card (glow and pop)
+## A charging unit's fuse (owner, Nov 30 2026): its card shows the seconds until its soonest charge lands, on a badge over the
+## portrait, and an orange line along the card's foot that drains with them. BattleUnit -> [[badge Label, fuse ColorRect], ...]
+var _fuses := {}
+const FUSE := Color("#ff9a3c")
+const FUSE_HOT := Color("#ff4a3a")  ## the last second
 var _row: HBoxContainer
 var _last_now: BattleUnit
 
@@ -44,6 +49,7 @@ func show_turns(turns: TurnManager) -> void:
 	for c in _row.get_children():
 		c.queue_free()
 	now_frame = null
+	_fuses.clear()
 	for i in entries.size():
 		_row.add_child(_card(entries[i], i == 0))
 	if not entries.is_empty() and entries[0] != _last_now:
@@ -91,6 +97,7 @@ func _card(bu: BattleUnit, now: bool) -> Control:
 	if bu.is_down():
 		pic.modulate = Color(0.5, 0.5, 0.5)
 	face.add_child(pic)
+	_add_fuse(bu, card, face)
 	var info := VBoxContainer.new()
 	info.add_theme_constant_override("separation", 3)
 	info.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -119,6 +126,69 @@ func _card(bu: BattleUnit, now: bool) -> Control:
 	bar.value = bu.hp
 	hp_row.add_child(bar)
 	return card
+
+
+## The hidden fuse parts on a card: a seconds badge at the portrait's foot and a line along the card's foot (no layout change).
+func _add_fuse(bu: BattleUnit, card: Control, face: Control) -> void:
+	var badge := Label.new()
+	badge.name = "Fuse"
+	Typography.apply(badge, Typography.Role.TINY)
+	badge.add_theme_color_override("font_color", FUSE)
+	badge.add_theme_color_override("font_outline_color", Color(0.08, 0.02, 0.0))
+	badge.add_theme_constant_override("outline_size", 5)
+	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	badge.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	badge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	badge.offset_bottom = 4
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge.visible = false
+	face.add_child(badge)
+	var holder := Control.new()  # the card is a container: a plain holder lets the line sit at the foot by hand
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(holder)
+	var line := ColorRect.new()
+	line.name = "FuseLine"
+	line.color = FUSE
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.anchor_left = 0.0
+	line.anchor_top = 1.0
+	line.anchor_bottom = 1.0
+	line.anchor_right = 1.0
+	line.offset_top = -1.0
+	line.offset_bottom = 2.0
+	line.visible = false
+	holder.add_child(line)
+	if not _fuses.has(bu):
+		_fuses[bu] = []
+	_fuses[bu].append([badge, line])
+
+
+## Every frame from RealtimeBurst: each charging unit's soonest charge, in seconds, on its cards.
+func show_fuses(telegraphs: Array) -> void:
+	var soonest := {}  ## unit -> its soonest telegraph
+	for t in telegraphs:
+		if not t.has("time") or not is_finite(float(t.time)):
+			continue
+		if not soonest.has(t.user) or float(t.time) < float(soonest[t.user].time):
+			soonest[t.user] = t
+	for bu in _fuses:
+		var t = soonest.get(bu)
+		for parts in _fuses[bu]:
+			var badge: Label = parts[0]
+			var line: ColorRect = parts[1]
+			if not is_instance_valid(badge) or not is_instance_valid(line):
+				continue
+			badge.visible = t != null
+			line.visible = t != null
+			if t == null:
+				continue
+			var left := maxf(0.0, float(t.time))
+			var share := clampf(left / maxf(float(t.total), 0.01), 0.0, 1.0)
+			var col := FUSE_HOT if left <= 1.0 else FUSE
+			badge.text = "%.1fs" % left
+			badge.add_theme_color_override("font_color", col)
+			line.color = col
+			line.anchor_right = share
 
 
 ## A soft cyan glow under the acting unit's card that breathes.

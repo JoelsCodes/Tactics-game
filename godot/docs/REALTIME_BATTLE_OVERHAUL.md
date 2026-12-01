@@ -35,7 +35,7 @@ memorial never turn, guard or counter.
 |---|---|
 | WASD / arrows | run (in screen directions; works in any of the four camera views) |
 | Click a glowing tile | run there |
-| Attack / Abilities / Items | open the menu: **the clock stops** until you act or Cancel |
+| Attack / Abilities / Items | open the menu. Before the first step it is untimed (plan the turn); **once the unit has moved the clock keeps running** through menus and aiming (owner, Nov 30 2026). If time runs out there, the unit stands where it is and may still finish the action |
 | Q / E or click a tile beside the unit | turn (after acting: the end-of-turn facing) |
 | While aiming: WASD / arrows or Q / E, then Enter | turn and aim that way (a foe in reach first), then confirm (a click still works) |
 | Enter or End turn | end the turn |
@@ -156,7 +156,9 @@ equipment anymore").**
   no SP and rests (`cooldown`: usable every 2nd or 3rd turn); the unit card shows "ready" or "rests N". It never strikes the enemy's own
   side. Damage is scaled per tier (`scale` 0.5 / 0.58 / 0.68) since a caught unit can be hit by several waves.
 - **On screen:** one countdown over the caster ("Iron Tide 2.4s +1 wave"); the next wave to land gets the curtain of light, the later waves
-  are plain red tiles. A shaped spell bursts across its tiles when it lands.
+  are plain red tiles. A shaped spell bursts across its tiles when it lands. **The turn-order bar** (`TurnOrderBar.show_fuses`, owner,
+  Nov 30 2026) puts the same seconds on every card of a charging unit: a badge over its portrait ("2.4s", red in the last second) and an
+  orange fuse line along the card's foot that drains with it. Nothing is added to the layout.
 - **Breaking a charge** (any charged skill, either side): a damaging blow on the **back** of a charging unit wipes all its marks
   ("Charge broken!"). A charging unit cannot turn, so running round it is the answer to an art you cannot step out of.
 - **The AI** mixes its instant skills and basic attacks with its art: it throws the art when it can catch a foe (worth more the harder the marks are to leave), ends its turns off the other side's marks,
