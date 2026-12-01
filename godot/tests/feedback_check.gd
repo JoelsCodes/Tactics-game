@@ -287,6 +287,7 @@ func area_hit() -> void:
 	ok(burst_seen, "an effect bursts at the contact point")
 	await settle(1.2)
 	eq(settled[0], 1, "area hit: one 'settled' once every target is done")
+	await settle(2.0)  # the layered effects' lingering motes and marks fade for about 3 s after the blow (LayeredFx)
 	ok(s.fx.get_children().filter(func(n): return n is CPUParticles3D or n is FxSprite).is_empty(), "the effect pieces are freed afterwards")
 	all_normal(cam0, "after an area hit")
 

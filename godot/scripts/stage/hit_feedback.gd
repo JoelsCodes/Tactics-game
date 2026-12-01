@@ -40,6 +40,7 @@ var fx_root: Node3D
 var views: Dictionary  ## BattleUnit -> UnitView3D (the stage's own dictionary)
 var enabled := true
 var _busy := 0  ## hits still being shown
+var _area_landed := false  ## while an area skill's hits land: its layered blast already played (LayeredFx)
 var _freezes := {}  ## UnitView3D -> the id of the freeze that owns it now
 var _freeze_id := 0
 var _shake_tween: Tween
@@ -157,7 +158,10 @@ func anticipate(bu: BattleUnit, a: BattleAction, anim: String, at: Vector2i) -> 
 	elif not (bool(p.get("projectile", false)) and dist >= 2):  # a shot is heard when it leaves (_fly)
 		CombatAudio.play(self, String(p.get("sfx_swing", "")))
 	if p.has("look") and fx_root != null and v.is_inside_tree():
-		EffectLibrary.ring(fx_root, String(p.look), v.global_position, 0.55)  # the cast gathers at the caster's feet
+		if LayeredFx.uses(String(p.look)):
+			LayeredFx.charge(fx_root, String(p.look), v.global_position)
+		else:
+			EffectLibrary.ring(fx_root, String(p.look), v.global_position, 0.55)  # the cast gathers at the caster's feet
 	if bool(p.get("melee", false)) and float(p.get("lunge", 0.0)) > 0.0:
 		v.anticipate(_dir_to(v, at), float(p.lunge) * 0.4)
 	run_timeline(p, "start", bu, at)
@@ -230,15 +234,23 @@ func play_hits(attacker: BattleUnit, r: ActionResult, anim: String, at: Vector2i
 		var centre := board.to_global(board.top_point(at.x, at.y))
 		if av != null and av.is_inside_tree() and absi(attacker.cell.x - at.x) + absi(attacker.cell.y - at.y) >= 2:
 			CombatAudio.play(self, SkillSound.flight(r.action))
-			await EffectLibrary.projectile(fx_root, area_look, av.global_position + Vector3(0, 0.9, 0), centre + Vector3(0, 0.6, 0))
-		EffectLibrary.ring(fx_root, area_look, centre, 1.3)
+			if LayeredFx.uses(area_look):
+				await LayeredFx.fly(fx_root, area_look, av.global_position + Vector3(0, 0.9, 0), centre + Vector3(0, 0.6, 0))
+			else:
+				await EffectLibrary.projectile(fx_root, area_look, av.global_position + Vector3(0, 0.9, 0), centre + Vector3(0, 0.6, 0))
+		if LayeredFx.uses(area_look):
+			LayeredFx.impact(fx_root, area_look, centre, 1.5)
+		else:
+			EffectLibrary.ring(fx_root, area_look, centre, 1.3)
 	if r.action != null and not r.hits.is_empty():
 		var tp := profile_for(r.action, anim, r.hits[0].crit, absi(attacker.cell.x - at.x) + absi(attacker.cell.y - at.y))
 		run_timeline(tp, "impact", attacker, at)
 	if not r.pushed.is_empty() and r.action != null and r.action.skill != null and r.action.skill.push > 0:
 		CombatAudio.play_later(self, "st_push", 0.12)
+	_area_landed = area_look != ""  # an area's blast was the layered impact above: each target then gets only the small burst
 	for h in r.hits:
 		_hit(attacker, r.action, h, anim, line or area_look != "")
+	_area_landed = false
 
 
 func busy() -> bool:
@@ -280,7 +292,10 @@ func _hit(attacker: BattleUnit, a: BattleAction, h: ActionResult.Hit, anim: Stri
 			return
 		if p.has("look") and not flew_already and av != null and tv != null and av.is_inside_tree() and tv.is_inside_tree() and dist >= 2:
 			CombatAudio.play(self, SkillSound.flight(a))
-			await EffectLibrary.projectile(fx_root, String(p.look), av.global_position + Vector3(0, 0.9, 0), tv.global_position + Vector3(0, 0.8, 0))
+			if LayeredFx.uses(String(p.look)):
+				await LayeredFx.fly(fx_root, String(p.look), av.global_position + Vector3(0, 0.9, 0), tv.global_position + Vector3(0, 0.8, 0))
+			else:
+				await EffectLibrary.projectile(fx_root, String(p.look), av.global_position + Vector3(0, 0.9, 0), tv.global_position + Vector3(0, 0.8, 0))
 		elif bool(p.get("projectile", false)) and not flew_already and av != null and tv != null and dist >= 2 and h.amount > 0:
 			await _fly(av, tv, p)
 		_acting = a
@@ -314,7 +329,10 @@ func _land(attacker: BattleUnit, av: UnitView3D, h: ActionResult.Hit, tv: UnitVi
 			text = n if text == "" else text + "  " + n
 		number(h.target, text, "crit" if h.crit else ("block" if h.blocked else ("damage" if h.amount > 0 else "note")), float(p.get("number_scale", 1.0)))
 	if p.has("look") and tv != null and tv.is_inside_tree() and fx_root != null:
-		EffectLibrary.burst(fx_root, String(p.look), tv.global_position + Vector3(0, 0.7, 0), 1.0 if h.amount > 0 else 0.7)
+		if LayeredFx.uses(String(p.look)) and not _area_landed:
+			LayeredFx.impact(fx_root, String(p.look), tv.global_position, 1.0 if h.amount > 0 else 0.7)
+		else:
+			EffectLibrary.burst(fx_root, String(p.look), tv.global_position + Vector3(0, 0.7, 0), 1.0 if h.amount > 0 else 0.7)
 	var act := _acting
 	var element := SkillSound.hit(act)
 	if h.amount <= 0:
