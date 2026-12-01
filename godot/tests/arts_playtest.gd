@@ -51,7 +51,7 @@ func play(id: String, level: int) -> void:
 	var s: BattleStage = load("res://scenes/battle.tscn").instantiate()
 	s.enemy_delay = 0.0
 	add_child(s)
-	var st := {"cast": 0, "waves": 0, "in_at_cast": 0, "in_at_land": 0, "art_dmg": 0, "other_dmg": 0, "party_dmg": 0, "by": {}}
+	var st := {"cast": 0, "waves": 0, "in_at_cast": 0, "in_at_land": 0, "art_dmg": 0, "other_dmg": 0, "party_dmg": 0, "by": {}, "instant": 0, "basic": 0}
 	var party_on := func(tiles: Array) -> int:
 		var n := 0
 		for u in s.battle.all_units():
@@ -87,7 +87,12 @@ func play(id: String, level: int) -> void:
 			b.dmg += dmg
 			st.by[r.action.display_name()] = b
 		else:
-			st.other_dmg += dmg)
+			st.other_dmg += dmg
+			if bu != null and bu.team != 0 and r.action != null:
+				if r.action.skill != null:
+					st.instant += 1
+				else:
+					st.basic += 1)
 	var turns := 0
 	var seen: BattleUnit = null
 	var since := Time.get_ticks_msec()
@@ -124,8 +129,8 @@ func play(id: String, level: int) -> void:
 	for u in s.battle.all_units():
 		if u.team == 0:
 			party_hp += "%s %d/%d " % [u.data.display_name, u.hp, u.max_hp()]
-	print("PLAY %s L%d party %d: %s in %d turns | arts cast %d, waves landed %d | party in marks at cast %d, still in at landing %d | art dmg %d, other enemy dmg %d, party dmg %d | %s" % [
-		id, level, party_level, res, turns, st.cast, st.waves, st.in_at_cast, st.in_at_land, st.art_dmg, st.other_dmg, st.party_dmg, party_hp])
+	print("PLAY %s L%d party %d: %s in %d turns | arts cast %d, waves landed %d | party in marks at cast %d, still in at landing %d | art dmg %d, other enemy dmg %d, party dmg %d | enemy instant skills %d, basic attacks %d | %s" % [
+		id, level, party_level, res, turns, st.cast, st.waves, st.in_at_cast, st.in_at_land, st.art_dmg, st.other_dmg, st.party_dmg, st.instant, st.basic, party_hp])
 	for n in st.by:
 		var b: Dictionary = st.by[n]
 		print("   ART %s: cast %d, in at cast %d, hits %d, dmg %d" % [n, b.cast, b["in"], b.hit, b.dmg])

@@ -527,7 +527,7 @@ func shape_area(bu: BattleUnit, skill: SkillData, aim: Vector2i, known_aimable: 
 	var area := TargetArea.new()
 	area.origin = bu.cell
 	area.aim = aim
-	var aimable: Array = known_aimable if known_aimable != null else SkillShape.aims(grid, skill, bu.cell)
+	var aimable: Array = known_aimable if known_aimable != null else SkillShape.aims(grid, skill, bu.cell, bu.facing)
 	if not aimable.has(aim):
 		return area
 	var single := SkillShape.shape_of(skill) in ["tile", "near"] and not SkillShape.has_shape(skill)
@@ -590,7 +590,7 @@ func highlights(bu: BattleUnit, action: BattleAction) -> Array[Vector2i]:
 		return _square_aims(bu, SkillFx.num(action.skill, "range", 5))
 	if is_styled(action):
 		return StyleResolver.targetable(grid, bu.cell, geometry_of(bu), bu.stance(), bu.facing)
-	return SkillShape.aims(grid, action.skill, bu.cell)
+	return SkillShape.aims(grid, action.skill, bu.cell, bu.facing)
 
 
 ## SP an action spends: its cost, or everything left for the SP Finisher (healing proficiency).

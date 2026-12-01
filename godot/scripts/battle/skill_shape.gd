@@ -79,8 +79,14 @@ static func waves(s: SkillData) -> Array[Dictionary]:
 	return out
 
 
-## Tiles the user can aim the skill at from `from`.
-static func aims(grid: TacticalGrid, s: SkillData, from: Vector2i) -> Array[Vector2i]:
+## Whether only the front and the sides are open to the skill (owner, Nov 30 2026: facing matters for physical skills): a physical skill
+## without a shape of its own never reaches a tile behind its user.
+static func front_only(s: SkillData) -> bool:
+	return s != null and s.is_physical() and not has_shape(s) and not s.fx.has("line") and not s.fx.has("square")
+
+
+## Tiles the user can aim the skill at from `from`, looking `facing` (ZERO: any way).
+static func aims(grid: TacticalGrid, s: SkillData, from: Vector2i, facing := Vector2i.ZERO) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	var p: Dictionary = waves(s)[0]
 	if centred_on_self(p):
@@ -101,11 +107,14 @@ static func aims(grid: TacticalGrid, s: SkillData, from: Vector2i) -> Array[Vect
 		return out
 	var reach := int(p.get("range", range_of(s)))
 	var oh := grid.height(from)
+	var front := front_only(s) and facing != Vector2i.ZERO
 	for dy in range(-reach, reach + 1):
 		for dx in range(-reach + absi(dy), reach - absi(dy) + 1):
 			var c := from + Vector2i(dx, dy)
 			if c == from and reach > 0 and not shape in ["diamond", "ring", "box", "boxring", "cross", "xcross", "star", "checker"]:
 				continue  # a single-tile skill is not aimed at its own user (blast and area shapes may be)
+			if front and (c - from).x * facing.x + (c - from).y * facing.y < 0:
+				continue  # behind it: a physical skill reaches the front and the sides only
 			if _ground(grid, c) and absf(grid.height(c) - oh) <= VERTICAL_REACH + 2:
 				out.append(c)
 	return out
@@ -250,6 +259,8 @@ static func describe(s: SkillData) -> String:
 	if shape == "beam":
 		where = "from the user"
 	var out: String = "%s, %s" % [what, where] if shape != "near" else what
+	if front_only(s):
+		out += ", front and sides"
 	if w.size() > 1:
 		out += ", %d waves" % w.size()
 	return out

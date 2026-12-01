@@ -115,7 +115,14 @@ func ranges() -> void:
 	king.data.loadout.weapon_style.geometry = TacticalMath.Geometry.ROOK
 	king.data.loadout.weapon_style.reach = 8
 	eq(b.highlights(king, BattleAction.use(jab)), rook_aims, "changing the weapon does not change where a skill reaches")
-	ok(b.highlights(king, BattleAction.use(jab)).has(Vector2i(9, 9)) and not b.highlights(king, BattleAction.use(jab)).has(Vector2i(8, 8)), "any tile within 2 steps, never its own")
+	var hl := b.highlights(king, BattleAction.use(jab))
+	ok(hl.has(Vector2i(8, 6)) and hl.has(Vector2i(10, 8)) and hl.has(Vector2i(7, 7)) and not hl.has(Vector2i(8, 8)), "any tile within 2 steps ahead or beside it, never its own")
+	ok(not hl.has(Vector2i(8, 9)) and not hl.has(Vector2i(9, 9)) and not hl.has(Vector2i(8, 10)), "never behind it: facing matters (it looks north)")
+	king.facing = Vector2i(0, 1)
+	ok(b.highlights(king, BattleAction.use(jab)).has(Vector2i(8, 10)) and not b.highlights(king, BattleAction.use(jab)).has(Vector2i(8, 6)), "turned round, the other half")
+	ok(SkillShape.describe(jab).contains("front and sides"), "and the menus say so")
+	ok(b.highlights(king, BattleAction.use(fire)).has(Vector2i(8, 6)), "a spell reaches every way")
+	king.facing = Vector2i(0, -1)
 	ok(SkillShape.describe(fire).contains("range 3"), "the menus say how far a skill reaches (%s)" % SkillShape.describe(fire))
 
 
@@ -123,8 +130,13 @@ func data() -> void:
 	var arts := EnemyArts.all()
 	ok(arts.size() >= 18, "every kind has an art per tier (%d)" % arts.size())
 	for s in arts:
+		ok(SkillShape.waves(s).size() <= EnemyArts.MAX_REGULAR_WAVES, "%s: a regular art has at most two waves (the busy patterns are for bosses)" % s.display_name)
 		ok(SkillShape.has_shape(s) and float(s.fx.get("charge", 0.0)) > 0.0 and SkillFx.num(s, "cooldown") >= 2 and s.enemies_only and s.sp_cost == 0, "%s: a charged shape with a rest, free, never on its own side" % s.display_name)
 		ok(SkillLibrary.find(s.display_name) == null, "%s is the enemies' alone (no relic or party skill)" % s.display_name)
+	for kind in ["brute", "scout", "alpha", "mage"]:
+		var boss := EnemyArts.for_boss(kind)
+		ok(boss != null and SkillShape.waves(boss).size() >= 3 and boss.rank == SkillData.Rank.S, "%s: a boss art with three or more waves is kept for boss fights" % kind)
+		ok(not arts.has(boss) and not EnemyArts.for_kind(kind, 3).has(boss), "%s: and no regular enemy gets it" % kind)
 	eq(EnemyArts.tier_of("map_2", 1), 1, "chapter one: tier 1")
 	eq(EnemyArts.tier_of("map_6", 1), 2, "chapter two: tier 2")
 	eq(EnemyArts.tier_of("map_9", 1), 3, "chapter three: tier 3")
@@ -158,7 +170,7 @@ func waves_and_clock() -> void:
 	b.realtime = true
 	var king := b.deployment.deploy_king(make(KingData, "King", 6) as KingData, Vector2i(8, 6))
 	var foe_d := make(EnemyData, "Sergeant", 20) as EnemyData
-	var quake: SkillData = EnemyArts.for_kind("brute", 2)[0]
+	var quake: SkillData = EnemyArts.for_boss("brute")  # Quake Ripple: three rings (a boss art), the wave rules in full
 	foe_d.skills_only = true
 	foe_d.skills.append(quake)
 	var foe := b.add_enemy(foe_d, Vector2i(8, 8))
@@ -278,6 +290,7 @@ func ai() -> void:
 	e_d.skills.append(EnemyArts.for_kind("scout", 1)[0])
 	var e := b2.add_enemy(e_d, Vector2i(8, 11))
 	b2.start()
+	e.add_status(BattleUnit.ROOT, 1)  # it cannot walk up to strike: the art is its way to reach him
 	b2.current = e
 	b2.acted = false
 	b2.moved = false

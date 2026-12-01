@@ -35,8 +35,8 @@ const WEIGHTS := {
 	"company": 0.3,  ## per ally within two tiles
 	"new_skill": 5.0,  ## a skill it has not used yet this battle (flavour)
 	"repeat": 3.0,  ## the skill it used last turn again (subtracted)
-	"art": 20.0,  ## casting one of its charged arts (EnemyArts) that catches at least one foe
-	"art_per_foe": 4.0,  ## and per foe its marks catch (each one has to move, or be hit)
+	"art": 8.0,  ## casting one of its charged arts (EnemyArts) that catches at least one foe
+	"art_per_foe": 2.5,  ## and per foe its marks catch (each one has to move, or be hit)
 	"break_charge": 25.0,  ## a blow on the back of a charging foe (it wipes the foe's marks)
 	"marked": 14.0,  ## ending the turn on tiles a charged attack of the other side has marked (subtracted, per mark; outside the clamp on place)
 }
@@ -136,7 +136,7 @@ static func _plan_start(battle: BattleController, bu: BattleUnit) -> Dictionary:
 	if not battle.acted:
 		search = cells
 	return {"best": best, "foes": foes, "origin": origin, "cells": search, "all_cells": cells, "costs": costs, "faces": faces, "ctx": ctx,
-		"turns": StanceRules.uses_facing(battle.geometry_of(bu))}  # only the styles that hit the way they face gain from choosing a direction
+		"turns": StanceRules.uses_facing(battle.geometry_of(bu)) or battle.skills_of(bu).any(func(s): return SkillShape.front_only(s))}  # the styles that hit the way they face, and physical skills (front and sides only), gain from choosing a direction
 
 
 ## Scores everything the unit could do from tile `c` (and, for the styles that hit the way they face, from each of the four directions).

@@ -129,22 +129,28 @@ Only the battle screen has it: the barracks, world map and base still need a mou
 promotes strategical movement... get bigger and harder to dodge and stronger as the story progresses"; "skill range... won't be by
 equipment anymore").**
 - **A skill's reach is its own** (`SkillShape`). Only the basic attack still follows the weapon style and stance. A skill without its own
-  shape hits one tile: physical skills within 2 steps, spells within 3 (rank C/B +1, A/S +2). The Abilities detail line says it
-  ("one tile, range 3"). Shapes a skill may name in its fx: tile, near, diamond, ring (a safe eye), box, boxring, cross, xcross, star,
+  shape hits one tile: physical skills within 2 steps **ahead or beside the user, never behind** (owner, Nov 30 2026: keep facing in
+  the tactics; the user may turn before it strikes), spells within 3 every way (rank C/B +1, A/S +2). The Abilities detail line says it
+  ("one tile, range 2, front and sides"). Shapes a skill may name in its fx: tile, near, diamond, ring (a safe eye), box, boxring, cross, xcross, star,
   checker, beam (from the user, any width), band (whole rows across the map), centred on the user or aimed, and **waves**: several marks,
   each with its own countdown a beat apart.
 - **Enemy arts** (`EnemyArts`, `data/skills/enemy_arts.json`): each kind has one charged art per tier, the enemies' alone (never on a relic
   or a party member). Chapter one = tier 1, chapter two = 2, chapter three = 3 (a replay at level 4-5 adds one; the Proving Grounds go by
-  level). Each tier covers more ground, has more waves, charges no slower and is a higher rank:
+  level). Each tier covers more ground, charges no slower and is a higher rank. **A regular enemy's art has at most two waves**
+  (owner, Nov 30 2026: "we will save the bullet hell fights for bosses"); enemies keep their instant physical skills beside it.
   | Kind | Tier 1 | Tier 2 | Tier 3 |
   |---|---|---|---|
-  | Watchman | Halberd Thrust: beam 4 | Phalanx Drive: beam 6 x 3 wide | Iron Tide: cross 7 each way, then the diagonals |
-  | Sergeant | Ground Pound: radius 2 round him | Quake Ripple: 3 rings running outward | Earthsplitter: square rings out to 6, then the middle again |
-  | Scout | Caltrop Toss: 3x3 checkerboard | Caltrop Field: 5x5, one colour then the other | Bolt Storm: 7x7, three volleys swapping colour |
+  | Watchman | Halberd Thrust: beam 4 | Phalanx Drive: beam 6 x 3 wide | Iron Tide: cross 5 each way, then the diagonals |
+  | Sergeant | Ground Pound: radius 2 round him | Quake Ring: a ring 2-3 out, safe beside him | Earthsplitter: 5x5 round him, then a square ring out to 4 |
+  | Scout | Caltrop Toss: 3x3 checkerboard | Caltrop Field: 5x5 checkerboard | Bolt Storm: 5x5, one colour then the other |
   | Rot-Hound | Pack Lunge: small cross | Howling Cross: star | Hunting Ground: cross 4, then the diagonals |
-  | Hound Alpha | Encircle: ring, safe inside | Encircle: ring, then the middle | Pack Ambush: ring, middle, ring |
+  | Hound Alpha | Encircle: ring, safe inside | Encircle: ring, then the middle | Pack Ambush: a bigger ring, then the middle |
   | Slime | Acid Puddle | Acid Spill | Acid Flood: pool, then a ring (poison) |
-  | Battle-Mage | Fire Pillar | Flame Rows: one row across the map, then three | Meteor Shower: three rows, then a great cross |
+  | Battle-Mage | Fire Pillar | Flame Row: one row across the map | Starfall: one row, then a cross 4 each way |
+
+  **Boss arts** (`EnemyArts.for_boss(kind)`, rank S, three or four waves; nobody has them until a boss fight is written): Quake Ripple
+  (three rings running outward), World Splitter (rings out to 6, then the middle again), Bolt Tempest (three volleys swapping colour),
+  Endless Hunt (ring, middle, ring), Meteor Shower (three rows, a great cross, then a star).
 - **Rules of an art:** it is always charged (classic battles too: it lands at the caster's next turn). Its countdown runs **only while one of
   its foes runs** (`foe_clock`), so the party always gets time to answer; it still lands at the caster's next turn at the latest. It costs
   no SP and rests (`cooldown`: usable every 2nd or 3rd turn); the unit card shows "ready" or "rests N". It never strikes the enemy's own
@@ -153,7 +159,7 @@ equipment anymore").**
   are plain red tiles. A shaped spell bursts across its tiles when it lands.
 - **Breaking a charge** (any charged skill, either side): a damaging blow on the **back** of a charging unit wipes all its marks
   ("Charge broken!"). A charging unit cannot turn, so running round it is the answer to an art you cannot step out of.
-- **The AI** throws an art when it can catch a foe (worth more the harder the marks are to leave), ends its turns off the other side's marks,
+- **The AI** mixes its instant skills and basic attacks with its art: it throws the art when it can catch a foe (worth more the harder the marks are to leave), ends its turns off the other side's marks,
   and goes for the back of a charging foe.
 - **Tests:** `tests/arts_check` (rules); `tests/arts_playtest` plays the story maps to the end with the computer on both sides and reports
   each art: cast, caught at cast, still there when it landed, damage (`-- only=map_8 party=6 runs=2 arts=0` for a run without arts).
