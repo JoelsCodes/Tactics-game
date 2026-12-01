@@ -332,8 +332,8 @@ func skill_formula() -> void:
 	b.moved = false
 	var r := b.perform(king, act, near.cell)
 	ok(r.ok, "a skill use runs through the battle")
-	# Pierce also reaches the foe behind; the aimed foe's hit uses the rolled multiplier (S is 3.0) at level 1
-	eq(r.hit_on(near).amount, DamageFormula.amount(king, near, act, 1, area, area.aim, 3.0), "the hit uses the rolled multiplier (S is 3.0) at the King's level 1")
+	# a skill's area is its own (SkillShape, owner Nov 30 2026: not the weapon's): the aimed foe's hit uses the rolled multiplier (S is 3.0) at level 1
+	eq(r.hit_on(near).amount, DamageFormula.amount(king, near, act, 1, r.area, r.area.aim, 3.0), "the hit uses the rolled multiplier (S is 3.0) at the King's level 1")
 	# basic attacks keep their formula: weapon + Attack - Defense, scaled by the stance percent
 	eq(DamageFormula.amount(king, near, BattleAction.attack(), 0, area, area.aim), StanceRules.scale_damage(maxi(1, w + atk - def), pct), "basic attack unchanged")
 

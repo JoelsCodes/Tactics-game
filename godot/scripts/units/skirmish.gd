@@ -34,13 +34,13 @@ static func setup(map_id: String, level: int) -> BattleSetup:
 	var i := 0
 	for e in sp["enemies"]:
 		i += 1
-		s.enemies.append([enemy(String(e["kind"]), map_id, i, lv), EnemyKinds.cell(e["at"])])
+		s.enemies.append([enemy(String(e["kind"]), map_id, i, lv, EnemyArts.tier_of(map_id, level)), EnemyKinds.cell(e["at"])])
 	s.objective = "Defeat every enemy"
 	return s
 
 
-## One of the Watch's kinds at `lv`.
-static func enemy(kind: String, map_id: String, i: int, lv: int) -> EnemyData:
+## One of the Watch's kinds at `lv`, with its charged arts of `tier` (EnemyArts; 0: none).
+static func enemy(kind: String, map_id: String, i: int, lv: int, tier := 0) -> EnemyData:
 	var k: Dictionary = EnemyKinds.KINDS[kind]
 	var e := EnemyData.new()
 	e.id = StringName("%s_%s_%d" % [map_id, kind, i])
@@ -51,6 +51,8 @@ static func enemy(kind: String, map_id: String, i: int, lv: int) -> EnemyData:
 		var s := SkillLibrary.find(sk)
 		if s != null:
 			e.skills.append(s)
+	if tier > 0:
+		e.skills.append_array(EnemyArts.for_kind(kind, tier))
 	e.exp_reward = int(k.exp)
 	var style := WeaponStyle.new()
 	style.geometry = TacticalMath.Geometry.ROOK

@@ -293,7 +293,7 @@ func show_detail(a: BattleAction) -> void:
 	detail_fav.add_theme_color_override("font_color", Color("#ffd86a") if fav else HudStyle.MUTED)
 	detail_rank.text = SkillCollection.rank_letter(s)
 	detail_rank.add_theme_color_override("font_color", SkillCollection.rank_color(s).lightened(0.2))
-	detail_kind.text = "%s  ·  %s" % [SkillCollection.kind_line(s), "free" if a.sp_cost() == 0 else "%d SP" % a.sp_cost()]
+	detail_kind.text = "%s  ·  %s  ·  %s" % [SkillCollection.kind_line(s), "free" if a.sp_cost() == 0 else "%d SP" % a.sp_cost(), SkillShape.describe(s)]  # its own reach (not the weapon's)
 	detail_kind.add_theme_color_override("font_color", SkillCollection.category_color(s.category))
 	detail_text.text = SkillCollection.describe(s)
 	var level := m.level if m != null else 0

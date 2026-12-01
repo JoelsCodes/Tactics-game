@@ -35,6 +35,10 @@ const WEIGHTS := {
 	"company": 0.3,  ## per ally within two tiles
 	"new_skill": 5.0,  ## a skill it has not used yet this battle (flavour)
 	"repeat": 3.0,  ## the skill it used last turn again (subtracted)
+	"art": 20.0,  ## casting one of its charged arts (EnemyArts) that catches at least one foe
+	"art_per_foe": 4.0,  ## and per foe its marks catch (each one has to move, or be hit)
+	"break_charge": 25.0,  ## a blow on the back of a charging foe (it wipes the foe's marks)
+	"marked": 14.0,  ## ending the turn on tiles a charged attack of the other side has marked (subtracted, per mark; outside the clamp on place)
 }
 const ROLE_DANGER := {"caster": 1.8, "support": 1.8, "skirmisher": 1.2, "guardian": 0.7, "brute": 0.6}  ## how much each role minds standing in harm's way
 
@@ -208,7 +212,7 @@ static func _approach_score(dm: MovementRange, bu: BattleUnit, c: Vector2i, walk
 		left += 2.0  # (a unit standing next to a foe it cannot hit, facing the wrong way, must move to turn: guarding forever would be a stalemate)
 	var role: String = (bu.data as EnemyData).ai_role if bu.data is EnemyData else ""
 	var shy := 1.0 if role in ["caster", "support"] else 0.0  # only the ones that fight from a distance care where they stand while closing in
-	return left + WEIGHTS.walk * walked + _danger(battle, bu, c, ctx.foes) * WEIGHTS.danger * shy * bu.ai_danger_scale
+	return left + WEIGHTS.walk * walked + _danger(battle, bu, c, ctx.foes) * WEIGHTS.danger * shy * bu.ai_danger_scale + marked(battle, bu, c) * WEIGHTS.marked
 
 
 ## A confused unit: a random tile it can reach, then a random action it can afford at a random aim that touches somebody (friend or foe).
@@ -367,6 +371,7 @@ static func _position(battle: BattleController, bu: BattleUnit, cell: Vector2i, 
 			if absi(f.cell.x - cell.x) + absi(f.cell.y - cell.y) <= 2:
 				v -= 3.0
 	v = clampf(v, -6.0, 4.0)  # where it stands can tip a close call, never talk it out of a good attack (a hurt unit that only runs is a stalemate)
+	v -= marked(battle, bu, cell) * WEIGHTS.marked  # but standing where a charge will land is never worth it
 	cache[cell] = v
 	return v
 
@@ -385,6 +390,11 @@ static func _try_from(battle: BattleController, bu: BattleUnit, cell: Vector2i, 
 	for a in battle.actions(bu):
 		if bu.sp < a.sp_cost() or (DamageFormula.effect_of(a.category()) == DamageFormula.Effect.NONE and not SkillFx.has(a.skill)):
 			continue
+		if battle.resting(bu, a.skill) > 0:
+			continue
+		var charged := a.skill != null and battle._charged(a.skill)
+		var shaped := a.skill != null and SkillShape.has_shape(a.skill)
+		var far := _shape_reach(a.skill) if shaped else 0
 		var flavour := 0.0
 		if a.skill != null:  # it likes to use all it has: new skills are fun, the same one again is dull
 			var used := int(bu.ai_used.get(a.skill.display_name, 0))
@@ -403,6 +413,14 @@ static func _try_from(battle: BattleController, bu: BattleUnit, cell: Vector2i, 
 		# once whether anyone stands in them, and only score the aims where someone does (most aims from most tiles reach nobody)
 		var shared := is_shared and SkillFx.num(a.skill, "blast") <= 0
 		for aim in aims:
+			if shaped and not SkillShape.centred_on_self(SkillShape.waves(a.skill)[0]) and far < 999:  # a big area aimed where no foe is near cannot hit
+				var any := false
+				for f in ctx.foes:
+					if maxi(absi(f.cell.x - aim.x), absi(f.cell.y - aim.y)) <= far:
+						any = true
+						break
+				if not any:
+					continue
 			if shared:
 				if not reach.has(aim):
 					reach[aim] = StyleResolver.affected(battle.grid, bu.cell, battle.geometry_of(bu), bu.stance(), bu.facing, aim, aims)
@@ -417,6 +435,14 @@ static func _try_from(battle: BattleController, bu: BattleUnit, cell: Vector2i, 
 			var first: BattleUnit = r.hits[0].target
 			if not r.hits[0].heal and first != bu:  # a blow that is likelier to land is worth more: behind the target beats in front of it
 				base *= battle.hit_percent_for(bu, first, a) / 100.0
+			for h in r.hits:  # a blow on the back of a charging foe breaks its charge (BattleController._break_charges): well worth the run
+				if not h.heal and h.target.team != bu.team and battle.is_charging(h.target) and BattleController.angle_of(bu, h.target) == BattleController.Angle.BACK:
+					base += WEIGHTS.break_charge
+			if charged:  # it lands later: worth what the targets are unlikely to dodge, plus the ground it takes from them
+				var caught := r.hits.filter(func(h): return not h.heal and h.target.team != bu.team).size()
+				base = base * _dodge_factor(battle, bu, r) + WEIGHTS.art_per_foe * caught
+				if EnemyArts.is_art(a.skill) and caught > 0:  # an enemy's art is what it is there for: it uses it whenever it can catch someone
+					base += WEIGHTS.art
 			var s := base + flavour + place - a.sp_cost() * WEIGHTS.sp - walk_cost * WEIGHTS.walk
 			if not best.acts() or s > best.score:
 				best.score = s
@@ -428,6 +454,58 @@ static func _try_from(battle: BattleController, bu: BattleUnit, cell: Vector2i, 
 		battle.grid.move_occupant(bu, origin)
 		bu.cell = origin
 	bu.facing = old_face
+
+
+## How many waiting charges would strike `bu` on `cell`: the other side's, and its own side's when they hit everyone.
+static func marked(battle: BattleController, bu: BattleUnit, cell: Vector2i) -> int:
+	var n := 0
+	for t in battle.telegraphs:
+		var u: BattleUnit = t.user
+		if u == bu or (u.team == bu.team and t.action.skill != null and t.action.skill.enemies_only):
+			continue
+		if (t.tiles as Array).has(cell):
+			n += 1
+	return n
+
+
+## How far past its aimed tile (or its user) a shaped skill reaches: aims with no foe this close cannot hit anyone.
+static func _shape_reach(skill: SkillData) -> int:
+	var far := 1
+	for p in SkillShape.waves(skill):
+		var sh := String(p.get("shape", SkillShape.shape_of(skill)))
+		if sh == "band":
+			return 999
+		var size := int(p.get("size", 1))
+		if sh in ["diamond", "ring", "cross", "xcross", "star", "beam"]:
+			far = maxi(far, size + int(p.get("width", 1)) / 2)
+		else:
+			far = maxi(far, size * 2)
+	return far
+
+
+## A charged attack lands later: a foe can step out. Its worth is cut by how easy that is: the share of the ground round each target the
+## marks cover (a big or many-waved area is hard to leave; a small one is easy).
+static func _dodge_factor(battle: BattleController, bu: BattleUnit, r: ActionResult) -> float:
+	var cover := {}
+	for c in r.area.tiles:
+		cover[c] = true
+	var total := 0.0
+	var n := 0
+	for h in r.hits:
+		if h.heal or h.target.team == bu.team:
+			continue
+		var near := 0
+		var hit := 0
+		for dy in range(-2, 3):
+			for dx in range(-2 + absi(dy), 3 - absi(dy)):
+				var c: Vector2i = h.target.cell + Vector2i(dx, dy)
+				if battle.grid.can_stand(c) or c == h.target.cell:
+					near += 1
+					if cover.has(c):
+						hit += 1
+		total += 0.2 + 0.7 * float(hit) / maxi(near, 1)
+		n += 1
+	return total / n if n > 0 else 1.0
 
 
 static func _foes(battle: BattleController, bu: BattleUnit) -> Array[BattleUnit]:

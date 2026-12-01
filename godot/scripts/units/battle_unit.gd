@@ -48,6 +48,7 @@ var ai_stuck := 0  ## turns in a row it could do nothing about a foe next to it 
 var ai_danger_scale := 1.0  ## how much the AI minds standing in harm's way (1 = as written; the balance simulator's party uses less: people trade blows)
 var fled := false  ## left the fight alive (BattleController.fleeing): counts as beaten, never knocked out
 var tick_notes: Array[String] = []  ## what burn and regen did at the end of its last turn (shown on screen)
+var cooldowns := {}  ## skill id -> its user's turns before it can be used again (BattleController._rest)
 var statuses := {}  ## status -> turns left; each one ticks down at the end of this unit's own turn
 var buffs := {}  ## StatModifier.Stat -> [percent, turns left]: a stat raised for some of its turns (Chance!)
 var last_poison := 0  ## HP the poison took at the end of its last turn (shown on screen)

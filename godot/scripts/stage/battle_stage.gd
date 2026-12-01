@@ -101,8 +101,14 @@ func _ready() -> void:
 	battle.telegraph_set.connect(func(u, tiles):
 		show_warnings()
 		if battle.realtime and battle.telegraphs.size() > 0 and is_finite(float(battle.telegraphs[-1].get("time", INF))):
-			var t: Dictionary = battle.telegraphs[-1]
-			hud.say("%s charges %s: it lands in %.1f seconds of anyone's run, or on %s's next turn. Get off the red tiles!" % [u.data.display_name, t.action.display_name(), float(t.time), u.data.display_name])
+			var mine: Array = battle.telegraphs.filter(func(o): return o.user == u)
+			var t: Dictionary = mine[0] if not mine.is_empty() else battle.telegraphs[-1]
+			if t.get("foe_clock", false):  # an enemy art: its clock runs only while the party runs (EnemyArts)
+				var waves := int(t.get("waves", 1))
+				hud.say("%s charges %s: it lands after %.1f seconds of your running, or on %s's next turn%s. Get off the red tiles!" % [u.data.display_name,
+					t.action.display_name(), float(t.time), u.data.display_name, (", in %d waves (the bright ones first)" % waves) if waves > 1 else ""])
+			else:
+				hud.say("%s charges %s: it lands in %.1f seconds of anyone's run, or on %s's next turn. Get off the red tiles!" % [u.data.display_name, t.action.display_name(), float(t.time), u.data.display_name])
 			_float(u, "Charging! %.1fs" % float(t.time), Color(1.0, 0.6, 0.3), true)
 		else:
 			hud.say("%s begins a judgment: leave the marked ground!" % u.data.display_name)
@@ -112,6 +118,10 @@ func _ready() -> void:
 				CombatAudio.play(self, "charge_start")
 			CombatAudio.play_later(self, "warning", 0.35 if battle.realtime else 0.0)
 			hud.callouts.callout("DANGER", Color("#ff5a4a"), 52))
+	battle.charge_broken.connect(func(u):
+		show_warnings()
+		_float(u, "Charge broken!", Color(1.0, 0.85, 0.4), true)
+		hud.say("%s was struck from behind: its charge is broken!" % u.data.display_name))
 	battle.sword_dropped.connect(_on_sword_dropped)
 	battle.relic_dropped.connect(_on_relic_dropped)
 	battle.drop_chapter = 1  # which skill ranks relics can carry (RelicDrop.player_top_rank)
@@ -793,7 +803,7 @@ func line_bolt(t: Dictionary) -> bool:
 ## A square spell going off: its look bursts across the marked tiles, whether or not anyone is still on them. Returns whether it did.
 func square_blast(t: Dictionary) -> bool:
 	var a: BattleAction = t.action
-	if a.skill == null or SkillFx.num(a.skill, "square") <= 0 or feedback == null or feedback.fx_root == null or board == null or t.tiles.is_empty():
+	if a.skill == null or (SkillFx.num(a.skill, "square") <= 0 and not SkillShape.has_shape(a.skill)) or feedback == null or feedback.fx_root == null or board == null or t.tiles.is_empty():
 		return false
 	var look := SkillLook.art(a.skill)
 	if look == "":
@@ -813,11 +823,15 @@ func square_blast(t: Dictionary) -> bool:
 func show_warnings() -> void:
 	var tiles := []
 	var curtained := []
+	var next_wave := {}  ## caster -> its soonest mark: only that one gets the curtain of light; the waves after it show as plain red tiles
+	for t in battle.telegraphs:
+		if not next_wave.has(t.user):
+			next_wave[t.user] = t
 	for t in battle.telegraphs:
 		for c in t.tiles:
 			if not tiles.has(c):
 				tiles.append(c)
-			if wants_curtain(t.get("action")) and not curtained.has(c):
+			if wants_curtain(t.get("action")) and next_wave[t.user] == t and not curtained.has(c):
 				curtained.append(c)
 	highlights.show_cells(TileHighlights.Kind.WARNING, tiles, curtained)
 

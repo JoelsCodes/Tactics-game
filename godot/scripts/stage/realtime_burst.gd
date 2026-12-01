@@ -733,7 +733,7 @@ func _wedge(col: Color) -> MeshInstance3D:
 # ---------- charged spells ----------
 
 func _tick_charges(delta: float) -> void:
-	var due := battle.tick_charges(delta)
+	var due := battle.tick_charges(delta, battle.current)  # an enemy art counts down only while its foes run
 	if not due.is_empty():
 		_land(due)
 
@@ -757,8 +757,10 @@ func _land(due: Array) -> void:
 ## The countdown over each charging caster's head.
 func _sync_charges() -> void:
 	var live := []
-	for t in battle.telegraphs:
-		if t.has("time") and is_finite(float(t.time)):
+	var seen_users := []
+	for t in battle.telegraphs:  # one label per caster: its soonest wave (the label says how many follow)
+		if t.has("time") and is_finite(float(t.time)) and not seen_users.has(t.user):
+			seen_users.append(t.user)
 			live.append(t)
 	for pair in _charge_labels.duplicate():
 		if not live.has(pair[0]) or not is_instance_valid(pair[1]):
@@ -785,7 +787,8 @@ func _sync_charges() -> void:
 		if v:
 			found.position = v.position + Vector3(0, v.head_height() + 0.55, 0)
 		var name: String = t.action.display_name() if t.action != null else "Spell"
-		found.text = "%s  %.1fs" % [name, maxf(0.0, float(t.time))]
+		var more := battle.telegraphs.filter(func(o): return o.user == t.user and o != t).size()
+		found.text = "%s  %.1fs%s" % [name, maxf(0.0, float(t.time)), ("  +%d wave%s" % [more, "" if more == 1 else "s"]) if more > 0 else ""]
 
 
 # ---------- enemy turns in real time ----------

@@ -117,6 +117,11 @@ func show_unit(bu: BattleUnit) -> void:
 	for st in bu.statuses:  # ailments and boosts, each with the turns it has left
 		var good: bool = st in [BattleUnit.REGEN, BattleUnit.WARD, BattleUnit.HASTE]
 		_chip("%s %d" % [SkillFx.status_label(String(st)), int(bu.statuses[st])], HudStyle.HP if good else Color("#ffb86b"))
+	if d is EnemyData and not bu.is_down():  # its charged arts (EnemyArts): ready, or how many of its turns it still rests
+		for s in (d as EnemyData).skills:
+			if EnemyArts.is_art(s):
+				var rest := int(bu.cooldowns.get(s.id, 0))
+				_chip("%s: %s" % [s.display_name, "ready" if rest <= 0 else "rests %d" % rest], HudStyle.ENEMY if rest <= 0 else Color("#9aa4b4"))
 	if bu.is_down():
 		_chip("Knocked out", HudStyle.ENEMY)
 	if bu.sp < bu.max_sp() / 4 and not bu.is_down():

@@ -27,7 +27,7 @@ func _ready() -> void:
 			only = a.trim_prefix("only=")
 	Engine.time_scale = 8.0
 	for b in battles():
-		if only == "" or String(b[0]).begins_with(only):
+		if (only == "" and String(b[0]).begins_with("map_")) or (only != "" and String(b[0]).begins_with(only)):  # by default the story's maps only (owner, Nov 30 2026); only=pg_ for the Proving Grounds
 			await play(b[0], b[1])
 	Engine.time_scale = 1.0
 	print("all battles checks: %d run, %d failed" % [count, fails])
@@ -63,15 +63,18 @@ func play(title: String, build: Callable) -> void:
 	var seen: BattleUnit = null
 	var since := Time.get_ticks_msec()
 	var driven := false
+	var started := [0]
+	s.battle.turn_started.connect(func(_u): started[0] += 1)
 	while turns < TURNS and s.mode != BattleStage.Mode.OVER:
 		await get_tree().process_frame
 		var bu := s.battle.current
-		if bu != seen:
+		if bu != seen or started[0] > 0:  # a new turn (the same unit may get two in a row: count the turns that start)
+			started[0] = 0
 			seen = bu
 			turns += 1
 			driven = false
 			since = Time.get_ticks_msec()
-		if bu != null and not driven and bu.team == 0 and not bu.is_unruly() and s.mode in [BattleStage.Mode.MOVE, BattleStage.Mode.IDLE]:
+		if bu != null and not driven and bu.team == 0 and not bu.is_unruly() and s.mode in [BattleStage.Mode.MOVE, BattleStage.Mode.IDLE] and s.rt.unit == bu:  # the turn is fully set up (its burst began)
 			driven = true  # the computer plays the party too, through the same turn the enemies use
 			s.rt.finish()
 			s.highlights.clear_all()

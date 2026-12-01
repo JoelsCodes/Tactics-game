@@ -119,11 +119,13 @@ func turns_after_walking() -> void:
 	ok(king.hp < hp, "and the strike lands")
 	# already lined up with the King: no walk, no turn
 	var t2 := setup(Vector2i(5, 5), [[make(KingData, "King"), Vector2i(5, 8)]], style(TacticalMath.Geometry.ROOK, 1, WeaponStyle.Stance.IMPACT))
+	(t2[1].data as EnemyData).skills_only = true  # the weapon style alone: its skills reach 2 tiles any way (SkillShape) and would change the walk
 	var p2 := EnemyAI.plan(t2[0], t2[1])
 	ok(not p2.moves() and p2.face == Vector2i.ZERO, "in reach already: no walk, no turn")
 	# standing still it can turn too: placed facing away, a Rook that cannot walk turns toward the King instead
 	var t3 := setup(Vector2i(5, 5), [[make(KingData, "King"), Vector2i(5, 8)]], style(TacticalMath.Geometry.ROOK, 1, WeaponStyle.Stance.IMPACT))
 	var foe3: BattleUnit = t3[1]
+	(foe3.data as EnemyData).skills_only = true  # the weapon style alone: its skills reach 2 tiles any way (SkillShape) and would change the walk
 	foe3.data.stats.move = 1
 	foe3.facing = Vector2i(0, -1)
 	var p3 := EnemyAI.plan(t3[0], foe3)
@@ -136,6 +138,7 @@ func turns_after_walking() -> void:
 func priorities() -> void:
 	# two humans side by side: a Pawn's Axe (the front tile and both forward diagonals) that hits both beats hitting one
 	var t0 := setup(Vector2i(5, 5), [[make(KingData, "King"), Vector2i(5, 6)], [make(CoCaptainData, "Cap"), Vector2i(4, 6)]], style(TacticalMath.Geometry.PAWN, 1, WeaponStyle.Stance.AXE))
+	(t0[1].data as EnemyData).skills_only = true  # the weapon style alone: its skills reach 2 tiles any way (SkillShape) and would change the walk
 	var p0 := EnemyAI.plan(t0[0], t0[1])
 	var both := 0
 	var c0: BattleController = t0[0]
@@ -188,6 +191,7 @@ func walking() -> void:
 	var b: BattleController = t[0]
 	var foe: BattleUnit = t[1]
 	var king: BattleUnit = t[2][0]
+	(foe.data as EnemyData).skills_only = true  # the weapon style alone: its skills reach 2 tiles any way (SkillShape) and would change the walk
 	var p := EnemyAI.plan(b, foe)
 	ok(p.moves() and p.acts(), "walks and strikes")
 	ok(Vector2(p.move_to - king.cell).length() < 1.5, "ends next to the target")

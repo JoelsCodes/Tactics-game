@@ -245,7 +245,9 @@ func audio_files() -> void:
 
 func make_stage() -> BattleStage:
 	BattleStage.pending_game = TestBattles.chamber_game(TestBattles.game())
+	EnemyArts.enabled = false  # the enemies' charged arts are not what this checks (the party here only waits)
 	BattleStage.pending_setup = WorldData.setup_for("pg_1", 1)  # a map played from the world map
+	EnemyArts.enabled = true
 	var s: BattleStage = load("res://scenes/battle.tscn").instantiate()
 	s.enemy_delay = 0.0
 	s.animate = false
@@ -260,6 +262,8 @@ func until_king(s: BattleStage) -> BattleUnit:
 	var guard := 0
 	while s.battle.current != king and guard < 200:
 		guard += 1
+		for u in s.battle.deployment.field_units():  # the party here only waits: it is kept standing while the enemies play their turns
+			u.hp = u.max_hp()
 		if s.battle.current != null and s.battle.current.team == 0:
 			s.end_turn()
 		await get_tree().process_frame

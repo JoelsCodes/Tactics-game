@@ -39,6 +39,8 @@ signal unit_fled(unit: BattleUnit)
 signal battle_ended(outcome: Outcome)
 signal telegraph_set(user: BattleUnit, tiles: Array)  ## a telegraphed attack was aimed: its tiles are marked until it lands
 signal telegraph_landed(user: BattleUnit, tiles: Array)
+## A charging unit was struck from behind: every mark it had down is gone (owner's brief, Nov 30 2026: movement that pays; see _break_charges).
+signal charge_broken(user: BattleUnit)
 
 enum Outcome { ONGOING, WON, LOST }
 
@@ -137,6 +139,7 @@ var fleeing := {}
 var telegraphs: Array = []  ## charged attacks waiting for their caster's next turn: {user, action, aim, tiles, time (seconds left in a real-time battle, INF otherwise)}
 var _landing := false
 var _land_from := TacticalGrid.NO_CELL  ## while a charge lands: where its caster stood when it began (line skills fire from there)
+var _land_tiles: Array = []  ## while a charge lands: the tiles it marked when it was cast (it lands on exactly those)
 ## Skills every unit has in this battle on top of its own (BattleSetup.test_skills: the real-time test duel's line skills).
 var extra_skills: Array[SkillData] = []
 var enemy_extra_skills: Array[SkillData] = []  ## the same for the enemies alone (the test duel's square spell)
@@ -209,6 +212,10 @@ func next_turn() -> BattleUnit:
 	summary.turns += 1
 	summary.line(current).turns += 1
 	current.guarding = false  # a Defend lasts until the unit's own next turn
+	for k in current.cooldowns.keys():  # an art rests one more of its user's turns
+		current.cooldowns[k] = int(current.cooldowns[k]) - 1
+		if int(current.cooldowns[k]) <= 0:
+			current.cooldowns.erase(k)
 	var l := current.data.loadout
 	if l:
 		current.sp = maxi(0, current.sp - l.sp_drain_per_turn())
@@ -431,8 +438,9 @@ func footprint(bu: BattleUnit, action: BattleAction) -> GeometryPattern:
 
 
 ## Whether the action follows the weapon style and stance (the basic attack and Physical skills) rather than the bare footprint.
+## (owner, Nov 30 2026: skill range no longer comes from the equipment) Only the basic attack does: every skill has its own reach and shape (SkillShape).
 func is_styled(action: BattleAction) -> bool:
-	return (action.skill == null or action.skill.is_physical()) and SkillFx.num(action.skill, "line") <= 0 and SkillFx.num(action.skill, "square") <= 0
+	return action.skill == null
 
 
 ## A straight-line skill (fx "line": N tiles): it fires along one of the four board directions from the user and hits everyone on the
@@ -513,6 +521,56 @@ func _square_area(bu: BattleUnit, n: int, aim: Vector2i) -> TargetArea:
 	return area
 
 
+## A skill's own area (SkillShape) aimed at `aim`: every wave together. Empty when `aim` is not one it can be aimed at. A shape set on the user
+## (a shockwave) never hits the user; a single-tile skill hits the aimed tile.
+func shape_area(bu: BattleUnit, skill: SkillData, aim: Vector2i, known_aimable: Variant = null) -> TargetArea:
+	var area := TargetArea.new()
+	area.origin = bu.cell
+	area.aim = aim
+	var aimable: Array = known_aimable if known_aimable != null else SkillShape.aims(grid, skill, bu.cell)
+	if not aimable.has(aim):
+		return area
+	var single := SkillShape.shape_of(skill) in ["tile", "near"] and not SkillShape.has_shape(skill)
+	for t in SkillShape.all_tiles(grid, skill, bu.cell, aim):
+		if t != bu.cell or single:
+			area.tiles.append(t)
+	for t in area.tiles:
+		if grid.is_occupied(t):
+			area.occupants.append(grid.occupant(t))
+	return area
+
+
+## A charge landing: exactly the tiles it marked (the caster's own tile never).
+func _marked_area(bu: BattleUnit, aim: Vector2i) -> TargetArea:
+	var area := TargetArea.new()
+	area.origin = _land_from if _land_from != TacticalGrid.NO_CELL else bu.cell
+	area.aim = aim
+	for t in _land_tiles:
+		if t != bu.cell:
+			area.tiles.append(t)
+			if grid.is_occupied(t):
+				area.occupants.append(grid.occupant(t))
+	return area
+
+
+## The marks a charged skill puts down: one per wave, each with its tiles and its delay after the first (SkillShape.waves).
+func charge_marks(bu: BattleUnit, skill: SkillData, aim: Vector2i, first_tiles: Array) -> Array:
+	if not SkillShape.has_shape(skill):
+		return [{"tiles": first_tiles, "delay": 0.0}]
+	var out := []
+	for p in SkillShape.waves(skill):
+		var tl: Array = SkillShape.tiles(grid, p, bu.cell, aim, SkillShape.shape_of(skill)).filter(func(t): return t != bu.cell)
+		out.append({"tiles": tl, "delay": float(p.get("delay", 0.0))})
+	return out
+
+
+## Turns a skill must still rest after use (fx "cooldown": the enemies' arts), or 0.
+func resting(bu: BattleUnit, skill: SkillData) -> int:
+	if skill == null:
+		return 0
+	return int(bu.cooldowns.get(skill.id, 0))
+
+
 ## The unit's weapon style geometry (King without a style).
 func geometry_of(bu: BattleUnit) -> TacticalMath.Geometry:
 	return bu.style().geometry if bu.style() else TacticalMath.Geometry.KING
@@ -532,7 +590,7 @@ func highlights(bu: BattleUnit, action: BattleAction) -> Array[Vector2i]:
 		return _square_aims(bu, SkillFx.num(action.skill, "range", 5))
 	if is_styled(action):
 		return StyleResolver.targetable(grid, bu.cell, geometry_of(bu), bu.stance(), bu.facing)
-	return GeometryResolver.targetable(grid, bu.cell, footprint(bu, action))
+	return SkillShape.aims(grid, action.skill, bu.cell)
 
 
 ## SP an action spends: its cost, or everything left for the SP Finisher (healing proficiency).
@@ -562,6 +620,8 @@ func action_error(bu: BattleUnit, action: BattleAction, aim: Vector2i) -> String
 		return ""
 	if action.skill != null and not skills_of(bu).has(action.skill):
 		return "skill not available"
+	if resting(bu, action.skill) > 0:
+		return "resting (%d more turn%s)" % [resting(bu, action.skill), "" if resting(bu, action.skill) == 1 else "s"]
 	if action.skill != null and bu.has_status(BattleUnit.SILENCE):
 		return "silenced"
 	if action.skill != null and action.skill.support == "sp_finisher":
@@ -627,6 +687,8 @@ func preview(bu: BattleUnit, action: BattleAction, aim: Vector2i, mult := -1.0, 
 		r.area.aim = bu.cell
 		r.area.tiles = [bu.cell]
 		r.area.occupants = [bu]
+	elif _landing and not _land_tiles.is_empty():
+		r.area = _marked_area(bu, aim)
 	elif SkillFx.num(action.skill, "line") > 0:
 		r.area = _line_area(bu, SkillFx.num(action.skill, "line"), aim)
 	elif SkillFx.num(action.skill, "square") > 0:
@@ -636,8 +698,8 @@ func preview(bu: BattleUnit, action: BattleAction, aim: Vector2i, mult := -1.0, 
 	elif is_styled(action):
 		r.area = StyleResolver.affected(grid, bu.cell, geometry_of(bu), bu.stance(), bu.facing, aim, known_aimable)
 	else:
-		r.area = GeometryResolver.affected(grid, bu.cell, footprint(bu, action), aim, known_aimable)
-	if not r.area.is_empty() and SkillFx.num(action.skill, "blast") > 0:  # a blast also reaches the tiles around the aimed one
+		r.area = shape_area(bu, action.skill, aim, known_aimable)
+	if not r.area.is_empty() and SkillFx.num(action.skill, "blast") > 0 and not (_landing and not _land_tiles.is_empty()):  # a blast also reaches the tiles around the aimed one
 		for c in SkillFx.blast_tiles(grid, r.area.aim, SkillFx.num(action.skill, "blast")):
 			if c != bu.cell and not r.area.tiles.has(c):
 				r.area.tiles.append(c)
@@ -704,9 +766,18 @@ func perform(bu: BattleUnit, action: BattleAction, aim: Vector2i) -> ActionResul
 			bu.facing = dir_toward(bu.cell, aim)
 			bu.look = Vector2.ZERO
 			unit_faced.emit(bu)
-		telegraphs.append({"user": bu, "action": action, "aim": aim, "tiles": pre.area.tiles.duplicate(), "origin": bu.cell,
-			"time": RealtimeRules.charge_seconds(action.skill) if realtime else INF, "total": RealtimeRules.charge_seconds(action.skill) if realtime else INF})
-		telegraph_set.emit(bu, pre.area.tiles)
+		var marks := charge_marks(bu, action.skill, aim, pre.area.tiles.duplicate())
+		var all_tiles := []
+		for i in marks.size():
+			var secs: float = RealtimeRules.charge_seconds(action.skill) + float(marks[i].delay) if realtime else INF
+			# an enemy art's countdown runs only while its foes run (EnemyArts): the side it threatens always gets the time to move
+			telegraphs.append({"user": bu, "action": action, "aim": aim, "tiles": marks[i].tiles, "origin": bu.cell, "time": secs, "total": secs,
+				"wave": i, "waves": marks.size(), "foe_clock": EnemyArts.is_art(action.skill)})
+			for c in marks[i].tiles:
+				if not all_tiles.has(c):
+					all_tiles.append(c)
+		_rest(bu, action.skill)
+		telegraph_set.emit(bu, all_tiles)
 		pre.hits.clear()
 		pre.ok = true
 		return pre
@@ -746,6 +817,8 @@ func perform(bu: BattleUnit, action: BattleAction, aim: Vector2i) -> ActionResul
 		surge_unit = null  # spent on this blow
 	bu.sp -= r.sp_spent  # in a classic battle attacking does not turn the unit: its facing is its last step (or where it was placed)
 	acted = true
+	if not _landing:
+		_rest(bu, action.skill)
 	if realtime and not _landing and not (action.skill != null and action.skill.hop):  # a landing charge already faces its spell
 		_turn_to(bu, aim)
 	if action.skill != null and action.skill.hop:
@@ -781,6 +854,8 @@ func perform(bu: BattleUnit, action: BattleAction, aim: Vector2i) -> ActionResul
 	_slow_hits(action, r)
 	_retreat(bu, action, aim, r)
 	_inflict(bu, action, r)
+	if not _landing:
+		_break_charges(bu, r)
 	var carried := action.skill != null and bu.data.loadout != null and bu.data.loadout.skills().has(action.skill)  # an equipped relic carries it
 	var learned := bu.data.skill_tree != null and action.skill != null and bu.data.skill_tree.can_use(action.skill)
 	if action.skill != null and carried and not learned:
@@ -854,6 +929,27 @@ func _flank_followups(bu: BattleUnit, r: ActionResult) -> void:
 			r.followups.append(fu)
 
 
+## Breaking a charge: a charging unit cannot turn, so a foe that runs round behind it and lands a damaging blow on its back breaks its
+## concentration: every mark it has down is wiped, unlanded (its cooldown is still spent). Real-time battles read the back from its tracked look.
+func _break_charges(bu: BattleUnit, r: ActionResult) -> void:
+	for h in r.hits:
+		var t := h.target
+		if h.missed or h.heal or h.amount <= 0 or t.team == bu.team or t.is_down() or not is_charging(t):
+			continue
+		if angle_of(bu, t) != Angle.BACK:
+			continue
+		for m in telegraphs.filter(func(x): return x.user == t):
+			telegraphs.erase(m)
+		h.notes.append("Charge broken!")
+		charge_broken.emit(t)
+
+
+## A skill with a cooldown (fx "cooldown": N) cannot be used again for N - 1 of its user's turns.
+func _rest(bu: BattleUnit, skill: SkillData) -> void:
+	if skill != null and SkillFx.num(skill, "cooldown") > 0:
+		bu.cooldowns[skill.id] = SkillFx.num(skill, "cooldown")
+
+
 ## Lands every telegraphed attack `bu` charged on its last turn (call at the start of its turn); returns what each one did.
 ## A caster charging a spell is locked (owner, Nov 27 2026): casting ends its turn facing the spell, and until the spell goes off (by its
 ## countdown, or at the start of the caster's next turn, which it then plays as usual) it cannot walk, run, roll or turn.
@@ -870,10 +966,12 @@ func land_telegraphs(bu: BattleUnit) -> Array[ActionResult]:
 		var was := acted
 		_landing = true
 		_land_from = t.get("origin", TacticalGrid.NO_CELL)
+		_land_tiles = t.get("tiles", [])
 		acted = false
 		var r := perform(bu, t.action, t.aim)
 		_landing = false
 		_land_from = TacticalGrid.NO_CELL
+		_land_tiles = []
 		acted = was
 		bu.sp += r.sp_spent  # it was paid for when the aim was marked
 		telegraph_landed.emit(bu, t.tiles)
@@ -887,13 +985,16 @@ func land_telegraphs(bu: BattleUnit) -> Array[ActionResult]:
 func _charged(skill: SkillData) -> bool:
 	if skill == null:
 		return false
-	return SkillFx.flag(skill, "telegraph") or (realtime and RealtimeRules.charges(skill))
+	return SkillFx.flag(skill, "telegraph") or EnemyArts.is_art(skill) or (realtime and RealtimeRules.charges(skill))
 
 
 ## Runs the charges' countdowns by `delta` seconds of burst time; returns the ones that are due, oldest first (the stage lands them).
-func tick_charges(delta: float) -> Array:
+## `runner`: the unit whose run the time belongs to; an enemy art (foe_clock) only counts down while one of its caster's foes runs.
+func tick_charges(delta: float, runner: BattleUnit = null) -> Array:
 	var due := []
 	for t in telegraphs:
+		if t.get("foe_clock", false) and runner != null and runner.team == (t.user as BattleUnit).team:
+			continue
 		if t.has("time") and is_finite(float(t.time)):
 			t.time = float(t.time) - delta
 			if float(t.time) <= 0.0:
@@ -912,10 +1013,12 @@ func land_charge(t: Dictionary) -> ActionResult:
 	var keep := {"acted": acted, "moved": moved, "walked": walked, "budget": walk_budget}
 	_landing = true
 	_land_from = t.get("origin", TacticalGrid.NO_CELL)
+	_land_tiles = t.get("tiles", [])
 	acted = false
 	var r := perform(bu, t.action, t.aim)
 	_landing = false
 	_land_from = TacticalGrid.NO_CELL
+	_land_tiles = []
 	acted = keep.acted
 	moved = keep.moved
 	walked = keep.walked
