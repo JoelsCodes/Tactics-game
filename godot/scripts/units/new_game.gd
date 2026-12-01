@@ -4,6 +4,8 @@ extends RefCounted
 ## who joins when is not decided yet, so everyone playable is here from the start.
 
 const ALARIC := "Alaric"
+## Alaric's base HP (the Dec 2026 balance pass: about three of a Watchman's blows at the story's start).
+const ALARIC_HP := 96
 
 
 static func make() -> SaveGame:
@@ -13,6 +15,7 @@ static func make() -> SaveGame:
 	roster.king.id = &"alaric"
 	roster.king.stats.display_name = ALARIC
 	roster.king.stats.level = 1
+	roster.king.stats.base_max_hp = ALARIC_HP
 	var style := WeaponStyle.new()
 	style.display_name = "Rook"
 	style.geometry = TacticalMath.Geometry.ROOK

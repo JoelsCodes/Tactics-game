@@ -112,6 +112,19 @@ func logic() -> void:
 	var hl := DamageForecast.Line.new()
 	DamageForecast._text(hl, null)
 	ok(hl.caption == "Damage", "the default caption is Damage")
+	# the facing ring's tag (AngleGuide): the angle and what it does, height when it matters
+	foe.facing = Vector2i(1, 0)  # turned away from the king on its left
+	ok(AngleGuide.describe(b, king, foe).size() == 1 and AngleGuide.describe(b, king, foe)[0] == "BACK  +10% hit", "from behind: BACK +10%% hit (%s)" % [AngleGuide.describe(b, king, foe)])
+	foe.facing = Vector2i(-1, 0)
+	ok(AngleGuide.describe(b, king, foe)[0] == "FRONT  -5% hit", "from the front: FRONT -5%% hit")
+	foe.facing = Vector2i(0, 1)
+	ok(AngleGuide.describe(b, king, foe)[0] == "SIDE", "from the side: SIDE, no change")
+	b.realtime = true
+	foe.facing = Vector2i(1, 0)
+	ok(AngleGuide.describe(b, king, foe)[0] == "BACK  no guard", "real time: from behind the foe guards nothing")
+	foe.facing = Vector2i(-1, 0)
+	ok(AngleGuide.describe(b, king, foe)[0] == "FRONT  guards %d%%" % RealtimeRules.FRONT_GUARD, "real time: the front guard")
+	b.realtime = false
 	b.queue_free()
 	await get_tree().process_frame
 
@@ -162,13 +175,17 @@ func stage() -> void:
 	ok(fp.name_label.text == foe.data.display_name, "it names the target (%s)" % fp.name_label.text)
 	ok(s.battle.realtime and fp.hit_tag.text == "Guard" and fp.hit_value.text.ends_with("%") and fp.hit_value.text.to_int() <= 0 and fp.big.text.to_int() > 0, "it shows the guard (%s) in place of a hit chance, and the damage (%s)" % [fp.hit_value.text, fp.big.text])
 	ok(fp.plaque_label.text == "ATTACK", "the plaque names the action (%s)" % fp.plaque_label.text)
+	var ag := s.angle_guide
+	ok(ag.visible and ag.shown_angle == BattleController.angle_of(s.battle.current, foe) and ag.ring.mesh != null, "the facing ring lies round the aimed foe, its quarter lit (%s)" % ag.shown_text)
 	s.cancel()
 	await get_tree().create_timer(0.5).timeout
 	ok(not fp.shown and not fp.visible, "cancelling hides it again")
+	ok(not ag.visible, "and the facing ring with it")
 	s._on_action_chosen(BattleAction.attack())
 	s.tap_cell(tile)
 	ok(fp.shown, "aiming again brings it back")
 	s.tap_cell(tile)  # confirm: performs
 	await get_tree().create_timer(0.5).timeout
 	ok(not fp.shown, "performing the action hides it")
+	ok(not s.angle_guide.visible, "and the facing ring")
 	s.queue_free()

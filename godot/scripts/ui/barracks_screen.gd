@@ -21,8 +21,8 @@ var load_button: Button
 var battle_button: Button
 var base_button: Button  ## back to the base
 ## the new layout
-const SECTIONS := ["Roster", "Equipment", "Abilities", "Campaign", "Records", "System"]
-const PAGES := ["Roster", "Campaign", "Records", "System"]  ## the tabs that show a page (Equipment and Abilities open the selected member's menus)
+const SECTIONS := ["Roster", "Equipment", "Abilities", "Campaign", "Records", "Codex", "System"]
+const PAGES := ["Roster", "Campaign", "Records", "Codex", "System"]  ## the tabs that show a page (Equipment and Abilities open the selected member's menus)
 var nav_buttons: Array[Button] = []
 var card_buttons: Array[Button] = []  ## one per member in the Roster's list, in _members() order
 var selected_unit: UnitData  ## the member shown in the centre, and the one Equipment and Abilities open (the King until another is chosen)
@@ -37,6 +37,7 @@ var _footer: HBoxContainer
 var _records: VBoxContainer
 var _records_b: VBoxContainer
 var _records_units: GridContainer
+var codex: Codex  ## the Codex page: foes met, places, bonds
 var _journal_box: VBoxContainer  ## Records: the Skill Journal (newest first)
 var _world_box: VBoxContainer
 var _system_box: VBoxContainer
@@ -47,6 +48,7 @@ var _chapter_name: Label
 
 
 func _ready() -> void:
+	MenuSounds.wire(self)  # cursor, confirm and back sounds for every button and list in it
 	if game == null:
 		game = _start_game()
 	roster = game.roster
@@ -93,13 +95,13 @@ func open_loadout(unit: UnitData) -> void:
 ## Opens the test battle (SampleBattle on the demo battlefield) with this party.
 func go_to_base() -> void:
 	GameSession.game = game
-	get_tree().change_scene_to_file("res://scenes/base_area.tscn")
+	SceneFade.go(get_tree(), "res://scenes/base_area.tscn")
 
 
 func start_battle() -> void:
 	GameSession.game = game
 	BattleStage.pending_game = game
-	get_tree().change_scene_to_file("res://scenes/battle.tscn")
+	SceneFade.go(get_tree(), "res://scenes/battle.tscn")
 
 
 func save_game() -> bool:
@@ -556,6 +558,9 @@ func show_section(name: String) -> void:
 			open_loadout(selected_unit if selected_unit != null else roster.king)
 			return
 	section = name
+	if name == "Codex" and codex != null:
+		codex.game = game
+		codex.refresh()
 	for k in _pages:
 		_pages[k].visible = k == name
 	for b in nav_buttons:
@@ -602,11 +607,13 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif e.button_index == JOY_BUTTON_RIGHT_SHOULDER:
 			step = 1
 	if step != 0:
+		MenuSounds.play(self, "menu_tick")
 		var i := PAGES.find(section)
 		show_section(PAGES[(i + step + PAGES.size()) % PAGES.size()])
 		_focus_page()
 		get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("ui_cancel") and section != "Roster":
+		MenuSounds.back(self)
 		show_section("Roster")
 		_focus_page()
 		get_viewport().set_input_as_handled()
@@ -645,7 +652,8 @@ func _build() -> void:
 		b.toggle_mode = true
 		b.custom_minimum_size = Vector2(170, 52)
 		b.tooltip_text = {"Roster": "Your company at a glance", "Equipment": "The selected member's loadout", "Abilities": "The selected member's skills",
-			"Campaign": "Deploy, or return to the base", "Records": "The campaign so far", "System": "Save and load"}[name]
+			"Campaign": "Deploy, or return to the base", "Records": "The campaign so far", "Codex": "Foes met, places, the company's bonds",
+			"System": "Save and load"}[name]
 		b.pressed.connect(show_section.bind(name))
 		MenuKit.liven(b)
 		head.add_child(b)
@@ -743,6 +751,10 @@ func _build() -> void:
 	_journal_box = VBoxContainer.new()
 	_journal_box.add_theme_constant_override("separation", 4)
 	records[1].add_child(_journal_box)
+	# Codex: foes met, the places, the company's bonds
+	var cx := _page(stack, "Codex")
+	codex = Codex.new(game)
+	cx[1].add_child(codex)
 	# System: save and load
 	var system := _page(stack, "System")
 	system[1].add_child(MenuKit.heading("Save and load"))

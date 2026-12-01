@@ -441,7 +441,9 @@ static func _try_from(battle: BattleController, bu: BattleUnit, cell: Vector2i, 
 			if charged:  # it lands later: worth what the targets are unlikely to dodge, plus the ground it takes from them
 				var caught := r.hits.filter(func(h): return not h.heal and h.target.team != bu.team).size()
 				base = base * _dodge_factor(battle, bu, r) + WEIGHTS.art_per_foe * caught
-				if EnemyArts.is_art(a.skill) and caught > 0:  # an enemy's art is what it is there for: it uses it whenever it can catch someone
+				# an enemy's art or other many-tile spell is there to make the other side move, which its capped damage (SpreadRules) does not show:
+				# it is used whenever it can catch someone
+				if (EnemyArts.is_art(a.skill) or SpreadRules.tiles_of(a.skill) > 1) and caught > 0:
 					base += WEIGHTS.art
 			var s := base + flavour + place - a.sp_cost() * WEIGHTS.sp - walk_cost * WEIGHTS.walk
 			if not best.acts() or s > best.score:

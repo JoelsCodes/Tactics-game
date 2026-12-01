@@ -104,6 +104,14 @@ func stage() -> void:
 	eq(card.sp_text.text, "%d / %d" % [cur.sp, cur.max_sp()], "card SP")
 	eq(card.xp_text.text, "%d / %d" % [cur.data.exp, cur.data.exp_to_next_level], "card XP")
 	ok(s.hud.result_panel.material is ShaderMaterial, "HUD panels are frosted glass")
+	# the Objectives never reach the turn order bar, however long the text (owner, Dec 1 2026)
+	var was_objective := s.hud.objective_label.text.trim_prefix("◆  ")
+	s.hud.set_objective("Escort the grain wagons across the whole length of the old market road before the watch closes every gate")
+	for i in 3:
+		await get_tree().process_frame
+	ok(s.hud.objective_panel.get_global_rect().end.x <= bar.get_global_rect().position.x, "a long objective stops short of the turn order bar")
+	ok(s.hud.objective_label.get_line_count() > 1, "it wraps instead")
+	s.hud.set_objective(was_objective)
 	ok(s.board.env.ssao_enabled and s.board.env.volumetric_fog_enabled and s.board.env.adjustment_color_correction == null, "SSAO, volumetric light, natural grade by default")
 	ok(s.board.get_node_or_null("Dust") is GPUParticles3D and s.board.get_node_or_null("Mist") != null, "dust motes and floor mist")
 	# the owner's rule: a static camera, one lens, angle and distance, as in the intro; it never pans or zooms
@@ -117,6 +125,23 @@ func stage() -> void:
 	s._unhandled_input(wheel)
 	ok(absf(s.board.cam.global_position.distance_to(s.board.global_position + s.board.target) - Board3D.CAMERA_DISTANCE) < 0.01, "the mouse wheel does not zoom")
 	var pal := s.hud.palette
+	# the pause menu holds the battle still and lets go of it again (the Dec 2026 polish pass)
+	ok(s.open_pause() and s.pause_menu.is_open() and get_tree().paused, "P pauses the battle")
+	s.pause_menu.close()
+	var kit: Dictionary = s.battle.bag.counts.duplicate()
+	var first: StringName = kit.keys()[0]
+	s.battle.bag.counts[first] = 0
+	s.give_items_back()
+	eq(s.battle.bag.counts, kit, "a restarted or abandoned fight hands its items back")
+	ok(not s.pause_menu.is_open() and not get_tree().paused, "Resume lets it go")
+	ok(BattleHud.tile_text(s.grid, s.battle.current.cell).begins_with("Height "), "the tile readout names the height")
+	eq(BattleHud.tile_text(s.grid, TacticalGrid.NO_CELL), "", "off the board it says nothing")
+	# a click on an enemy lights its reach; again, and it goes
+	var watcher: BattleUnit = s.battle.enemies[0]
+	s.select(watcher)
+	ok(s.reach_of == watcher and not s.highlights.shown(TileHighlights.Kind.THREAT).is_empty(), "an enemy's reach is lit")
+	s.select(watcher)
+	ok(s.reach_of == null and s.highlights.shown(TileHighlights.Kind.THREAT).is_empty(), "and cleared")
 	eq(pal.state, CommandPalette.State.COMMANDS, "commands shown")
 	eq(pal.end_button.text, "Wait", "nothing done yet: Wait")
 	ok(not pal.cancel_button.visible, "no Cancel at the start of a turn")
@@ -164,7 +189,7 @@ func stage() -> void:
 	eq(s.mode, BattleStage.Mode.AIM, "attack selected: aiming")
 	var face0 := cur.facing
 	ok(s.turn_current(1) and cur.facing != face0, "E turns the unit while an attack is selected")
-	eq(s.highlights.shown(TileHighlights.Kind.REACH), b.highlights(cur, BattleAction.attack()), "the reach is redrawn for the new direction")
+	eq(lit(s.highlights.shown(TileHighlights.Kind.REACH)), lit(s.aim_choices(cur, BattleAction.attack()).keys()), "all four directions stay lit after a turn")
 	eq(s.mode, BattleStage.Mode.AIM, "still aiming; no old aim or preview is left")
 	ok(s.turn_current(-1) and cur.facing == face0, "Q turns it back")
 	var own_in_reach := s.highlights.shown(TileHighlights.Kind.REACH).has(cur.cell)
@@ -190,7 +215,19 @@ func stage() -> void:
 			break
 	pal.attack_button.pressed.emit()
 	eq(s.mode, BattleStage.Mode.AIM, "aiming")
-	eq(s.highlights.shown(TileHighlights.Kind.REACH), b.highlights(cur, BattleAction.attack()), "the footprint glows")
+	eq(lit(s.highlights.shown(TileHighlights.Kind.REACH)), lit(s.aim_choices(cur, BattleAction.attack()).keys()), "the footprint glows, all four directions")
+	ok(b.highlights(cur, BattleAction.attack()).all(func(c): return s.highlights.shown(TileHighlights.Kind.REACH).has(c)), "the faced footprint is part of it")
+	# picking a tile that lies another way turns the unit there and aims it (owner, Dec 1 2026)
+	var faced := cur.facing
+	var elsewhere: Array = s.highlights.shown(TileHighlights.Kind.REACH).filter(func(c): return not b.highlights(cur, BattleAction.attack()).has(c))
+	ok(not elsewhere.is_empty(), "tiles in other directions can be picked")
+	if not elsewhere.is_empty():
+		var pick: Vector2i = elsewhere[0]
+		s.tap_cell(pick)
+		ok(cur.facing != faced and s.aim == pick and s.mode == BattleStage.Mode.CONFIRM, "picking it turns the unit that way and aims there")
+		s.cancel()
+		cur.facing = faced
+		pal.attack_button.pressed.emit()
 	eq(pal.state, CommandPalette.State.AIMING, "palette shows the hint")
 	ok(pal.cancel_button.visible, "Cancel shown")
 	pal.cancel_button.pressed.emit()
@@ -348,3 +385,9 @@ func eight_way_look() -> void:
 	s._face_view(cur)
 	eq(String(v.sprite.animation), "idle_" + SpriteAnimator.dir8_of(s.board.screen_dir(cur.facing, cur.cell)), "turned away from the enemy it looks the way it faces")
 	s.queue_free()
+
+
+func lit(cells: Array) -> Array:
+	var out := cells.duplicate()
+	out.sort()
+	return out

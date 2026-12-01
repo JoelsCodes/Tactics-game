@@ -931,46 +931,65 @@ def ui_wood(f, g=0.7):
     return Mix().add(wood(f, 0.07, 0.011), 0, g).add(crack(0.012, 2500, 8000, 0.002), 0, g * 0.25)
 
 
+# Menu sounds (owner, Dec 2026: "the same vibe as Final Fantasy cursor sounds"): an original set in that spirit, not a copy. Short
+# clean synth blips: a soft-cornered pulse (square, low-passed) with a sine an octave up for the glassy top, a quick drop in pitch at
+# the start and a fast fall, so a held arrow key ticks crisply. Confirm is a small rising chirp, cancel the same falling, error a low
+# double buzz. Notes stay in A minor like the rest.
+def blip(f, secs=0.05, tau=0.018, drop=1.06, bright=5200, top=0.35):
+    n = D.n_of(secs)
+    fr = glide(secs, f * drop, f, 0.35)
+    body = lp(osc(fr, kind="square"), bright, 2)
+    ring = osc(fr * 2, kind="sine") * top
+    env = perc(secs, tau, 0.0006)
+    return (body + ring)[:n] * env
+
+
+def chirp(keys, step=0.045, secs=0.07, tau=0.026, bright=5600):
+    m = Mix()
+    for i, k in enumerate(keys):
+        m.add(blip(hz(k), secs, tau, 1.04, bright), i * step, 1.0 if i == len(keys) - 1 else 0.8)
+    return m
+
+
 @event("ui_hover", "hover", 2, 0.25)
 def _():
-    return space(ui_wood(rnd(1850, 1950), 0.6).out(), "dry")
-
-
-@event("ui_click", "ui", 1, 0.5)
-def _():
-    m = ui_wood(1250, 0.8)
-    m.add(inst(108, [(81, 0, 0.12, 74)], 0.3), 0.004, 0.4)
-    return space(m.out(), "dry")
-
-
-@event("ui_confirm", "ui", 1, 1.2)
-def _():
-    m = ui_wood(1100, 0.6)
-    m.add(notes(108, [76, 81], 0.07, 0.22, 84, 0.5), 0.0, 0.6)
-    m.add(notes(8, [88], 0.07, 0.4, 62, 0.6), 0.07, 0.28)
-    return space(m.out(), "small")
-
-
-@event("ui_back", "ui", 1, 0.9)
-def _():
-    m = ui_wood(760, 0.6)
-    m.add(notes(108, [76, 69], 0.07, 0.2, 72, 0.4), 0, 0.55)
-    return space(m.out(), "small")
-
-
-@event("ui_error", "ui", 1, 0.8)
-def _():
-    m = Mix()
-    for at in (0.0, 0.11):
-        m.add(wood(250, 0.12, 0.028), at, 0.7)
-        m.add(inst(45, [(45, 0, 0.1, 80), (46, 0, 0.1, 76)], 0.3), at, 0.5)
-    return space(m.out(), "dry")
+    return space(Mix().add(blip(hz(rnd(94.85, 95.15)), 0.045, 0.014)).out(), "dry")  # B6, a hair apart per take
 
 
 @event("menu_tick", "hover", 1, 0.25)
 def _():
-    m = ui_wood(1620, 0.65)
-    m.add(inst(108, [(88, 0, 0.05, 50)], 0.15), 0, 0.2)
+    return space(Mix().add(blip(hz(95), 0.045, 0.014)).out(), "dry")
+
+
+@event("ui_click", "ui", 1, 0.5)
+def _():
+    m = Mix().add(blip(hz(93), 0.06, 0.02, 1.05), 0, 1.0)  # A6, a touch fuller than the cursor
+    m.add(blip(hz(105), 0.04, 0.01, 1.0, 7000, 0.6), 0.0, 0.18)
+    return space(m.out(), "dry")
+
+
+@event("ui_confirm", "ui", 1, 1.0)
+def _():
+    m = chirp([88, 93, 100])  # E6 A6 E7: up and bright
+    m.add(osc(hz(100) * 2, 0.35, "sine") * perc(0.35, 0.09, 0.003), 0.09, 0.16)  # a little shine after
+    return space(m.out(), "small")
+
+
+@event("menu_confirm", "ui", 1, 0.8)
+def _():
+    return space(chirp([88, 93]).out(), "small")
+
+
+@event("ui_back", "ui", 1, 0.7)
+def _():
+    return space(chirp([91, 84], 0.04, 0.06, 0.022, 4200).out(), "dry")  # G6 down to C6: soft and falling
+
+
+@event("ui_error", "ui", 1, 0.6)
+def _():
+    m = Mix()
+    for at in (0.0, 0.085):
+        m.add(blip(hz(45), 0.07, 0.035, 1.0, 2400, 0.0) + 0.6 * blip(hz(45.6), 0.07, 0.035, 1.0, 2400, 0.0), at, 0.9)
     return space(m.out(), "dry")
 
 
@@ -1075,6 +1094,110 @@ def _():
 @event("xp_tick", "tick", 1, 0.3)
 def _():
     return space(Mix().add(inst(108, [(93, 0, 0.05, 62)], 0.15), 0, 0.7).out(), "dry")
+
+
+# ================================================================================================ enemy voices
+# Owner, Dec 2026 (polish idea 6): enemies call out when they strike, when they are hurt and when they fall (EnemyVoice picks the voice by the
+# enemy's kind). No recorded voices: a wordless effort, grunt or cry built from a breathy glottal buzz through three vowel formants, with
+# jitter and breath so it reads as a throat rather than a synth; beasts snarl, constructs grind and clank, spirits sigh in two detuned voices.
+# The words, when there are words, are shown as a speech bubble (EnemyVoice.LINES).
+
+VOWELS = {"a": (760, 1250, 2550), "ah": (700, 1100, 2450), "u": (380, 820, 2350), "e": (520, 1700, 2500), "o": (520, 900, 2400),
+          "uh": (600, 1150, 2450), "i": (330, 2100, 2800)}
+
+
+def throat(secs, f0, f1, vowel, breath=0.35, rough=0.0, curve=1.0, vowel_to=None):
+    """One vocal sound: a glottal buzz gliding f0 -> f1 through a vowel's three formants (moving to `vowel_to`), plus breath."""
+    n = D.n_of(secs)
+    pitch = glide(secs, f0, f1, curve) * (1 + 0.018 * (wander(secs, 24) - 0.5))  # jitter: a held note is never perfectly steady
+    src = lp(osc(pitch, kind="saw"), 3600, 2) * (1 + 0.12 * (wander(secs, 40) - 0.5))  # shimmer
+    if rough > 0:
+        src = sat(src * (1 + rough * 2), 1 + rough * 3) * (1 + rough * 0.6 * np.sin(2 * np.pi * np.cumsum(pitch * 0.5) / D.SR))  # a rasp
+    a = VOWELS[vowel]
+    b = VOWELS[vowel_to] if vowel_to else a
+    out = np.zeros(n)
+    k = np.linspace(0, 1, n)
+    for i, (fa, fb) in enumerate(zip(a, b)):
+        f = fa + (fb - fa) * k
+        band = moving_band(src, f, 0.22 + 0.08 * i)
+        out += band * (1.0, 0.65, 0.3)[i]
+    air = bp(noise(secs), 900, 5200)
+    return unit(out) + unit(air) * breath * 0.45  # the voice leads; the breath only colours it
+
+
+def effort(f, vowel, secs=0.2, rough=0.0, breath=0.3):
+    """A strike's grunt ("hah!"): breath in front, a quick bright push that drops."""
+    m = Mix()
+    m.add(bp(noise(0.06), 1200, 4500) * shape(0.06, [(0, 0), (0.5, 1), (1, 0.3)]), 0, 0.12)
+    m.add(throat(secs, f * 1.25, f * 0.92, vowel, breath, rough, 0.6) * shape(secs, [(0, 0), (0.08, 1), (0.45, 0.85), (1, 0)]), 0.035, 1.0)
+    return m
+
+
+def hurt(f, vowel, secs=0.26, rough=0.0):
+    """Taking a blow ("ugh"): a choked start, a short pained fall."""
+    m = Mix()
+    m.add(throat(secs, f * 1.1, f * 0.78, vowel, 0.5, rough, 1.4, "u") * shape(secs, [(0, 0), (0.05, 1), (0.3, 0.7), (1, 0)]), 0, 1.0)
+    return m
+
+
+def fall(f, vowel, secs=0.7, rough=0.0):
+    """Falling ("aaahh..."): a cry that sags and runs out of breath."""
+    m = Mix()
+    m.add(throat(secs, f * 1.3, f * 0.62, vowel, 0.45, rough, 0.8, "uh") * shape(secs, [(0, 0), (0.06, 1), (0.5, 0.75), (1, 0)]), 0, 1.0)
+    m.add(bp(noise(0.35), 500, 2600) * shape(0.35, [(0, 0), (0.3, 1), (1, 0)]), secs * 0.75, 0.22)  # the last breath out
+    return m
+
+
+# kind -> (base pitch Hz, vowel for the strike, vowel for the hurt, roughness)
+HUMAN = {"soldier": (118, "ah", "uh", 0.05), "thug": (98, "a", "uh", 0.35), "caster": (165, "e", "o", 0.0)}
+
+for kind, (f0, va, vh, rough) in HUMAN.items():
+    add(f"voice_{kind}_attack", "status", lambda f0=f0, va=va, rough=rough: space(effort(f0 * rnd(0.94, 1.08), va, rnd(0.17, 0.24), rough).out(), "small"), 3, 0.7)
+    add(f"voice_{kind}_hurt", "status", lambda f0=f0, vh=vh, rough=rough: space(hurt(f0 * rnd(0.95, 1.08), vh, rnd(0.22, 0.3), rough).out(), "small"), 3, 0.8)
+    add(f"voice_{kind}_ko", "sig", lambda f0=f0, va=va, rough=rough: space(fall(f0 * rnd(0.97, 1.05), va, rnd(0.65, 0.8), rough).out(), "mid"), 2, 1.6)
+
+
+def growl(secs, f, snap=False):
+    """A beast: a low rattling throat (fast amplitude flutter), a snarl's noise on top."""
+    n = D.n_of(secs)
+    flutter = 0.55 + 0.45 * np.sin(2 * np.pi * np.cumsum(np.full(n, rnd(24, 34))) / D.SR)
+    body = throat(secs, f * (1.4 if snap else 1.0), f * 0.85, "o", 0.2, 0.6, 1.0, "u") * flutter
+    snarl = bp(noise(secs), 700, 3000) * flutter * 0.5
+    return body + snarl
+
+
+add("voice_beast_attack", "status", lambda: space(Mix().add(growl(0.26, rnd(85, 105), True) * shape(0.26, [(0, 0), (0.1, 1), (0.6, 0.8), (1, 0)])).out(),
+    "small"), 3, 0.7)
+add("voice_beast_hurt", "status", lambda: space(Mix().add(throat(0.22, rnd(300, 360), 190, "i", 0.4, 0.3, 1.5, "u") * shape(0.22, [(0, 0), (0.06, 1), (1, 0)]), 0, 1.0)
+    .add(growl(0.2, 90) * shape(0.2, [(0, 0), (0.2, 1), (1, 0)]), 0.08, 0.5).out(), "small"), 3, 0.7)  # a yelp, then a growl
+add("voice_beast_ko", "sig", lambda: space(Mix().add(throat(0.75, rnd(260, 300), 120, "i", 0.4, 0.25, 0.7, "u") * shape(0.75, [(0, 0), (0.05, 1), (0.6, 0.6), (1, 0)]), 0, 1.0)
+    .out(), "mid"), 2, 1.6)  # a long whine that dies away
+
+
+def grind(secs, f):
+    """A construct: plates grinding on each other, a low hum under it."""
+    hum = osc(glide(secs, f, f * 0.9), kind="saw") * 0.3
+    scrape = moving_band(noise(secs), glide(secs, 900, 2200), 0.3)
+    return lp(hum, 900) + scrape * 0.8
+
+
+add("voice_construct_attack", "status", lambda: space(Mix().add(grind(0.3, rnd(55, 70)) * shape(0.3, [(0, 0), (0.15, 1), (1, 0)]), 0, 0.8)
+    .add(metal(rnd(380, 460), 0.3, 0.08, 0.7), 0.18, 0.5).out(), "small"), 3, 0.8)
+add("voice_construct_hurt", "status", lambda: space(Mix().add(metal(rnd(600, 800), 0.4, 0.1, 1.0), 0, 0.8).add(crack(0.05, 1500, 7000, 0.01), 0, 0.4).out(), "small"), 3, 0.8)
+add("voice_construct_ko", "sig", lambda: space(Mix().add(grind(0.9, 60) * shape(0.9, [(0, 1), (1, 0)]), 0, 0.7).add(metal(300, 0.9, 0.3, 0.6), 0.1, 0.6)
+    .add(thud(120, 40, 0.4, 0.1, 0.6), 0.55, 0.9).out(), "mid"), 2, 1.8)
+
+
+def wraith(secs, f0, f1, vowel):
+    """A spirit: two voices a little apart, breathy, gliding, swimming in the room."""
+    a = throat(secs, f0, f1, vowel, 0.9, 0.0, 1.0, "u")
+    b = throat(secs, f0 * 1.013, f1 * 0.99, vowel, 0.9, 0.0, 1.0, "o")
+    return a + b * 0.8
+
+
+add("voice_spectral_attack", "status", lambda: space(Mix().add(wraith(0.4, rnd(150, 175), 120, "ah") * shape(0.4, [(0, 0), (0.3, 1), (1, 0)]), 0, 1.0).out(), "big"), 3, 1.4)
+add("voice_spectral_hurt", "status", lambda: space(Mix().add(wraith(0.3, rnd(200, 230), 140, "i") * shape(0.3, [(0, 0), (0.1, 1), (1, 0)]), 0, 1.0).out(), "big"), 3, 1.4)
+add("voice_spectral_ko", "sig", lambda: space(Mix().add(wraith(1.1, 190, 80, "o") * shape(1.1, [(0, 0), (0.1, 1), (0.6, 0.6), (1, 0)]), 0, 1.0).out(), "huge"), 2, 2.6)
 
 
 @event("level_up", "event", 1, 3.4)

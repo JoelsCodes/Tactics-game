@@ -32,6 +32,14 @@ var pos := Vector2.ZERO  ## the runner on the board, in tile units (a tile's cen
 var mover: BattleUnit  ## whoever is running right now (the player unit, or an enemy walking)
 var mover_pos := Vector2.ZERO
 var _walk_path: Array[Vector2i] = []  ## a clicked run, tile by tile
+## Walking is locked to the grid (owner, Dec 1 2026: "make the walking more snappy to the grid"): a run goes from one tile's centre to the
+## next, never stopping in between. The step under way (NO_CELL: standing on a centre):
+var _step_to := TacticalGrid.NO_CELL
+var _step_from := Vector2.ZERO
+var _step_t := 0.0  ## how far through the step's time, 0..1
+var _last_axis := 1  ## which board axis the last step used, so a diagonal stick climbs like a staircase
+const SNAP_AT := 0.85  ## the share of a step's time the move takes: it lands early and sits for the rest, which reads as a snap onto the tile
+const DIAGONAL := 0.38  ## a held direction leans on an axis when its share of it is at least this
 var _busy := false  ## a charge landing or a Clash is playing: everything waits
 var _running_anim := false
 var _settle_y := 0.0
@@ -67,6 +75,7 @@ func on_turn(bu: BattleUnit) -> void:
 	unit = null
 	mover = null
 	_walk_path.clear()
+	_step_to = TacticalGrid.NO_CELL
 	if bu != null:
 		bu.look = Vector2.ZERO
 		if bu.team == 0:
@@ -90,6 +99,7 @@ func _start_clock(bu: BattleUnit) -> void:
 	clock_full = RealtimeRules.clock_seconds(bu)
 	time_left = maxf(0.0, clock_full - bu.slow * RealtimeRules.seconds_per_tile(bu))  # rough ground or Hamstring Cut: less of it
 	_drag = 1.0
+	_step_to = TacticalGrid.NO_CELL
 	pos = Vector2(bu.cell) + Vector2(0.5, 0.5)
 	mover_pos = pos
 	_settle_y = board.top_point(bu.cell.x, bu.cell.y).y
@@ -265,6 +275,7 @@ func _process(delta: float) -> void:
 		return
 	_sync_charges()
 	_camera(delta)
+	_keep_up()
 	var running := phase == Phase.BURST and unit != null and battle.current == unit and _clock_free()
 	if running:
 		var before := time_left
@@ -280,8 +291,23 @@ func _process(delta: float) -> void:
 			stage.highlights.clear(TileHighlights.Kind.MOVE)
 			_show_reach()  # the glowing tiles shrink as the clock runs
 	elif phase == Phase.BURST:
-		_idle_anim()
+		if _step_to != TacticalGrid.NO_CELL and not _busy and unit != null:
+			_glide(delta)  # a menu opened mid-step: the step still lands on its tile (at no cost to the clock)
+			_place_view()
+		else:
+			_idle_anim()
 	_sync_ring()
+
+
+## The runner's picture belongs on its unit's tile: when something else moved the unit (a walk taken back, a walk made through the board's own
+## commands, a push or a swap), the runner follows it there instead of drawing it back where it was.
+func _keep_up() -> void:
+	if unit == null or phase == Phase.RUSH or _step_to != TacticalGrid.NO_CELL or Vector2i(floori(pos.x), floori(pos.y)) == unit.cell:
+		return
+	pos = Vector2(unit.cell) + Vector2(0.5, 0.5)
+	mover_pos = pos
+	_settle_y = board.top_point(unit.cell.x, unit.cell.y).y
+	_walk_path.clear()
 
 
 ## A soft knock as the clock passes each of TICK_AT seconds left (the ring's quiet second cue).
@@ -370,32 +396,85 @@ var pad_stick := Vector2.ZERO  ## the controller's left stick while it runs the 
 
 ## WASD / arrows (or the left stick) in screen directions, or a clicked path.
 func _steer(delta: float) -> void:
-	var spt := RealtimeRules.seconds_per_tile(unit)
-	var dir := Vector2.ZERO
-	var dist := delta / (spt * _drag)
-	var s := _held_direction()
-	if s != Vector2.ZERO:
-		_walk_path.clear()
-		dir = _board_dir(s.normalized())
-	elif not _walk_path.is_empty():
-		var goal := Vector2(_walk_path[0]) + Vector2(0.5, 0.5)
-		if unit.cell == _walk_path[0] and pos.distance_to(goal) <= dist:
-			pos = goal
-			_walk_path.remove_at(0)
-			dir = Vector2.ZERO
-		else:
-			dir = (goal - pos).normalized()
-			dist = minf(dist, pos.distance_to(goal))
-	if dir == Vector2.ZERO:
+	var left := delta
+	var heading := Vector2.ZERO
+	while left > 0.0:
+		if _step_to == TacticalGrid.NO_CELL and not _next_step():
+			break
+		heading = Vector2(_step_to) + Vector2(0.5, 0.5) - _step_from
+		left = _glide(left)
+	if heading == Vector2.ZERO:
 		_idle_anim()
 		_place_view()
 		return
-	var before := unit.cell
-	_advance(dir, dist)
-	if unit.cell == before and not _walk_path.is_empty() and pos.distance_to(Vector2(_walk_path[0]) + Vector2(0.5, 0.5)) > 1.2:
-		_walk_path.clear()  # the way is shut (someone stepped in): stop
-	_run_anim(dir)
+	_run_anim(heading)
 	_place_view()
+
+
+## Starts the next step: toward the held direction, else along a clicked run. False when there is none to take.
+func _next_step() -> bool:
+	var s := _held_direction()
+	if s != Vector2.ZERO:
+		_walk_path.clear()
+		var want := _board_dir(s.normalized())
+		var axes: Array = [0, 1] if absf(want.x) >= absf(want.y) else [1, 0]
+		if absf(want.x) >= DIAGONAL and absf(want.y) >= DIAGONAL:
+			axes = [1 - _last_axis, _last_axis]
+		for axis in axes:
+			if absf(want[axis]) < DIAGONAL:
+				continue
+			var step := Vector2i.ZERO
+			step[axis] = 1 if want[axis] > 0.0 else -1
+			if _start_step(unit.cell + step):
+				_last_axis = axis
+				return true
+		var v: UnitView3D = stage.views.get(unit)
+		if v != null and want != Vector2.ZERO:
+			v.face(_screen_dir(want, pos))  # the way is shut: it still looks there
+		return false
+	if not _walk_path.is_empty() and _walk_path[0] == unit.cell:
+		_walk_path.remove_at(0)
+	if _walk_path.is_empty():
+		return false
+	var next := _walk_path[0]
+	if (next - unit.cell).length_squared() != 1 or not _start_step(next):
+		_walk_path.clear()  # the way is shut (someone stepped in): stop
+		return false
+	return true
+
+
+## Takes the step onto the neighbouring tile `to` if the rules and the clock allow: at least half the step's time must be left.
+func _start_step(to: Vector2i) -> bool:
+	var g := stage.grid
+	if not g.in_bounds(to):
+		return false
+	var rough := maxi(1, g.step_cost(unit.cell, to, unit.stat(StatModifier.Stat.JUMP))) + (RealtimeRules.VAULT_COST if g.height(to) - g.height(unit.cell) >= 1.0 else 0)
+	if phase == Phase.BURST and time_left < 0.5 * rough * RealtimeRules.seconds_per_tile(unit):
+		return false
+	var from := pos
+	if not _enter(to):
+		return false
+	_step_from = from
+	_step_to = to
+	_step_t = 0.0
+	return true
+
+
+## Moves the step under way on by `delta` seconds and returns what is left of them after it lands.
+func _glide(delta: float) -> float:
+	var secs := RealtimeRules.seconds_per_tile(unit) * _drag
+	var used := minf(delta, (1.0 - _step_t) * secs)
+	_step_t += used / secs
+	var goal := Vector2(_step_to) + Vector2(0.5, 0.5)
+	var k := 1.0 - pow(1.0 - minf(1.0, _step_t / SNAP_AT), 1.6)
+	pos = _step_from.lerp(goal, k)
+	if _step_t >= 0.999:
+		pos = goal
+		_step_to = TacticalGrid.NO_CELL
+		if not _walk_path.is_empty() and _walk_path[0] == unit.cell:
+			_walk_path.remove_at(0)
+	mover_pos = pos
+	return delta - used
 
 
 ## The direction held on the keyboard or a controller's left stick (BattlePad), in screen directions.
@@ -493,6 +572,7 @@ func _finish_motion() -> void:
 		_running_anim = false
 		return
 	_idle_anim()
+	_step_to = TacticalGrid.NO_CELL
 	var v: UnitView3D = stage.views[unit]
 	var to := board.top_point(unit.cell.x, unit.cell.y)
 	pos = Vector2(unit.cell) + Vector2(0.5, 0.5)

@@ -25,6 +25,10 @@ var best_grades := {}
 ## `source` says where it came from ("the relic X" that carried it, or "practice"), `place` the map's name, `battle` the
 ## campaign's battle count at the time. Saved (SaveCodec); old saves have none.
 var skill_journal: Array[Dictionary] = []
+## Bonds between the party's members, earned by fighting side by side (Bonds): pair key ("a|b", Bonds.key) -> points. Saved; old saves have none.
+var bonds := {}
+## The codex (Codex): every enemy kind met, by sheet id -> {name, seen, defeated, first (the map's name)}. Saved; old saves have none.
+var codex_foes := {}
 
 
 ## Writes a mastered skill into the journal (once per unit and skill).

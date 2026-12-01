@@ -6,7 +6,7 @@ extends RefCounted
 
 
 static func make() -> CoCaptainData:
-	return Companions.make("Rex", &"rex", {"hp": 68, "atk": 11, "def": 6, "mag": 2, "res": 5, "spd": 8, "will": 8, "move": 4, "jump": 2}, "Bare Fists",
+	return Companions.make("Rex", &"rex", {"hp": 90, "atk": 10, "def": 6, "mag": 2, "res": 5, "spd": 8, "will": 8, "move": 4, "jump": 2}, "Bare Fists",
 		[["Taped Knuckles", "Quick Jab"], ["Red Scarf", "Stunning Blow"]])
 
 

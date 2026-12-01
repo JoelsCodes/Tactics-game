@@ -5,18 +5,21 @@ extends Node
 ## Counters: every reaction can be seen. Run scenes/realtime_test.tscn (in the editor: open it and press F6; or
 ## Godot --path godot res://scenes/realtime_test.tscn). Its saves go to their own folder, never over the game's.
 
+##
+## `-- squad` (owner, Dec 1 2026: "open it with 3 enemies and 3 allies"): three a side instead, Alaric and the first two Co-Captains against the
+## Watchman and two more of the map's enemies.
 func _ready() -> void:
-	start()
+	start(OS.get_cmdline_user_args().has("squad"))
 	get_tree().change_scene_to_file.call_deferred("res://scenes/battle.tscn")
 
 
-## Sets up the duel for the next battle scene (BattleStage.pending_*).
-static func start() -> void:
+## Sets up the duel (or, with `squad`, the three-a-side battle) for the next battle scene (BattleStage.pending_*).
+static func start(squad := false) -> void:
 	SaveSystem.dir = "user://realtime_test_saves"  # a battle autosaves at the end: never over the real game's saves
 	var s := Skirmish.setup("pg_12", 1)
 	s.map_id = ""  # not a Proving Grounds run: nothing is recorded on the world map
 	s.realtime = true
-	s.solo = true
+	s.solo = not squad
 	var foe: Array = []
 	for e in s.enemies:
 		var n := String(e[0].display_name)
@@ -26,13 +29,23 @@ static func start() -> void:
 	if foe.is_empty():
 		foe = s.enemies[0]
 	(foe[0] as EnemyData).stats.physical_rank = TacticalMath.Rank.A
-	s.enemies = [foe]
+	var foes := [foe]
+	if squad:
+		for e in s.enemies:
+			if foes.size() < 3 and not foes.has(e):
+				foes.append(e)
+	s.enemies = foes
+	if squad:
+		s.temp_allies.clear()  # the map's guest fighter would make it four a side
 	s.test_skills = line_skills()
 	s.enemy_test_skills = [square_skill()]
 	s.status_keys = true
 	s.ally_test_skills = [footsteps_skill()]
-	s.objective = "Real-time test: defeat the Watchman  (1 Haste · 2 Slow · 3 Berserk · 4 Confuse)"
-	BattleStage.pending_game = SaveGame.new_game()
+	s.objective = ("Real-time test: defeat all three" if squad else "Real-time test: defeat the Watchman") + "  (1 Haste · 2 Slow · 3 Berserk · 4 Confuse)"
+	var game := SaveGame.new_game()
+	if squad:  # two Co-Captains beside Alaric
+		game.roster.set_party(game.roster.company().slice(0, 2))  # a remembered pick, so the third companion does not fill the free slot
+	BattleStage.pending_game = game
 	BattleStage.pending_setup = s
 
 

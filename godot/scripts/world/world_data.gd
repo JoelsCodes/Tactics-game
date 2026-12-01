@@ -12,12 +12,12 @@ const UNLOCKED_BY_CLEARING := {"map_4": [&"chapter_two"], "map_7": [&"chapter_th
 
 const LEVEL_NAMES: Array = ["Level 1 (foes level 3)", "Level 2 (foes level 10)", "Level 3 (foes level 20)", "Level 4 (foes level 35)", "Level 5 (foes level 55)"]
 
-## The places. `pos` is where the place sits on the map screen (0..1 of its width and height); `kind` picks how the island
-## is drawn; `links` are the routes to other places.
+## The places. `pos` is where the place is painted on the world map picture (0..1 of its width and height: the cliff garden, the city's
+## square, the station, the wharf, the arena; WorldMapArt); `kind` sizes its pin; `links` are the routes to other places.
 const PLACES := [
-	{"id": &"base", "name": "The Hollow Base", "pos": Vector2(0.16, 0.62), "kind": "base", "links": [&"chapter_one", &"proving"],
+	{"id": &"base", "name": "The Hollow Base", "pos": Vector2(0.138, 0.575), "kind": "base", "links": [&"chapter_one", &"proving"],
 		"blurb": "Walk about, and use the altar to change your party's loadout.", "maps": []},
-	{"id": &"chapter_one", "name": "Chapter One", "pos": Vector2(0.44, 0.38), "kind": "keep", "links": [&"base", &"chapter_two"],
+	{"id": &"chapter_one", "name": "Chapter One", "pos": Vector2(0.304, 0.331), "kind": "keep", "links": [&"base", &"chapter_two"],
 		"blurb": "The new story starts here.",
 		"maps": [
 			{"id": "map_1", "name": "Map 1: Story's Beginning", "skirmish": true, "blurb": "A walled yard between two rows of town houses, with a raised walk on each side.",
@@ -30,7 +30,7 @@ const PLACES := [
 				"levels": ["Level 1 (foes level 3)", "Level 2 (foes level 10)", "Level 3 (foes level 20)", "Level 4 (foes level 35)", "Level 5 (foes level 55)"]},
 		]},
 	# the owner's Chapter Two (Nov 30 2026: gallery maps 8, 6, 7 in that order; the same scenes as Proving Grounds 11, 9, 10); clearing Map 4 opens it
-	{"id": &"chapter_two", "name": "Chapter Two", "pos": Vector2(0.6, 0.16), "kind": "keep", "links": [&"chapter_one", &"chapter_three"],
+	{"id": &"chapter_two", "name": "Chapter Two", "pos": Vector2(0.479, 0.175), "kind": "keep", "links": [&"chapter_one", &"chapter_three"],
 		"blurb": "The story goes on here.",
 		"maps": [
 			{"id": "map_5", "name": "Map 5: Hollowmark Station", "skirmish": true, "blurb": "A cast-iron platform under a glass vault, the night train waiting: two stairs up from the cobbled yard, a ticket office.",
@@ -41,7 +41,7 @@ const PLACES := [
 				"levels": ["Level 1 (foes level 3)", "Level 2 (foes level 10)", "Level 3 (foes level 20)", "Level 4 (foes level 35)", "Level 5 (foes level 55)"]},
 		]},
 	# the owner's Chapter Three (Nov 30 2026: gallery maps 11-14; the same scenes as Proving Grounds 14-17); clearing Map 7 opens it
-	{"id": &"chapter_three", "name": "Chapter Three", "pos": Vector2(0.88, 0.16), "kind": "keep", "links": [&"chapter_two"],
+	{"id": &"chapter_three", "name": "Chapter Three", "pos": Vector2(0.796, 0.212), "kind": "keep", "links": [&"chapter_two"],
 		"blurb": "The story goes on here.",
 		"maps": [
 			{"id": "map_8", "name": "Map 8: The Rat's Wharf", "skirmish": true, "blurb": "A smugglers' warehouse on a canal: piers and a moored barge below the quay, climbable cargo stacks and a loft where the gang keeps its loot.",
@@ -54,7 +54,7 @@ const PLACES := [
 				"levels": ["Level 1 (foes level 3)", "Level 2 (foes level 10)", "Level 3 (foes level 20)", "Level 4 (foes level 35)", "Level 5 (foes level 55)"]},
 		]},
 	# Claude's draft (Nov 2026, the owner's "smaller map class"): optional skirmishes on compact maps; opens with the base (CampaignState.OPEN_WITH).
-	{"id": &"proving", "name": "The Proving Grounds", "pos": Vector2(0.72, 0.4), "kind": "keep", "links": [&"base"],
+	{"id": &"proving", "name": "The Proving Grounds", "pos": Vector2(0.638, 0.294), "kind": "keep", "links": [&"base"],
 		"blurb": "Small fields near the base where the Watch trains. Short, sharp fights on compact ground, at whatever strength you choose.",
 		"maps": [
 			{"id": "pg_1", "name": "Thistle Rise", "skirmish": true, "blurb": "A rolling moor: a knoll, a shallow stream with sand banks, thorn trees.",
@@ -193,5 +193,5 @@ static func start(tree: SceneTree, game: SaveGame, map_id: String, level: int) -
 		return false
 	BattleStage.pending_game = game
 	BattleStage.pending_setup = s
-	tree.change_scene_to_file("res://scenes/battle.tscn")
+	SceneFade.go(tree, "res://scenes/battle.tscn")
 	return true

@@ -19,6 +19,8 @@ const TRACK_DB := {"winners_losers": -2.5}
 
 static var muted := false
 static var volume_db := -12.0
+static var level := 1.0  ## the pause menu's music slider, 0..1
+static var _now: BattleMusic  ## the player in the tree now
 static var _loaded := false
 static var _active: WeakRef  ## the music of the battle on screen (for duck)
 
@@ -47,6 +49,8 @@ static func load_settings() -> void:
 	var cf := ConfigFile.new()
 	if cf.load(SETTINGS_PATH) == OK:
 		muted = bool(cf.get_value("audio", "music_muted", false))
+		level = clampf(float(cf.get_value("audio", "music_level", 1.0)), 0.0, 1.0)
+		CombatAudio.level = clampf(float(cf.get_value("audio", "sfx_level", 1.0)), 0.0, 1.0)
 		CombatAudio.muted = bool(cf.get_value("audio", "sfx_muted", false))
 
 
@@ -54,6 +58,8 @@ static func save_settings() -> void:
 	var cf := ConfigFile.new()
 	cf.load(SETTINGS_PATH)
 	cf.set_value("audio", "music_muted", muted)
+	cf.set_value("audio", "music_level", level)
+	cf.set_value("audio", "sfx_level", CombatAudio.level)
 	cf.set_value("audio", "sfx_muted", CombatAudio.muted)
 	cf.save(SETTINGS_PATH)
 
@@ -104,6 +110,18 @@ func stop(fade_out := 0.6) -> void:
 	_fade.tween_callback(_player.stop)
 
 
+## The music slider: saved, and heard at once by the track that is playing.
+static func set_level(v: float) -> void:
+	level = clampf(v, 0.0, 1.0)
+	save_settings()
+	if _now != null and is_instance_valid(_now) and _now._player != null:
+		_now._player.volume_db = _now._level()
+
+
+func _enter_tree() -> void:
+	_now = self
+
+
 func set_muted(on: bool) -> void:
 	muted = on
 	save_settings()
@@ -113,7 +131,7 @@ func set_muted(on: bool) -> void:
 
 
 func _level() -> float:
-	return -80.0 if muted else volume_db + float(TRACK_DB.get(current, 0.0))
+	return -80.0 if muted or level <= 0.0 else volume_db + float(TRACK_DB.get(current, 0.0)) + linear_to_db(level)
 
 
 ## Dips the music by `db` (negative) for `hold` seconds so a big sound comes through, then eases it back.

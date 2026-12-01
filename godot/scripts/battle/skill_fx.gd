@@ -98,6 +98,15 @@ static func adjust(user: BattleUnit, target: BattleUnit, s: SkillData, amount: i
 		amount = maxi(1, roundi(amount * HIT_PERCENT / 100.0 * int(fx.hits)))
 	if fx.has("scale"):
 		amount = maxi(1, roundi(amount * float(fx.scale)))
+	var bonus := condition_bonus(user, target, s)
+	if bonus != 0:
+		amount = maxi(1, amount * (100 + bonus) / 100)
+	return amount
+
+
+## The extra percent a skill earns from the conditions it asks for, when they are met: execute, a bonus against a status, desperation.
+static func condition_bonus(user: BattleUnit, target: BattleUnit, s: SkillData) -> int:
+	var fx := s.fx
 	var bonus := 0
 	if fx.has("execute") and target.hp * 100 <= target.max_hp() * LOW_HP_PERCENT:
 		bonus += int(fx.execute)
@@ -106,9 +115,7 @@ static func adjust(user: BattleUnit, target: BattleUnit, s: SkillData, amount: i
 	if fx.has("desperate"):
 		var lost := 1.0 - float(user.hp) / maxi(1, user.max_hp())
 		bonus += roundi(lost * int(fx.desperate))
-	if bonus != 0:
-		amount = maxi(1, amount * (100 + bonus) / 100)
-	return amount
+	return bonus
 
 
 ## Rolls what is random in a performed action (before the HP changes are applied): `chaos`.

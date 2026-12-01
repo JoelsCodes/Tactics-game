@@ -32,6 +32,10 @@ var result_text: Label
 var return_button: Button
 var turn_label: Label  ## "TURN n" on the banner
 var objective_label: Label
+var tile_label: Label  ## the tile under the pointer: its height and what its ground does
+var objective_panel: PanelContainer
+const OBJECTIVE_WIDTH := 440.0
+const OBJECTIVE_GAP := 12.0  ## the space kept between the Objectives and the turn order bar
 var result: ResultScreen  ## the end-of-battle show (it owns result_panel, result_title, result_text and return_button)
 var gauge: MomentumGauge  ## top right: Momentum, the Surge button and the battle speed
 var callouts: CalloutLayer  ## big words over the fight, the start banner, the screen flash
@@ -154,7 +158,9 @@ func _build_turn_banner() -> void:
 	banner.add_child(turn_label)
 	var obj := PanelContainer.new()
 	obj.add_theme_stylebox_override("panel", HudStyle.slim_panel(28, 12))
-	obj.custom_minimum_size.x = 440
+	obj.custom_minimum_size.x = OBJECTIVE_WIDTH
+	obj.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	objective_panel = obj
 	obj.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(obj)
 	var oc := VBoxContainer.new()
@@ -169,7 +175,56 @@ func _build_turn_banner() -> void:
 	objective_label = Label.new()
 	objective_label.text = "◆  Defeat all enemies"
 	Typography.apply(objective_label, Typography.Role.BODY)
+	objective_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # a long objective takes more lines, never more width
 	oc.add_child(objective_label)
+	tile_label = Label.new()
+	tile_label.add_theme_font_size_override("font_size", 17)
+	tile_label.add_theme_color_override("font_color", Color("#cfe6ff"))
+	tile_label.add_theme_constant_override("outline_size", 6)
+	tile_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	tile_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tile_label.visible = false
+	var tile_pad := MarginContainer.new()
+	tile_pad.add_theme_constant_override("margin_left", 28)
+	tile_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tile_pad.add_child(tile_label)
+	box.add_child(tile_pad)
+	turn_order.item_rect_changed.connect(_fit_objective)
+	_fit_objective.call_deferred()
+
+
+## The Objectives never reach the turn order bar (owner, Dec 1 2026): the panel stops short of the bar's left end and its text wraps.
+func _fit_objective() -> void:
+	var width := OBJECTIVE_WIDTH
+	var left := turn_order.get_global_rect().position.x
+	if turn_order.size.x > 0.0 and left > OBJECTIVE_GAP:
+		width = minf(OBJECTIVE_WIDTH, left - OBJECTIVE_GAP)
+	objective_panel.custom_minimum_size.x = width
+	(objective_panel.get_parent() as Control).reset_size()
+
+
+## The tile under the pointer ("" hides it): its height, and what ending a turn on its ground or casting at it there does (TerrainRules).
+func show_tile(text: String) -> void:
+	tile_label.text = text
+	tile_label.visible = text != ""
+
+
+## What `show_tile` says for the cell `c` of `grid`.
+static func tile_text(grid: TacticalGrid, c: Vector2i) -> String:
+	if grid == null or c == TacticalGrid.NO_CELL or not grid.in_bounds(c) or grid.is_void(c):
+		return ""
+	var out := "Height %s" % String.num(grid.height(c), 1).trim_suffix(".0")
+	var r := TerrainRules.rule(grid, c)
+	if r.is_empty():
+		return out
+	var effects: Array[String] = []
+	if int(r.get("slow", 0)) > 0:
+		effects.append("-%d Move next turn" % int(r.slow))
+	var looks := {"spark": "Lightning", "fire": "Fire", "ice": "Ice"}
+	for k in r.get("look", {}):
+		var pct := roundi((float(r.look[k]) - 1.0) * 100.0)
+		effects.append("%s %s%d%%" % [looks.get(k, k), "+" if pct > 0 else "", pct])
+	return "%s  ·  %s: %s" % [out, r.name, ", ".join(effects)]
 
 
 func set_turn(n: int) -> void:

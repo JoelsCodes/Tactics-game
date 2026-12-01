@@ -98,7 +98,7 @@ func rule() -> void:
 	foe.facing = Vector2i(0, 1)
 	var back := b.hit_percent_for(king, foe, atk)
 	eq(side, 90.0, "equal speed, level ground, from the side: the base 90%")
-	eq(front, 80.0, "in front: 10 less")
+	eq(front, 90.0 + BattleController.FRONT_HIT, "in front: the front penalty off the base")
 	eq(back, 100.0, "from behind: 10 more (and never above 100)")
 	ok(front < side and side < back, "front < side < back")
 	# height: standing higher helps, lower hurts
@@ -152,7 +152,7 @@ func floors() -> void:
 	var b: BattleController = d[0]
 	d[2].facing = Vector2i(0, -1)
 	var worst := b.hit_percent_for(d[1], d[2], BattleAction.attack())
-	eq(worst, 75.0, "the worst case (slow attacker, quick target, from the front) is exactly the floor")
+	eq(worst, maxf(90.0 + BattleController.FRONT_HIT - 5.0, BattleController.MIN_HIT), "the worst case (slow attacker, quick target, from the front)")
 	d[1].add_status(BattleUnit.MILD_BLIND, 2)
 	var mild := b.hit_percent_for(d[1], d[2], BattleAction.attack())
 	d[1].statuses.clear()
@@ -184,7 +184,7 @@ func forecast() -> void:
 	foe.facing = Vector2i(0, -1)
 	var front := DamageForecast.make(b, king, BattleAction.attack(), foe.cell)
 	eq(front.aimed.angle, BattleController.Angle.FRONT, "in front")
-	eq(front.aimed.hit_percent, 80, "80%")
+	eq(front.aimed.hit_percent, 90 + BattleController.FRONT_HIT, "the front chance")
 	var panel := ForecastPanel.new()
 	add_child(panel)
 	await get_tree().process_frame
@@ -227,5 +227,6 @@ func rolls() -> void:
 				misses[key] += 1
 	ok(misses.back == 0, "a back attack at 100%% never misses (%d)" % misses.back)
 	var share := float(misses.front) / tries
-	ok(share > 0.14 and share < 0.26, "a front attack at 80%% misses about a fifth of the time (%.2f)" % share)
+	var want := -BattleController.FRONT_HIT / 100.0 + 0.10
+	ok(absf(share - want) < 0.05, "a front attack misses about %d%% of the time (%.2f)" % [roundi(want * 100), share])
 	b.queue_free()

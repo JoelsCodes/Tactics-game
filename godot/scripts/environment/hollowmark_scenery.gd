@@ -89,6 +89,12 @@ const MAPS := {
 		"hide": {0: ["tree canopy"], 2: ["ruin west"], 3: ["ruin back", "tree canopy"]},
 		"water": {"shallow": Color(0.42, 0.66, 0.68), "deep": Color(0.06, 0.2, 0.24), "glow": Color(0.2, 0.4, 0.45), "absorb_depth": 0.9, "glow_strength": 0.12},
 		"env": {"glow_intensity": 0.6, "sun_energy": 1.25}},
+	# the base (owner, Dec 1 2026: "make the sky garden the game's base ... a settlement, but not a poor one"): the garden's twin, its ruin built
+	# over into a village (codex/hollowmark-terrace-haven). Not a battle map.
+	"terrace_haven": {"glb": "terrace_haven/terrace_haven.glb", "offset": Vector3(7.5, 0, 9.5),
+		"hide": {},
+		"water": {"shallow": Color(0.42, 0.66, 0.68), "deep": Color(0.06, 0.2, 0.24), "glow": Color(0.2, 0.4, 0.45), "absorb_depth": 0.9, "glow_strength": 0.12},
+		"env": {"glow_intensity": 0.7, "sun_energy": 1.35, "sun_color": Color(1.0, 0.91, 0.78)}},
 	"passenger_car": {"glb": "passenger_car/passenger_car.glb", "offset": Vector3(0, 0, 0),
 		"planes": {3: {"axis": 0, "beyond": 3.5, "above": 1.3}, 2: {"axis": 2, "beyond": -0.7, "above": 1.3}, 0: {"axis": 2, "beyond": 17.3, "above": 1.3}, 1: {"axis": 0, "beyond": -0.5, "above": 1.3}},
 		# the moonlit country along the line (vista.night_country, Nov 24 2026): a pale blue moon instead of a near-black sun; view 1 now cuts the near side's poles and pines
@@ -175,13 +181,35 @@ const MAPS := {
 }
 
 
+## A key may name one state of a map that grows, "terrace_haven@3" (the base at its fourth stage): the same GLB, drawing only the objects tagged for it.
 static func has(key: String) -> bool:
-	return MAPS.has(key)
+	return MAPS.has(base_key(key))
+
+
+static func base_key(key: String) -> String:
+	return key.get_slice("@", 0)
+
+
+## The stage a key asks for, or -1 for a map that does not grow.
+static func stage_of(key: String) -> int:
+	return int(key.get_slice("@", 1)) if key.contains("@") else -1
+
+
+## Objects named "S<from><to> ..." stand from stage <from> to stage <to> (both digits); everything else stands always. `name` is lower case, "_" as " ".
+static func in_stage(name: String, stage: int) -> bool:
+	if stage < 0 or name.length() < 4 or not name.begins_with("s"):
+		return true
+	var a := name.unicode_at(1) - 48
+	var b := name.unicode_at(2) - 48
+	if a < 0 or a > 9 or b < 0 or b > 9 or (name[3] != " " and name[3] != "_"):
+		return true
+	return stage >= a and stage <= b
 
 
 ## {"root", "view_hidden", "env", "batched_instances", "multimeshes", "meshes", "lights", "puffs", "water", "falls", "triangles"}; empty if the GLB does not load.
 static func build(key: String) -> Dictionary:
-	var spec: Dictionary = MAPS[key]
+	var stage := stage_of(key)
+	var spec: Dictionary = MAPS[base_key(key)]
 	var path: String = DIR + String(spec.glb)
 	var glb := _load_glb(path)
 	if glb == null:
@@ -205,6 +233,8 @@ static func build(key: String) -> Dictionary:
 		var mi: MeshInstance3D = p[0]
 		var xf: Transform3D = p[1]
 		var n := String(mi.name).to_lower().replace("_", " ")
+		if not in_stage(n, stage):
+			continue
 		var hidden_in := _hidden_views(n, hide)
 		var dropped := false
 		for d in spec.get("drop", []):
@@ -260,7 +290,7 @@ static func build(key: String) -> Dictionary:
 		out.multimeshes += 1
 		out.batched_instances += xfs.size()
 		out.triangles += _tris(mesh) * (xfs.size() - 1)
-	_add_fx(root, path.get_basename() + "_fx.json", out, spec.get("cloud_tint", Color(0.97, 0.98, 1.0)))
+	_add_fx(root, path.get_basename() + "_fx.json", out, spec.get("cloud_tint", Color(0.97, 0.98, 1.0)), stage)
 	if spec.has("glass"):
 		_apply_glass(root, spec.glass)
 	return out
@@ -509,11 +539,11 @@ static func _local(v: Array) -> Vector3:
 	return Vector3(float(v[0]), float(v[2]), -float(v[1]))
 
 
-static func _add_fx(root: Node3D, fx_path: String, out: Dictionary, cloud_tint := Color(0.97, 0.98, 1.0)) -> void:
+static func _add_fx(root: Node3D, fx_path: String, out: Dictionary, cloud_tint := Color(0.97, 0.98, 1.0), stage := -1) -> void:
 	if not FileAccess.file_exists(fx_path):
 		return
 	var fx: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(fx_path))
-	var lights: Array = fx.get("lights", [])
+	var lights: Array = fx.get("lights", []).filter(func(l): return in_stage(String(l.name).to_lower().replace("_", " "), stage))
 	lights.sort_custom(func(a, b): return float(a.watts) > float(b.watts))
 	for l in lights.slice(0, 40):
 		var w := float(l.watts)
@@ -531,6 +561,9 @@ static func _add_fx(root: Node3D, fx_path: String, out: Dictionary, cloud_tint :
 		root.add_child(o)
 		out.lights += 1
 	for p in fx.get("puffs", []):
+		var span: Array = p.get("stage", [])
+		if stage >= 0 and span.size() == 2 and (stage < int(span[0]) or stage > int(span[1])):
+			continue
 		var pos := _local(p.pos)
 		var r := float(p.radius)
 		if String(p.kind) == "cloud":

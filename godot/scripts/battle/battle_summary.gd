@@ -39,6 +39,7 @@ var participants: Array[BattleUnit] = []  ## player-side units that took at leas
 var exp_each := 0  ## the even share each participant received (0 unless won)
 var exp_distributed := false
 var exp_bonus := 0  ## the part of exp_pool that came from the battle's grade (BattleRating), already inside exp_pool
+var bond_ups: Array = []  ## bonds that reached a new rank in this battle: {names: [a, b], rank} (Bonds.commit)
 var rating: BattleRating  ## the battle's grade and feats, when the stage rated it (a victory)
 ## Skill training this battle: BattleUnit -> {SkillData -> [level before, points before, level now, points now]} (the results screen's skill bars).
 var skill_progress := {}

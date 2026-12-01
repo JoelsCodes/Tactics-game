@@ -26,12 +26,18 @@ static var _last_start := {}  ## event -> ms it last started
 static var missing := {}  ## event -> true, every event asked for that has no file
 static var played := []  ## the events actually started, newest last (tests read this; capped)
 static var volume_db := -3.0
+static var level := 1.0  ## the pause menu's sound slider, 0..1
 static var muted := false  ## no sound effects at all (saved by BattleMusic.save_settings)
+
+
+static func set_level(v: float) -> void:
+	level = clampf(v, 0.0, 1.0)
+	BattleMusic.save_settings()
 
 
 ## Starts `event` on a pooled player under `host`. Returns whether the event is sounding.
 static func play(host: Node, event: String, pitch := 1.0, gain_db := 0.0) -> bool:
-	if event == "" or host == null or not host.is_inside_tree() or muted:
+	if event == "" or host == null or not host.is_inside_tree() or muted or level <= 0.0:
 		return false
 	var takes := takes_of(event)
 	if takes.is_empty():
@@ -51,7 +57,7 @@ static func play(host: Node, event: String, pitch := 1.0, gain_db := 0.0) -> boo
 	var voice := _voice(host)
 	voice.stream = takes[pick]
 	voice.pitch_scale = pitch
-	voice.volume_db = volume_db + gain_db
+	voice.volume_db = volume_db + gain_db + linear_to_db(level)
 	voice.set_meta("started", now)
 	voice.play()
 	played.append(event)
@@ -67,7 +73,7 @@ static func play(host: Node, event: String, pitch := 1.0, gain_db := 0.0) -> boo
 
 ## Plays `event` after `delay` seconds, if the host is still there.
 static func play_later(host: Node, event: String, delay: float, pitch := 1.0, gain_db := 0.0) -> void:
-	if event == "" or host == null or not host.is_inside_tree() or muted:
+	if event == "" or host == null or not host.is_inside_tree() or muted or level <= 0.0:
 		return
 	if delay <= 0.0:
 		play(host, event, pitch, gain_db)

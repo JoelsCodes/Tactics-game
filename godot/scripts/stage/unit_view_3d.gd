@@ -21,6 +21,9 @@ var char_name := ""
 var animator: SpriteAnimator
 var sprite := AnimatedSprite3D.new()
 var body := MeshInstance3D.new()
+## The figure's own shadow: a second copy of the frame on show that is never drawn, only cast, so the sun and the lamps throw the shape of the
+## character (its sword, its cape) on the ground instead of a capsule's smudge.
+var shadow_sprite := Sprite3D.new()
 var _meta: Dictionary
 var _base := Color.WHITE  ## warm light plus the side's tint
 var _gray := 0.0
@@ -55,8 +58,11 @@ var _use_orient := false
 enum RenderMode { ORIGINAL, BASIC_LIT, HYBRID }
 static var render_mode := _mode_from_args()
 static var hybrid_chars: Array = ["alaric_v2", "alaric_v3"]  ## sheets drawn HYBRID (they have normal maps)
-static var hybrid_all := false
-static var hybrid_params := {"fill": 0.5, "env_influence": 1.0, "wrap": 0.55, "bulge": 0.55, "normal_strength": 1.5, "rim": 0.0}
+static var hybrid_all := true  ## every character is lit by the map (owner, Dec 1 2026: sprites as close to Triangle Strategy's HD-2D as we can); false: only hybrid_chars
+## HD-2D sprite light: `fill` keeps a figure readable on a dark map, the rest is the map's own light; `rim` is a thin cool edge on the side
+## away from the key light, which lifts a figure off the ground behind it.
+static var hybrid_params := {"fill": 0.5, "env_influence": 0.78, "wrap": 0.55, "bulge": 0.6, "normal_strength": 1.6, "rim": 0.28}
+static var shaped_shadows := true  ## false: the old capsule smudge under every unit (look comparisons)
 static var look_scale := 1.0  ## prototype: multiplies every sprite's size (the "look" test shrinks them toward the reference's one-tile figures)
 static var look_soft := false  ## prototype: filter the hybrid sprite linearly with mipmaps, so a shrunk sprite is smoothly reduced, not aliased
 static var contact_strength := 0.8
@@ -188,7 +194,15 @@ func setup(ch: String, tint := Color(1, 1, 1, 0), size := Board3D.UNIT_SCALE) ->
 	body.name = "ShadowBody"
 	body.mesh = cap
 	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	body.visible = not shaped_shadows  # the capsule is only a stand-in: the shadow is the sprite's own shape (shadow_sprite)
 	add_child(body)
+	shadow_sprite.name = "ShadowSprite"
+	shadow_sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	shadow_sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	shadow_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	shadow_sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	shadow_sprite.pixel_size = sprite.pixel_size
+	add_child(shadow_sprite)
 	_refresh()
 	status_fx = StatusFx.new(self)
 	add_child(status_fx)
@@ -274,6 +288,7 @@ func _process(delta: float) -> void:
 		sprite.basis = _orient * Basis.from_scale(Vector3(_size, ys, _size))
 	else:
 		sprite.scale.y = ys
+	_sync_shadow()
 	if ghost != null:
 		_sync_ghost()
 	if _flashing:  # the white silhouette of the frame on show, placed exactly over the hidden sprite
@@ -288,6 +303,21 @@ func _process(delta: float) -> void:
 		else:
 			flash_sprite.scale = sprite.scale
 		flash_sprite.position = sprite.position
+
+
+## Keeps the cast shadow on the frame being shown, where the sprite is (its height without the screen's stretch, so the shadow's length is
+## the figure's real one).
+func _sync_shadow() -> void:
+	if sprite.sprite_frames == null or not sprite.sprite_frames.has_animation(sprite.animation):
+		return
+	var ft := sprite.sprite_frames.get_frame_texture(sprite.animation, sprite.frame)
+	if ft != shadow_sprite.texture:
+		shadow_sprite.texture = ft
+	shadow_sprite.offset = sprite.offset
+	shadow_sprite.flip_h = sprite.flip_h
+	shadow_sprite.scale = Vector3(_size, _size, _size)
+	shadow_sprite.position = sprite.position
+	shadow_sprite.visible = shaped_shadows and sprite.modulate.a > 0.35  # a see-through or vanishing unit casts nothing
 
 
 ## Plays a one-shot action (attack, heavy, cast, hit), then returns to the movement animation. Hurt

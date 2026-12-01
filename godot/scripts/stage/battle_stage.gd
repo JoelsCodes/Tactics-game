@@ -41,8 +41,14 @@ var grid: TacticalGrid
 var battle: BattleController
 var board: Board3D
 var highlights: TileHighlights
+var bond_table: Bonds  ## the party's bonds, earned as they fight side by side
+var angle_guide: AngleGuide  ## the facing ring and height tag on an aimed foe
 var hud: BattleHud
+var pause_menu: PauseMenu
+var _items_at_start := {}  ## the bag as the fight began (a restarted or abandoned fight returns it)
+var reach_of: BattleUnit  ## the enemy whose reach is lit (a click on it), or null
 var fx: Node3D  ## floating numbers (Label3D)
+var voice: EnemyVoice  ## the enemies' cries and lines in speech bubbles
 var feedback: HitFeedback  ## how attacks look and sound at the moment of impact (hitstop, recoil, flash, particles, shake, numbers)
 var views := {}  ## BattleUnit -> UnitView3D
 var mode := Mode.IDLE
@@ -94,6 +100,7 @@ func _ready() -> void:
 	battle = BattleController.new()
 	add_child(battle)
 	battle.setup(grid)
+	bond_table = Bonds.new(battle, game.campaign.bonds if game != null else {})
 	battle.turn_ended.connect(_on_turn_ended)
 	battle.fires_changed.connect(_sync_fire)
 	battle.deployment.unit_deployed.connect(_add_view)
@@ -133,6 +140,11 @@ func _ready() -> void:
 	hud.bars.setup(board, views)
 	hud.gauge.surge_pressed.connect(toggle_surge)
 	hud.gauge.speed_pressed.connect(cycle_speed)
+	LookPost.apply_to(self)
+	pause_menu = PauseMenu.new(self)
+	add_child(pause_menu)
+	pause_menu.restart_requested.connect(restart_battle)
+	pause_menu.leave_requested.connect(leave_battle)
 	momentum.changed.connect(_refresh_gauge)
 	momentum.filled.connect(_on_momentum_full)
 	music = BattleMusic.new()
@@ -160,6 +172,7 @@ func _ready() -> void:
 		hud.set_objective(setup.objective)
 	if battle.bag == null:  # the party's items (ITEMS): the saved roster's bag, or the starter kit for a battle outside the campaign
 		battle.bag = ItemBag.of(game.roster) if game != null and game.roster != null else ItemBag.starter()
+	_items_at_start = battle.bag.counts.duplicate()
 	if setup != null and setup.map_id.begins_with("pg_"):  # the Proving Grounds hide two finds (BattleController.treasures), each marked by a glint
 		for c in battle.hide_treasures(2, battle.drop_rng):
 			_add_glint(c)
@@ -179,7 +192,11 @@ func _ready() -> void:
 			Engine.time_scale = speed
 		if show_intro:
 			CombatAudio.play(self, "battle_start")
-			hud.callouts.banner("Battle Start", hud.objective_label.text.trim_prefix("◆  "))
+			# the map's name opens the fight, like a chapter card (the Dec 2026 polish pass)
+			hud.callouts.banner(String(Skirmish.NAMES.get(setup.map_id if setup != null else "", "Battle Start")), hud.objective_label.text.trim_prefix("◆  "))
+			get_tree().create_timer(2.2).timeout.connect(func():  # once the title has gone, an enemy speaks up
+				if is_inside_tree() and mode != Mode.OVER:
+					voice.on_start(battle.enemies))
 	next_turn()
 	if setup != null and animate and not setup.opening_line.is_empty():
 		bark.say(setup.opening_line[0], setup.opening_line[1], setup.opening_line[2], 2.4)  # spoken as the fight begins
@@ -333,6 +350,48 @@ func undo_move() -> bool:
 	return true
 
 
+## Esc: back out of a menu or an aim, or take back the walk; with nothing left to take back, the pause menu.
+func back_or_pause() -> void:
+	var in_menu: bool = action != null or (hud != null and hud.palette.state != CommandPalette.State.COMMANDS)
+	if in_menu:
+		cancel()
+	elif not (battle != null and mode == Mode.IDLE and battle.moved and undo_move()):
+		open_pause()
+
+
+## The pause menu, on the player's turn (never while a blow is playing: timers run on behind a pause).
+func open_pause() -> bool:
+	if pause_menu == null or mode in [Mode.BUSY, Mode.ENEMY, Mode.OVER] or (rt != null and rt.clash_open):
+		return false
+	pause_menu.open()
+	return true
+
+
+## A fight walked away from (restart or leave) hands back the items it used.
+func give_items_back() -> void:
+	if battle == null or battle.bag == null:
+		return
+	battle.bag.counts.clear()  # the same dictionary the roster holds, so the save gets them back too
+	battle.bag.counts.merge(_items_at_start)
+
+
+## The pause menu's Restart: the same fight from its first turn.
+func restart_battle() -> void:
+	give_items_back()
+	pending_game = game
+	pending_setup = setup
+	get_tree().reload_current_scene()
+
+
+## The pause menu's Leave: out of the fight, nothing recorded.
+func leave_battle() -> void:
+	give_items_back()
+	if setup != null and setup.world:
+		SceneFade.go(get_tree(), "res://scenes/world_map.tscn")
+	else:
+		SceneFade.go(get_tree(), "res://scenes/barracks.tscn")
+
+
 ## Back from aiming to the turn's commands.
 func cancel() -> void:
 	# owner, Nov 2026: Cancel with no menu or aim open takes back the walk
@@ -360,6 +419,7 @@ func toggle_threat() -> void:
 func _refresh_threat() -> void:
 	if highlights == null:
 		return
+	reach_of = null
 	highlights.show_cells(TileHighlights.Kind.THREAT, battle.threat_cells() if threat_on and battle != null else [])
 
 
@@ -429,13 +489,54 @@ func turn_current(step: int) -> bool:
 			_clear_previews()
 			highlights.clear(TileHighlights.Kind.AREA)
 			highlights.clear(TileHighlights.Kind.AIM)
-			highlights.show_cells(TileHighlights.Kind.REACH, battle.highlights(bu, action))
+			_show_aim_choices()
 			_set_mode(Mode.AIM)
 			if rt != null:
 				aim_facing()  # in a real-time turn the direction is the choice: turning aims that way
 		Mode.IDLE:
 			highlights.clear(TileHighlights.Kind.AIM)
 			highlights.show_cells(TileHighlights.Kind.AIM, [bu.cell + bu.facing] if grid.in_bounds(bu.cell + bu.facing) else [])
+	hud.card.show_unit(bu)
+	return true
+
+
+## Every tile the chosen action could be aimed at from any of the four directions (owner, Dec 1 2026: "when i press attack i should be able to pick
+## a direction"): tile -> the direction the unit turns to for it. The way it already faces wins a tile two directions share, then the tile's own side.
+func aim_choices(bu: BattleUnit, a: BattleAction) -> Dictionary:
+	var out := {}
+	var was := bu.facing
+	for c in battle.highlights(bu, a):
+		out[c] = was
+	for d in TURN_ORDER:
+		if d == was:
+			continue
+		bu.facing = d  # only to ask for the reach; put back below
+		for c in battle.highlights(bu, a):
+			if not out.has(c) or (out[c] != was and BattleController.dir_toward(bu.cell, c) == d):
+				out[c] = d
+	bu.facing = was
+	return out
+
+
+func _show_aim_choices() -> void:
+	var cells: Array[Vector2i] = []
+	cells.assign(aim_choices(battle.current, action).keys())
+	highlights.show_cells(TileHighlights.Kind.REACH, cells)
+
+
+## A picked tile that lies another way: the unit turns there first. False when it cannot be aimed at.
+func _turn_for_aim(c: Vector2i) -> bool:
+	var bu := battle.current
+	if battle.highlights(bu, action).has(c):
+		return true
+	var to: Variant = aim_choices(bu, action).get(c)
+	if to == null or not battle.face(bu, to):
+		return false
+	if animate:
+		CombatAudio.play(self, "turn_face")
+	var v: UnitView3D = views.get(bu)
+	if v:
+		v.face(board.screen_dir(bu.facing, bu.cell))
 	hud.card.show_unit(bu)
 	return true
 
@@ -515,7 +616,7 @@ func tap_cell(c: Vector2i) -> void:
 			if highlights.shown(TileHighlights.Kind.REACH).has(c):
 				if mode == Mode.CONFIRM and c == aim:
 					_perform()
-				else:
+				elif _turn_for_aim(c):
 					_aim_at(c)
 				return
 			cancel()
@@ -590,14 +691,13 @@ static func action_anim(a: BattleAction) -> String:
 func _on_action_chosen(a: BattleAction) -> void:
 	var bu := battle.current
 	action = a
-	var reach := battle.highlights(bu, a)
 	highlights.clear(TileHighlights.Kind.MOVE)
-	highlights.show_cells(TileHighlights.Kind.REACH, reach)
+	_show_aim_choices()
 	_set_mode(Mode.AIM)
 	if a.item != null:
 		hud.palette.show_aiming("%s  ·  %s  ·  %d left. Click a glowing tile to aim, click it again to confirm." % [a.display_name(), a.item.effect_text(), battle.bag.count(a.item.id) if battle.bag else 0])
 		return
-	hud.palette.show_aiming("%s  ·  %s. Click a glowing tile to aim, click it again to confirm. Q / E turns." % [a.display_name(), "free" if a.sp_cost() == 0 else "%d SP" % a.sp_cost()])
+	hud.palette.show_aiming("%s  ·  %s. Click a glowing tile to aim, click it again to confirm. Pick any direction." % [a.display_name(), "free" if a.sp_cost() == 0 else "%d SP" % a.sp_cost()])
 
 
 ## What the picture of a unit faces: its facing, except that a character with all eight directions (`dirs8`) looks straight at the
@@ -628,6 +728,11 @@ func _aim_at(c: Vector2i) -> void:
 	for h in p.hits:
 		_float(h.target, ("+%d" % h.amount) if h.heal else ("-%d%s" % [h.amount, "  KO" if h.knocked_out else ""]), HudStyle.HP if h.heal else Color.WHITE, false)
 	hud.show_forecast(DamageForecast.make(battle, battle.current, action, c))  # the prediction slides out off the HUD's side
+	var hurt: BattleUnit = null
+	for h in p.hits:  # the one on the aimed tile, else the first one hurt (a real-time blow can land on a foe that ran in beside the user)
+		if not h.heal and h.target != battle.current and (hurt == null or h.tile == c):
+			hurt = h.target
+	angle_guide.show_for(battle, battle.current, hurt)  # where it stands against the target's facing, and the height
 	_set_mode(Mode.CONFIRM)
 	var o = grid.occupant(c)
 	if o is BattleUnit:
@@ -659,6 +764,8 @@ func _perform() -> void:
 ## the numbers, hits and knockouts, a message. Used for the player and for enemies.
 func _resolve(bu: BattleUnit, a: BattleAction, at: Vector2i) -> ActionResult:
 	hud.hide_forecast()
+	if angle_guide != null:
+		angle_guide.hide_guide()
 	_clear_previews()
 	var foe := rt.clash_target(bu, a, at) if rt != null and battle.action_error(bu, a, at) == "" else null
 	if foe != null:  # a real-time Clash: two units facing each other trade a frontal blow
@@ -686,6 +793,7 @@ func _resolve(bu: BattleUnit, a: BattleAction, at: Vector2i) -> ActionResult:
 		v.act(anim)
 		if animate:
 			feedback.anticipate(bu, a, anim, at)  # the wind-up and the swing sound; the impact itself waits for the strike frame
+			voice.on_strike(bu)  # an enemy's battle cry
 	# units pushed back by the action slide to their new tile (or are placed at once without animation)
 	for p in r.pushed:
 		var pv: UnitView3D = views.get(p.unit)
@@ -1152,10 +1260,25 @@ func _enemy_turn(bu: BattleUnit) -> void:
 ## Shows a unit on the Target card (bottom left); the acting unit stays on the right card. null, or the
 ## acting unit itself, hides the Target card.
 func select(bu: BattleUnit) -> void:
+	_show_reach_of(bu)
 	selected = bu
 	hud.target_card.show_unit(bu if bu != battle.current else null)
 	if bu != null and bu == battle.current:
 		hud.card.show_unit(bu)
+
+
+## A click on an enemy on the player's turn lights every tile it could strike next turn (its walk, then its attack); another click on it,
+## or on anyone else, puts the overlay back to what it was.
+func _show_reach_of(bu: BattleUnit) -> void:
+	if battle == null or highlights == null:
+		return
+	if bu != null and bu.team != 0 and not bu.is_down() and mode in [Mode.MOVE, Mode.IDLE] and bu != reach_of:
+		_refresh_threat()
+		reach_of = bu
+		highlights.show_cells(TileHighlights.Kind.THREAT, battle.threat_cells_of(bu))
+		hud.say("%s can reach the red tiles next turn (click it again to clear)." % bu.data.display_name)
+	elif reach_of != null:
+		_refresh_threat()
 
 
 # ---------- the end ----------
@@ -1175,6 +1298,8 @@ func _check_end() -> bool:
 		if setup != null and setup.map_id != "":
 			battle.summary.new_best = game.campaign.record_grade(setup.map_id, rating.grade)
 	commit_story_win(game, setup, battle.outcome)  # a story mission won: the map, its unlocks and the story it still owes, before the autosave
+	if battle.outcome != BattleController.Outcome.LOST and bond_table != null:
+		battle.summary.bond_ups = bond_table.commit(game.campaign, won)  # what fighting side by side earned (a lost battle gives it back anyway)
 	battle.summary.collection_have = SkillCollection.collected(game)
 	battle.summary.collection_total = SkillCollection.total()
 	summary = CampaignFlow.finish_battle(game, battle)  # a replay earns and saves like any battle
@@ -1185,6 +1310,8 @@ func _check_end() -> bool:
 			game = back.game
 			GameSession.game = game
 			SaveSystem.save_slot(SaveSystem.AUTOSAVE, game)
+	Codex.record(game.campaign, battle.enemies, _place_name())  # the foes met go into the codex, won or lost
+	SaveSystem.save_slot(SaveSystem.AUTOSAVE, game)  # with them
 	if setup != null:
 		var lost := "World map" if setup.world else "Try again"
 		hud.return_button.text = "Continue" if won else lost
@@ -1224,27 +1351,30 @@ func _end_show(won: bool) -> void:
 const RESULT_DELAY := 1.5  ## seconds (real time) between the last blow and the results
 
 
-## A story step won (not a replay): clears the map and opens what it unlocks, before the autosave (CampaignFlow.finish_battle).
+## A story step won (not a replay): clears the map and opens what it unlocks, before the autosave (CampaignFlow.finish_battle). The story maps
+## (map_1 to map_11) are started as skirmish replays while the new story is unwritten, so they count by their id: winning one is its first clear
+## (without this chapters two and three could never open, and the base never grew past its first upgrade).
 static func commit_story_win(g: SaveGame, s: BattleSetup, outcome: BattleController.Outcome) -> void:
-	if g == null or s == null or s.replay or outcome != BattleController.Outcome.WON:
+	if g == null or s == null or outcome != BattleController.Outcome.WON or s.map_id == "":
 		return
-	if s.map_id != "":
-		WorldData.clear_map(g.campaign, s.map_id)
+	if s.replay and not s.map_id.begins_with("map_"):
+		return
+	WorldData.clear_map(g.campaign, s.map_id)
 
 
 ## The result panel's button: a battle won goes on to `on_win`; one lost goes back to the world map, or is fought again.
 func _after_battle() -> void:
 	if setup != null and battle.outcome == BattleController.Outcome.WON and setup.on_win != "":
 		GameSession.game = game
-		get_tree().change_scene_to_file(setup.on_win)
+		SceneFade.go(get_tree(), setup.on_win)
 	elif setup != null and battle.outcome == BattleController.Outcome.LOST and setup.world:
-		get_tree().change_scene_to_file("res://scenes/world_map.tscn")
+		SceneFade.go(get_tree(), "res://scenes/world_map.tscn")
 	elif setup != null and battle.outcome == BattleController.Outcome.LOST:
 		pending_game = game
 		pending_setup = setup
 		get_tree().reload_current_scene()
 	else:
-		get_tree().change_scene_to_file("res://scenes/barracks.tscn")
+		SceneFade.go(get_tree(), "res://scenes/barracks.tscn")
 
 
 # ---------- drawing ----------
@@ -1260,6 +1390,8 @@ func _build_world() -> void:
 	highlights = TileHighlights.new(board)
 	highlights.name = "Highlights"
 	add_child(highlights)
+	angle_guide = AngleGuide.new(board)
+	add_child(angle_guide)
 	fx = Node3D.new()
 	fx.name = "Numbers"
 	add_child(fx)
@@ -1267,6 +1399,10 @@ func _build_world() -> void:
 	feedback.name = "HitFeedback"
 	add_child(feedback)
 	feedback.setup(board, fx, views)
+	voice = EnemyVoice.new()
+	voice.views = views
+	add_child(voice)
+	feedback.landed.connect(func(h: ActionResult.Hit): voice.on_hit(h, battle.all_units()))
 
 
 const GHOST_ALLY := Color(0.45, 0.78, 1.0, 0.55)  ## the see-through silhouette of a hidden unit: blue for Alaric's side
@@ -1638,6 +1774,7 @@ func _set_mode(m: Mode) -> void:
 		highlights.clear(TileHighlights.Kind.FACE)  # the facing tiles belong to the idle moment after a move
 	if m != Mode.CONFIRM and hud != null:
 		hud.hide_forecast()  # the prediction stays only while a tile is aimed
+		angle_guide.hide_guide()
 
 
 # ---------- camera and taps ----------
@@ -1645,9 +1782,12 @@ func _set_mode(m: Mode) -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion:
 		_mouse_seen = true
+		if hud != null and board != null:
+			hud.show_tile(BattleHud.tile_text(grid, board.pick(e.position)) if mode != Mode.OVER else "")
 	if e is InputEventKey and e.pressed:
 		match e.keycode:
-			KEY_ESCAPE: cancel()
+			KEY_ESCAPE: back_or_pause()
+			KEY_P: open_pause()
 			KEY_Q: turn_current(-1)
 			KEY_E: turn_current(1)
 			KEY_Z: turn_view(-1)
@@ -1670,6 +1810,7 @@ func _unhandled_input(e: InputEvent) -> void:
 				Board3D.quality = (Board3D.quality + 1) % 3
 				Board3D.save_quality()
 				board.apply_quality()
+				LookPost.apply_to(self)
 				hud.say("Graphics: %s (F8 changes it)." % Board3D.QUALITY_NAMES[Board3D.quality])
 			KEY_F7:  # accessibility: white hit flashes on or off
 				HitFeedback.reduce_flash = not HitFeedback.reduce_flash

@@ -48,6 +48,14 @@ func data() -> void:
 	eq(WorldData.clear_map(c, "map_7"), [&"chapter_three"], "clearing map seven opens chapter three")
 	var res := SaveCodec.decode(SaveCodec.encode(NewGame.make()))
 	ok(res.ok and res.game.campaign.is_area_unlocked(&"chapter_one"), "the open places are saved")
+	# a story map won from the world map (started as a skirmish replay) still clears it and opens what it unlocks; a Proving Grounds win does not
+	var g := NewGame.make()
+	BattleStage.commit_story_win(g, WorldData.setup_for("pg_1", 1), BattleController.Outcome.WON)
+	ok(not g.campaign.is_map_cleared("pg_1"), "a Proving Grounds win clears nothing")
+	BattleStage.commit_story_win(g, WorldData.setup_for("map_4", 1), BattleController.Outcome.LOST)
+	ok(not g.campaign.is_map_cleared("map_4"), "a lost story map is not cleared")
+	BattleStage.commit_story_win(g, WorldData.setup_for("map_4", 1), BattleController.Outcome.WON)
+	ok(g.campaign.is_map_cleared("map_4") and g.campaign.is_area_unlocked(&"chapter_two"), "winning map four opens chapter two")
 
 
 func new_game() -> void:
@@ -79,4 +87,19 @@ func screen() -> void:
 	await get_tree().process_frame
 	w.start_level("map_1", 2)
 	eq(w.start_requests, [["map_1", 2]], "choosing a level starts it")
+	# the painted map and the party's marker (WorldMapArt)
+	var art := w.art
+	ok(art.picture != null, "the painted world map is loaded")
+	art.size = Vector2(1920, 1080)
+	for p in WorldData.PLACES:
+		var c := art.center_of(p)
+		ok(Rect2(Vector2.ZERO, art.size).has_point(c) and art.pick(c) == p.id, "%s is on the screen and can be clicked (%s)" % [p.id, c])
+	ok(art.center_of(WorldData.place(&"base")).x < art.size.x - WorldMapArt.PANEL, "the base is clear of the panel")
+	eq(art.token_place, &"chapter_one", "the marker stands at the place picked")
+	eq(art.route(&"chapter_one", &"proving"), [&"chapter_one", &"base", &"proving"] as Array[StringName], "the road to the Proving Grounds goes by the base")
+	ok(art.route(&"base", &"chapter_two").is_empty(), "no road into a place not yet reached")
+	w.select(&"proving")
+	ok(art.traveling() and art.token_place == &"proving", "picking another place sends the marker walking")
+	await get_tree().create_timer(2.0).timeout
+	ok(not art.traveling() and art.token_point().distance_to(art.center_of(WorldData.place(&"proving"))) < 1.0, "and it arrives")
 	w.queue_free()

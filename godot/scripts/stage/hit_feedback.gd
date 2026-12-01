@@ -14,6 +14,7 @@ extends Node
 ## cost a few frames of looks, never the battle (every freeze has a timer and `cleanup` puts everything back).
 
 signal settled  ## every hit this controller was asked to show has finished
+signal landed(hit: ActionResult.Hit)  ## a blow landed, at the instant of impact (EnemyVoice cries out on it)
 
 ## A skill's timeline (owner "do 1-3", Nov 2026): optional timed events a profile or an `overrides` entry lists under `timeline`, run on top of
 ## the usual feedback. Each is {"on": "start" | "impact", "at": seconds after that moment, "do": one of EVENTS, ...its own fields}. They only show
@@ -316,6 +317,7 @@ func _hit(attacker: BattleUnit, a: BattleAction, h: ActionResult.Hit, anim: Stri
 
 ## The impact itself: all of it at one instant.
 func _land(attacker: BattleUnit, av: UnitView3D, h: ActionResult.Hit, tv: UnitView3D, p: Dictionary) -> void:
+	landed.emit(h)
 	var secs := minf(float(p.get("hitstop_ms", 0.0)) / 1000.0, MAX_HITSTOP)
 	var dir := Vector3.ZERO
 	if tv != null and av != null and tv != av:

@@ -1,36 +1,55 @@
 class_name BaseArea
 extends Cutscene3D
-## The base: the altar chamber's ruins and the wild growing through them, 30x30 tiles (samples/base.json, made by
-## tools/make_base_map.py). Not a battle: Alaric walks about freely, not tile by tile. Arrow keys / WASD
+## The base: Terrace Haven, on the sky garden's terraces (owner, Dec 1 2026: "we want the garden in the sky map to become the game's base").
+## It is a copy of the Last Terrace Garden battle map that GROWS: one old rundown house at the start and five upgrades after it, built from
+## the things ordinary people could make (patched stone, timber, turf, thatch, sailcloth, a boat hull for a roof), spread over both banks, the
+## knoll and the bastion. One scenery file holds all six states (codex/hollowmark-terrace-haven); `stage` picks the objects drawn and the
+## grid (samples/terrace_haven_<stage>.json, where what stands is blocked). The battle map is untouched, and the old 30x30 base
+## (samples/base.json) is kept but no longer used. Not a battle: Alaric walks about freely, not tile by tile. Arrow keys / WASD
 ## walk (Shift runs), a click walks there, E / Enter / Space uses what is nearby. On the same 3D board, lens, angle and distance
 ## as everything else, but the map is wider than the screen, so here (and only here, the owner's choice) the camera follows
 ## Alaric, stopping at the map's edges.
-##   the altar        opens the barracks (the loadout and mentorship menus)
+##   the Guild Hall   opens the barracks (the loadout and mentorship menus)
 ##   the gate         opens the world map
-## Walls, deep water, trees and the altar block the way; a step of more than one level is a cliff. Shallow water is waded.
+##   townsfolk        say a line
+## Buildings, deep water, trees and the open sky block the way; a step of more than one level is a cliff. Shallow water is waded.
 ## Cells are (column, row); a position is a Vector2 in tile units (a tile's centre is at x + 0.5, y + 0.5): the column is the
 ## depth (up the screen), the row runs left to right.
 
-const MAP := "res://samples/base.json"
+const MAP_FORMAT := "res://samples/terrace_haven_%d.json"
+const STAGE_NAMES: Array[String] = ["The Old House", "A Roof and a Fire", "Putting Down Roots", "Neighbours", "A Working Village", "The Haven"]
+## How many of the story maps (Map 1 to Map 11) must be won for the village to reach each upgrade (stage 1 to stage 5).
+const STAGE_AT: Array[int] = [2, 4, 6, 8, 11]
+## Set to 0..5 to look at one stage whatever the save says (the stage checks, the screenshots, "haven_stage=N" on the command line, and [ and ]
+## in a debug run); -1 follows the save.
+static var preview_stage := -1
 const WALK := 3.2  ## tiles a second
 const RUN := 5.4
 const RADIUS := 0.2  ## how wide Alaric's feet are, for the walls
 const INTERACT := 1.7  ## how near a hotspot must be to use it
 const BLOCKED_TILES := ["q", "v", "W", "t"]  ## walls, openings, deep water, trees
-const ALTAR_CELL := Vector2i(28, 15)  ## the altar block itself
-const START := Vector2(5.5, 15.5)  ## on the plaza just inside the gate
+const START := Vector2(1.5, 3.2)  ## on the square just inside the gate
 const FOLLOW_SPEED := 5.0  ## how quickly the camera catches up
-const VIEW_DEPTH := 9.0  ## how far (tiles) the camera stops from the map's near and far edges
-const VIEW_SIDE := 13.0  ## ... and from its left and right edges
+const VIEW_DEPTH := 6.0  ## how far (tiles) the camera stops from the map's near and far edges
+const VIEW_SIDE := 7.0  ## ... and from its left and right edges
 const NEXT_BARRACKS := "res://scenes/barracks.tscn"
 const NEXT_WORLD := "res://scenes/world_map.tscn"
 ## [id, kind, name, where, prompt] (the prompt shows when it can be used)
 const SPOTS := [
-	["altar", "altar", "The altar", Vector2(27.4, 15.5), "Barracks"],
-	["gate", "gate", "The gate", Vector2(1.6, 15.5), "World map"],
+	["hall", "hall", "The Keeper's House", Vector2(7.6, 2.6), "Barracks"],
+	["gate", "gate", "The Way Down", Vector2(0.6, 3.0), "World map"],
+]
+## [first stage, sheet, cell, facing, line]: the townsfolk, who arrive as the village grows. Their lines are stand-ins until the owner writes the town.
+const TOWNSFOLK := [
+	[1, NpcLook.MECHANIC, Vector2i(3, 6), Vector2i(0, -1), "Found most of this roof on the cliff path. It'll hold till the rains. Probably."],
+	[2, NpcLook.KID, Vector2i(2, 16), Vector2i(0, 1), "The hens don't like me. I think it's the singing."],
+	[3, NpcLook.GIRL, Vector2i(10, 10), Vector2i(0, -1), "Come and eat. Everyone brings something, and nobody's counting."],
+	[4, NpcLook.MAN, Vector2i(2, 11), Vector2i(-1, 0), "Glass from six different windows. Don't tell it, it thinks it's a greenhouse."],
+	[5, NpcLook.GIRL, Vector2i(12, 6), Vector2i(0, -1), "Look at it all. Two winters ago this was one wall and a lot of weeds."],
 ]
 
 @export var go_on := true  ## false in the checks: record the action instead of changing scene
+var stage := 0  ## 0 (the old house alone) to 5 (the finished village)
 var player: UnitView3D
 var pos := START  ## where Alaric is, in tile units
 var run := false
@@ -38,6 +57,8 @@ var last_action := ""  ## "barracks" / "world_map" (what the last interaction di
 var spots := {}  ## id -> {"kind", "at": Vector2, "prompt", "view": UnitView3D or null}
 var prompt: Label
 var nearest := ""  ## the hotspot in reach right now
+var _folk: Array = []  ## [id, spot] for each townsperson
+var _folk_cells := {}
 var _path: Array[Vector2] = []
 var _goal := ""  ## a hotspot being walked to by a click
 var _y := 0.0
@@ -46,9 +67,41 @@ var _rings: Array[MeshInstance3D] = []
 var _cam_at := Vector3.ZERO  ## where the camera is pointed now (it eases toward Alaric)
 
 
+## The stage the village is at: one upgrade for each rung of STAGE_AT, by how many story maps have been won.
+static func stage_for(campaign: CampaignState) -> int:
+	var won := {}
+	for id in campaign.best_grades:
+		if String(id).begins_with("map_"):
+			won[String(id)] = true
+	for id in campaign.maps_cleared:
+		if String(id).begins_with("map_"):
+			won[String(id)] = true
+	var st := 0
+	for need in STAGE_AT:
+		if won.size() >= need:
+			st += 1
+	return st
+
+
+static func current_stage() -> int:
+	if preview_stage < 0:
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("haven_stage="):
+				preview_stage = clampi(int(a.get_slice("=", 1)), 0, STAGE_NAMES.size() - 1)
+	if preview_stage >= 0:
+		return preview_stage
+	return stage_for(GameSession.current().campaign)
+
+
+static func map_path(st: int) -> String:
+	return MAP_FORMAT % clampi(st, 0, STAGE_NAMES.size() - 1)
+
+
 func _ready() -> void:
-	setup_scene(MAP)
+	stage = current_stage()
+	setup_scene(map_path(stage))
 	player = make_unit("king", Vector2i(floori(START.x), floori(START.y)))
+	_build_townsfolk()
 	_y = _ground(pos)
 	_place_player()
 	_cam_at = _follow_point()
@@ -57,6 +110,7 @@ func _ready() -> void:
 	_build_spots()
 	_build_ui()
 	_build_fireflies()
+	LookPost.apply_to(self)
 	fade.modulate.a = 1.0
 	fade_to(0.0, 1.4)
 
@@ -81,7 +135,7 @@ func level_at(c: Vector2i) -> int:
 
 ## True when the tile itself can be stood on.
 func tile_open(c: Vector2i) -> bool:
-	return in_map(c) and not BLOCKED_TILES.has(tile_code(c)) and c != ALTAR_CELL
+	return in_map(c) and not BLOCKED_TILES.has(tile_code(c)) and not String(board.map.tiles[c.y][c.x].f).contains("!") and not _folk_cells.has(c)
 
 
 ## True when Alaric's feet fit at `p`, coming from level `from_level`.
@@ -195,6 +249,20 @@ func path_to(to: Vector2i) -> Array[Vector2]:
 	return out
 
 
+## `c` itself when it can be stood on, else the open tile beside it nearest Alaric (a townsperson stands on their own tile).
+func _beside(c: Vector2i) -> Vector2i:
+	if tile_open(c):
+		return c
+	var best := c
+	var best_d := INF
+	for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var n: Vector2i = c + d
+		if tile_open(n) and pos.distance_to(Vector2(n) + Vector2(0.5, 0.5)) < best_d:
+			best = n
+			best_d = pos.distance_to(Vector2(n) + Vector2(0.5, 0.5))
+	return best
+
+
 func walk_to(c: Vector2i) -> bool:
 	var p := path_to(c)
 	if p.is_empty() and c != cell_of(pos):
@@ -216,7 +284,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			if nearest == _goal:
 				interact(_goal)
 				return
-			c = cell_of(spots[_goal].at)
+			c = _beside(cell_of(spots[_goal].at))
 		walk_to(c)
 	elif e is InputEventKey and e.pressed and not e.echo:
 		match e.keycode:
@@ -225,6 +293,10 @@ func _unhandled_input(e: InputEvent) -> void:
 					interact(nearest)
 			KEY_M:
 				interact("gate")
+			KEY_BRACKETLEFT, KEY_BRACKETRIGHT:
+				if OS.is_debug_build():  # a look at the other stages (not in a shipped game)
+					preview_stage = clampi(stage + (1 if e.keycode == KEY_BRACKETRIGHT else -1), 0, STAGE_NAMES.size() - 1)
+					get_tree().reload_current_scene()
 
 
 # ---------- the camera ----------
@@ -287,6 +359,8 @@ func _build_spots() -> void:
 		tag.position = Vector3(s[3].x, board.top_point(cc.x, cc.y).y + 1.0, s[3].y)
 		board.add_child(tag)
 		spots[s[0]] = {"kind": s[1], "at": s[3], "prompt": s[4]}
+	for f in _folk:
+		spots[f[0]] = f[1]
 
 
 func _update_nearest() -> void:
@@ -309,7 +383,12 @@ func interact(id: String) -> void:
 	if not spots.has(id):
 		return
 	match spots[id].kind:
-		"altar":
+		"talk":
+			last_action = "talk"
+			var folk: Dictionary = spots[id]
+			look(folk.view, _toward(cell_of(folk.at), cell_of(pos)), cell_of(folk.at))
+			say(folk.line, folk.sheet, NpcLook.NAMES.get(folk.sheet, ""))
+		"hall":
 			last_action = "barracks"
 			_leave(NEXT_BARRACKS)
 		"gate":
@@ -325,6 +404,25 @@ func _leave(scene: String) -> void:
 	get_tree().change_scene_to_file(scene)
 
 
+## Townsfolk standing about: each blocks its tile and has a line to say.
+func _build_townsfolk() -> void:
+	var i := 0
+	for t in TOWNSFOLK:
+		if int(t[0]) > stage:
+			continue
+		var cell: Vector2i = t[2]
+		var v := make_unit(t[1], cell)
+		look(v, t[3], cell)
+		_folk_cells[cell] = true
+		i += 1
+		_folk.append(["folk_%d" % i, {"kind": "talk", "at": Vector2(cell.x + 0.5, cell.y + 0.5), "prompt": "Talk", "view": v, "line": t[4], "sheet": t[1]}])
+
+
+static func _toward(from: Vector2i, to: Vector2i) -> Vector2i:
+	var d := to - from
+	return Vector2i(signi(d.x), 0) if absi(d.x) >= absi(d.y) else Vector2i(0, signi(d.y))
+
+
 # ---------- screen furniture and mood ----------
 
 func _build_ui() -> void:
@@ -332,7 +430,7 @@ func _build_ui() -> void:
 	ui.layer = 5
 	add_child(ui)
 	var head := Label.new()
-	head.text = "THE HOLLOW BASE"
+	head.text = "TERRACE HAVEN"
 	head.add_theme_font_override("font", HudStyle.font(true, true))
 	head.add_theme_font_size_override("font_size", 38)
 	head.add_theme_color_override("font_color", Color("#f3e6c4"))
@@ -340,6 +438,14 @@ func _build_ui() -> void:
 	head.add_theme_color_override("font_outline_color", Color(0.02, 0.05, 0.1, 0.9))
 	head.position = Vector2(56, 36)
 	ui.add_child(head)
+	var sub := Label.new()  # which upgrade the village is at
+	sub.text = "%s   ·   %d of %d" % [STAGE_NAMES[stage], stage, STAGE_NAMES.size() - 1]
+	sub.add_theme_font_size_override("font_size", 20)
+	sub.add_theme_color_override("font_color", Color(0.96, 0.88, 0.68, 0.9))
+	sub.add_theme_constant_override("outline_size", 7)
+	sub.add_theme_color_override("font_outline_color", Color(0.02, 0.05, 0.1, 0.9))
+	sub.position = Vector2(60, 84)
+	ui.add_child(sub)
 	var hint := Label.new()
 	hint.text = "WASD / arrows to walk  ·  Shift to run  ·  click to walk there  ·  E to use  ·  M for the world map"
 	hint.add_theme_font_size_override("font_size", 18)
@@ -365,9 +471,9 @@ func _build_ui() -> void:
 	ui.move_child(fade.get_parent() if false else prompt, ui.get_child_count() - 1)
 
 
-## Fireflies drifting over the pond and the tower court.
+## Motes drifting over the fountains, the stream and the old tree's knoll.
 func _build_fireflies() -> void:
-	for at in [Vector2(17.5, 6.5), Vector2(11.5, 2.5), Vector2(16.5, 25.5), Vector2(25.5, 26.5), Vector2(25.5, 10.5), Vector2(6.5, 12.5)]:
+	for at in [Vector2(2.5, 15.5), Vector2(8.5, 16.5), Vector2(13.5, 10.5), Vector2(16.5, 17.5), Vector2(8.5, 7.5)]:
 		var p := CPUParticles3D.new()
 		p.amount = 12
 		p.lifetime = 6.0

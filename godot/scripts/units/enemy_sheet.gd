@@ -23,7 +23,7 @@ extends RefCounted
 ## enemy HP rules (the 300 cap, the level curve) and their attack ramp (DamageFormula.ramp) are for hand-written KINDS that do not grow, and would
 ## double-count here. Level-1 Attack and Magic are the level of the chapters' early enemies after their tuning (a soldier's 5, a mage's 11).
 
-const BASE := {"atk": 5.0, "def": 6.0, "mag": 7.5, "res": 5.0, "spd": 6.0, "will": 8.0}
+const BASE := {"atk": 5.4, "def": 6.0, "mag": 7.5, "res": 5.0, "spd": 6.0, "will": 8.0}
 const BLOWS := 4.0  ## a soldier takes this many of the King's basic blows at its own level
 const KING := {"hp": 60.0, "atk": 6.0, "def": 5.0, "weapon": 8}  ## the King at level 1 (CharacterStats defaults; the sample party's weapon power)
 const GRADE := {"S": 13.0, "A": 16.0, "B": 19.0, "C": 24.0, "D": 32.0, "f": 45.0, "n": 66.0, "s": 95.0}

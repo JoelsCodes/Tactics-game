@@ -22,6 +22,7 @@ var _entries: Array[Button] = []
 
 
 func _ready() -> void:
+	MenuSounds.wire(self)  # cursor, confirm and back sounds for every button and list in it
 	if game == null:
 		game = GameSession.current()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -80,6 +81,10 @@ func select(id: StringName) -> void:
 	art.selected = id
 	if id != &"" and is_open(id):
 		last_place = id
+		if art.token_place == &"":
+			art.place_token(id)  # the party stands where the map was left
+		else:
+			art.travel_to(id)  # and walks the routes to the place picked
 	_refresh()
 
 
@@ -193,7 +198,7 @@ func enter_base() -> void:
 		return
 	start_requests.append(["base", 0])
 	if go_on:
-		get_tree().change_scene_to_file("res://scenes/base_area.tscn")
+		SceneFade.go(get_tree(), "res://scenes/base_area.tscn")
 
 
 ## Starts a level of a map (the battle scene starts; `start_requests` records it for the tests).
@@ -243,6 +248,8 @@ func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 		var id := art.pick(e.position - art.position)
 		if id != &"":
+			if id != selected:
+				MenuSounds.play(self, "ui_hover")
 			select(id)
 			accept_event()
 
@@ -260,10 +267,14 @@ func _unhandled_key_input(e: InputEvent) -> void:
 				if open[k].id == selected:
 					i = k
 			i = clampi(i + (1 if e.keycode == KEY_RIGHT else -1), 0, open.size() - 1) if i >= 0 else 0
+			if open[i].id != selected:
+				MenuSounds.play(self, "ui_hover")
 			select(open[i].id)
 		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
 			if not _entries.is_empty() and picked_map == "" and WorldData.place(selected).get("kind", "") == "base":
+				MenuSounds.play(self, "ui_confirm")
 				enter_base()
 		KEY_ESCAPE:
 			if picked_map != "":
+				MenuSounds.back(self)
 				close_map()

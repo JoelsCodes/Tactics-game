@@ -107,6 +107,8 @@ func _button(b: int) -> bool:
 				stage.end_turn()
 		JOY_BUTTON_BACK:
 			stage.toggle_threat()
+		JOY_BUTTON_RIGHT_STICK:
+			stage.open_pause()
 		_:
 			return false
 	return true

@@ -85,6 +85,9 @@ static func make(battle: BattleController, bu: BattleUnit, action: BattleAction,
 				l.notes.append("High ground")
 			elif dh <= -BattleController.HEIGHT_MIN:
 				l.notes.append("Uphill")
+			if battle.bonds != null and h.target.team != bu.team and battle.bonds.bonus_percent(bu) > 0:
+				var bb: Array = battle.bonds.best_beside(bu)
+				l.notes.append("Bond %s with %s +%d%%" % [Bonds.RANKS[bb[0]], (bb[1] as BattleUnit).data.display_name, battle.bonds.bonus_percent(bu)])
 		if h.terrain_note != "":
 			l.notes.append(h.terrain_note)
 		f.lines.append(l)

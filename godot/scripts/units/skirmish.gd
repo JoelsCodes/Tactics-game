@@ -15,6 +15,11 @@ const NAMES := {"map_1": "Story's Beginning", "map_2": "Giltworks Alley", "map_3
 ## waits for the owner to fix its white materials in Blender (Nov 2026). `setup` still builds them (tests, screenshots); `is_skirmish` and the world map do not list them.
 ## To bring one back: move its line into MAPS and NAMES and its place entry back into WorldData (see git history, "Emberwell Village").
 const SHELVED := {"pg_5": "res://samples/emberwell_village.json"}
+## A rank-and-file enemy's weapon (the heroes' are 8): four a side against five or six, the party has to hit harder than it is hit.
+const ENEMY_WEAPON := 4
+## The story's enemies keep up with the party (which gains about a level a map and grows 5% a level, while an enemy's own numbers do not grow):
+## on story map N an enemy's HP, Attack, Defense, Magic and Resistance are this much higher for each map before it.
+const STORY_GROWTH := 0.035
 const LEVELS: Array[int] = [3, 10, 20, 35, 55]  ## the enemies' level for each of a map's levels (1-based)
 
 
@@ -34,9 +39,37 @@ static func setup(map_id: String, level: int) -> BattleSetup:
 	var i := 0
 	for e in sp["enemies"]:
 		i += 1
-		s.enemies.append([enemy(String(e["kind"]), map_id, i, lv, EnemyArts.tier_of(map_id, level)), EnemyKinds.cell(e["at"])])
+		var foe := enemy(String(e["kind"]), map_id, i, lv, EnemyArts.tier_of(map_id, level))
+		grow_for_story(foe.stats, map_id)
+		thin_crowd(foe.stats, map_id, (sp["enemies"] as Array).size())
+		s.enemies.append([foe, EnemyKinds.cell(e["at"])])
 	s.objective = "Defeat every enemy"
 	return s
+
+
+## A crowd is weaker head by head: a story map with more than CROWD enemies (against a party of four) takes the extra share off each one's HP
+## and CROWD_ATTACK of it off its blows, so a six-strong map is not a wall in the early story.
+const CROWD := 5
+const CROWD_ATTACK := 0.6
+
+
+static func thin_crowd(stats: CharacterStats, map_id: String, count: int) -> void:
+	if not map_id.begins_with("map_") or count <= CROWD:
+		return
+	var share := float(CROWD) / count
+	stats.base_max_hp = maxi(25, roundi(stats.base_max_hp * share))
+	stats.attack = maxi(1, roundi(stats.attack * (1.0 - (1.0 - share) * CROWD_ATTACK)))
+
+
+static func grow_for_story(stats: CharacterStats, map_id: String) -> void:
+	if not map_id.begins_with("map_"):
+		return
+	var k := 1.0 + STORY_GROWTH * maxi(0, int(map_id.trim_prefix("map_")) - 1)
+	stats.base_max_hp = roundi(stats.base_max_hp * k)
+	stats.attack = roundi(stats.attack * k)
+	stats.defense = roundi(stats.defense * k)
+	stats.magic = roundi(stats.magic * k)
+	stats.resistance = roundi(stats.resistance * k)
 
 
 ## One of the Watch's kinds at `lv`, with its charged arts of `tier` (EnemyArts; 0: none).
@@ -56,5 +89,7 @@ static func enemy(kind: String, map_id: String, i: int, lv: int, tier := 0) -> E
 	e.exp_reward = int(k.exp)
 	var style := WeaponStyle.new()
 	style.geometry = TacticalMath.Geometry.ROOK
-	e.loadout = EquipmentLoadout.make(WeaponItem.new(), style)
+	var weapon := WeaponItem.new()
+	weapon.base_power = ENEMY_WEAPON
+	e.loadout = EquipmentLoadout.make(weapon, style)
 	return e

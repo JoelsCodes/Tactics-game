@@ -127,6 +127,7 @@ var _skill_meta: Label
 
 func _unhandled_input(e: InputEvent) -> void:
 	if visible and e.is_action_pressed("ui_cancel"):
+		MenuSounds.back(self)
 		_on_back()
 		get_viewport().set_input_as_handled()
 

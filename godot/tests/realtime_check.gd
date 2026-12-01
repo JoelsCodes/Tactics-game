@@ -744,6 +744,9 @@ func pad_realtime() -> void:
 			moved = true
 			break
 	ok(moved, "the left stick runs the unit")
+	for i in 90:  # let go: the step under way finishes
+		await get_tree().process_frame
+	eq(s.rt.pos, Vector2(bu.cell) + Vector2(0.5, 0.5), "letting go leaves the runner on a tile's centre (walking is locked to the grid)")
 	ok(s.rt.time_left < t0, "and spends clock")
 	ok(s.pad.active, "the pad is the active input")
 	var menu: SteelMenu = s.hud.palette._commands

@@ -38,6 +38,7 @@ static func needed(g: SaveGame) -> bool:
 
 
 func _ready() -> void:
+	MenuSounds.wire(self)  # cursor, confirm and back sounds for every button and list in it
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = MenuKit.theme()
 	chosen = roster.party()
@@ -157,6 +158,7 @@ func _close() -> void:
 func _unhandled_key_input(e: InputEvent) -> void:
 	if e.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
+		MenuSounds.back(self)
 		_close()
 
 

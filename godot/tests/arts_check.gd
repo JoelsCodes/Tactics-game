@@ -23,6 +23,8 @@ func _ready() -> void:
 	shapes()
 	ranges()
 	data()
+	spread()
+	bands()
 	waves_and_clock()
 	rest_and_break()
 	ai()
@@ -296,3 +298,54 @@ func ai() -> void:
 	b2.moved = false
 	var p2 := EnemyAI.plan(b2, e)
 	ok(p2.acts() and p2.action.skill != null and EnemyArts.is_art(p2.action.skill), "an enemy with a ready art throws it (%s)" % (p2.action.display_name() if p2.acts() else "nothing"))
+
+
+## An enemy's many-tile skill lands softer than its single-target blow, and softer the more tiles it covers (SpreadRules).
+func spread() -> void:
+	eq(SpreadRules.percent(1), 100, "one tile: no cap")
+	ok(SpreadRules.percent(4) < 100 and SpreadRules.percent(9) < SpreadRules.percent(4) and SpreadRules.percent(30) < SpreadRules.percent(9), "more tiles, softer")
+	for s in EnemyArts.all():
+		ok(SpreadRules.tiles_of(s) > 1, "%s counts as many tiles" % s.display_name)
+	var b := battle()
+	var mine := b.deployment.deploy_king(make(KingData, "King", 6) as KingData, Vector2i(8, 6))
+	var foe := b.add_enemy(make(EnemyData, "Sergeant", 6) as EnemyData, Vector2i(8, 8))
+	var one := TargetArea.new()
+	one.tiles = [mine.cell]
+	one.aim = mine.cell
+	var blow := DamageFormula.amount(foe, mine, BattleAction.attack(), 1, one, mine.cell)
+	for s in EnemyArts.all():
+		if not s.is_physical():
+			continue
+		var cut := SpreadRules.limit(foe, mine, BattleAction.use(s), mine.cell, 1, blow * 3)
+		ok(cut < blow or blow <= 1, "%s lands softer than the plain attack (%d against %d)" % [s.display_name, cut, blow])
+		ok(SpreadRules.limit(mine, foe, BattleAction.use(s), foe.cell, 1, 999) < 999, "the party pays the price of many tiles too (%s)" % s.display_name)
+		eq(SpreadRules.limit(foe, mine, BattleAction.use(s), mine.cell, 1, 1), 1, "a cap never raises a blow")
+
+
+## Every damaging skill in the game, used on one target: more than the plain attack, never much more (SpreadRules, the band).
+func bands() -> void:
+	var b := battle()
+	var mine := b.deployment.deploy_king(make(KingData, "King", 6) as KingData, Vector2i(8, 6))
+	var foe := b.add_enemy(make(EnemyData, "Sergeant", 6) as EnemyData, Vector2i(8, 7))
+	var one := TargetArea.new()
+	one.origin = mine.cell
+	one.aim = foe.cell
+	one.tiles = [foe.cell]
+	var blow := DamageFormula.amount(mine, foe, BattleAction.attack(), 1, one, foe.cell)
+	var seen := 0
+	var off: Array[String] = []
+	for sk in SkillLibrary.all():
+		if DamageFormula.effect_of(sk.category) != DamageFormula.Effect.DAMAGE or (sk.base_power <= 0 and not sk.is_physical()) or sk.spare or sk.fx.has("pct_hp") or SupportRules.is_support(sk):
+			continue
+		seen += 1
+		var raw := DamageFormula.amount(mine, foe, BattleAction.use(sk), 1, one, foe.cell)
+		var held := SpreadRules.band(mine, foe, BattleAction.use(sk), one, foe.cell, raw)
+		if held <= blow or held > ceili(blow * 1.46):
+			off.append("%s %d (attack %d)" % [sk.display_name, held, blow])
+	ok(seen > 40, "the damaging skills are looked at (%d)" % seen)
+	ok(off.is_empty(), "each hits more than the attack and no more than about 45%% over it: %s" % [off.slice(0, 8)])
+	var low := SkillData.new()
+	low.rank = SkillData.Rank.E
+	var high := SkillData.new()
+	high.rank = SkillData.Rank.S
+	ok(SpreadRules.band_of(high).x > SpreadRules.band_of(low).x, "a higher rank hits harder")

@@ -25,7 +25,7 @@ func _ready() -> void:
 	var members := b._members()
 	ok(b.card_buttons.size() == members.size() and members.size() > 0, "a row for every member (%d)" % members.size())
 	ok(b.card_buttons[0].button_pressed and b.selected_unit == b.roster.king, "the King is selected at first")
-	ok(b.nav_buttons.size() == BarracksScreen.SECTIONS.size() and BarracksScreen.SECTIONS.size() == 6 and not BarracksScreen.SECTIONS.has("Formation"), "six tabs along the top, and no Formation")
+	ok(b.nav_buttons.size() == BarracksScreen.SECTIONS.size() and BarracksScreen.SECTIONS.size() == 7 and BarracksScreen.SECTIONS.has("Codex") and not BarracksScreen.SECTIONS.has("Formation"), "seven tabs along the top (the Codex too), and no Formation")
 	for name in ["Campaign", "Records", "System", "Roster"]:
 		b.show_section(name)
 		ok(b._pages[name].visible and b._pages.keys().filter(func(k): return b._pages[k].visible).size() == 1, "%s shows alone" % name)

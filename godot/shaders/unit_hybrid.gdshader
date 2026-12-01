@@ -46,8 +46,9 @@ void fragment() {
 	EMISSION = ALBEDO * fill;
 	if (rim > 0.0) {
 		vec2 px = 1.0 / vec2(textureSize(tex, 0));
-		float edge = 1.0 - texture(tex, UV + vec2(-px.x, -px.y)).a;
-		EMISSION += rim_color.rgb * edge * rim * (0.35 + dot(c.rgb, vec3(0.333)));
+		float edge = max(1.0 - texture(tex, UV + vec2(-px.x, -px.y)).a, 1.0 - texture(tex, UV + vec2(-2.0 * px.x, -px.y)).a * 0.9);
+		edge = max(edge, (1.0 - texture(tex, UV + vec2(0.0, -2.0 * px.y)).a) * 0.8);
+		EMISSION += rim_color.rgb * edge * rim * (0.35 + dot(c.rgb, vec3(0.333))) * smoothstep(0.10, 0.34, dot(c.rgb, vec3(0.333)));  // the dark outline stays dark
 	}
 }
 

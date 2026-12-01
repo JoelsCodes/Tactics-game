@@ -197,6 +197,8 @@ class Writer:
 		d["maps_cleared"] = cleared
 		d["best_grades"] = c.best_grades.duplicate()
 		d["skill_journal"] = c.skill_journal.duplicate(true)
+		d["bonds"] = c.bonds.duplicate()
+		d["codex_foes"] = c.codex_foes.duplicate(true)
 		return d
 
 	func _unit(u: UnitData) -> Dictionary:
@@ -377,6 +379,16 @@ class Reader:
 		for id in grades:
 			if id is String and grades[id] is String and BattleRating.ORDER.find(grades[id]) >= 0 and grades[id] != "":
 				c.best_grades[id] = grades[id]
+		var bonds := SaveCodec.get_d(d, "bonds")  # absent in saves from before the bonds
+		for k in bonds:
+			if k is String and k.contains("|") and (bonds[k] is int or bonds[k] is float):
+				c.bonds[k] = maxi(0, int(bonds[k]))
+		var foes := SaveCodec.get_d(d, "codex_foes")  # absent in saves from before the codex
+		for k in foes:
+			var e = foes[k]
+			if k is String and e is Dictionary:
+				c.codex_foes[k] = {"name": String(e.get("name", k)), "seen": maxi(0, int(e.get("seen", 0))), "defeated": maxi(0, int(e.get("defeated", 0))),
+					"first": String(e.get("first", ""))}
 		return c
 
 	func _unit(d: Dictionary) -> UnitData:

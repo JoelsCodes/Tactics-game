@@ -51,7 +51,7 @@ func _ready() -> void:
 	var skill := SkillLibrary.find("Fireball")
 	if look != "fire":  # the first harmful skill drawn with that look
 		for sk in SkillLibrary.all():
-			if SkillLook.art(sk) == look and sk.power > 0 and sk.category != Proficiency.Category.HEALING:
+			if SkillLook.art(sk) == look and sk.base_power > 0 and (sk.category != Proficiency.Category.HEALING or SkillLook.POISON_HEALS.has(sk.support)):
 				skill = sk
 				break
 	var a := BattleAction.use(skill)

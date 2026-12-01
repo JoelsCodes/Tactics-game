@@ -62,8 +62,9 @@ static func bram() -> CoCaptainData:
 		_relic("Iron Oath", _skill("Hold the Line", Proficiency.Category.TACTICAL, 4, 0)),
 	], 0)
 	v.stats.display_name = "Bram"
-	v.stats.base_max_hp = 80
-	v.stats.defense = 9
+	v.stats.base_max_hp = 100  # the shield of the party (the most a save keeps): about four of a Watchman's blows
+	v.stats.defense = 12
+	v.stats.resistance = 6
 	v.stats.attack = 8
 	v.stats.speed = 4
 	return v
@@ -76,8 +77,9 @@ static func lyra() -> CoCaptainData:
 		_relic("Tactician's Page", _skill("Read the Field", Proficiency.Category.TACTICAL, 3, 0)),
 	], 0)
 	v.stats.display_name = "Lyra"
-	v.stats.base_max_hp = 45
+	v.stats.base_max_hp = 76  # still the frailest: two and a half blows
 	v.stats.magic = 10
+	v.stats.resistance = 8
 	v.stats.speed = 7
 	return v
 

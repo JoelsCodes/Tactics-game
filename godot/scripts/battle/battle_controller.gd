@@ -113,6 +113,7 @@ var outcome := Outcome.ONGOING
 ## Real-time turns (RealtimeRules; the stage turns it on): facing is read from a unit's tracked `look`, strong spells are charged on a timer,
 ## and units react (Counter). Off: every rule is exactly the classic one.
 var realtime := false
+var bonds: Bonds  ## the party's bonds for this battle (set by Bonds.new): a bonded ally beside the attacker adds to its damage
 ## The unit that dodged the next performed blow in a real-time Clash (RealtimeBurst.clash): its hit misses. The stage sets it around one `perform`.
 var force_miss: BattleUnit
 ## The unit whose Counter reaction does not fire on the next performed blow (a Clash already decided that exchange).
@@ -298,6 +299,21 @@ func is_turn_of(bu: BattleUnit) -> bool:
 
 func move_range(bu: BattleUnit) -> MovementRange:
 	return grid.reachable(bu.cell, move_budget(bu), bu.stat(StatModifier.Stat.JUMP), bu.team)
+
+
+## Every cell one unit could hit next turn: each tile it can walk to, plus that tile's basic-attack footprint.
+func threat_cells_of(e: BattleUnit) -> Array[Vector2i]:
+	var seen := {}
+	var from := grid.reachable(e.cell, move_budget(e), e.stat(StatModifier.Stat.JUMP), e.team).cells()
+	if not from.has(e.cell):
+		from.append(e.cell)
+	for c in from:
+		for t in StyleResolver.targetable(grid, c, geometry_of(e), e.stance(), e.facing):
+			seen[t] = true
+	var out: Array[Vector2i] = []
+	for k in seen:
+		out.append(k)
+	return out
 
 
 ## Every cell some living enemy could hit next turn: each tile it can walk to, plus that tile's basic-attack footprint (its current
@@ -724,10 +740,18 @@ func preview(bu: BattleUnit, action: BattleAction, aim: Vector2i, mult := -1.0, 
 			continue
 		h.heal = effect == DamageFormula.Effect.HEAL or (effect == DamageFormula.Effect.NONE and action.skill.allies_only)
 		h.amount = 0 if effect == DamageFormula.Effect.NONE else DamageFormula.amount(bu, target, action, lv, r.area, t, mult)
+		if not h.heal and effect == DamageFormula.Effect.DAMAGE:
+			h.amount = SpreadRules.band(bu, target, action, r.area, t, h.amount)  # a skill: more than a plain attack, never much more
 		if fx:
 			h.amount = SkillFx.adjust(bu, target, action.skill, h.amount, h.heal)
+			if not h.heal and effect == DamageFormula.Effect.DAMAGE:
+				h.amount = SpreadRules.ceiling(bu, target, action, r.area, t, h.amount)  # several strikes or a scale stay near the attack
+		if not h.heal and effect == DamageFormula.Effect.DAMAGE:
+			h.amount = SpreadRules.limit(bu, target, action, t, lv, h.amount)  # a many-tile skill lands softer
 		var ground := TerrainRules.adjust(grid, t, action, h.amount)  # water conducts lightning, snow feeds ice... (TerrainRules)
 		h.amount = int(ground[0])
+		if bonds != null and not h.heal and effect == DamageFormula.Effect.DAMAGE and target.team != bu.team:
+			h.amount = bonds.boost(bu, h.amount)  # side by side with a bonded ally (Bonds)
 		h.terrain_note = String(ground[1])
 		if realtime and not h.heal and h.amount > 0 and effect == DamageFormula.Effect.DAMAGE:  # no hit chance: the target's guard by direction cuts it
 			h.amount = maxi(1, h.amount * RealtimeRules.damage_percent(grid, bu, target, action) / 100)

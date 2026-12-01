@@ -683,6 +683,8 @@ func _reward_chips(summary: BattleSummary, rating: BattleRating) -> Array[Contro
 			out.append(_chip("%s: %s · %s" % [(f.unit as BattleUnit).data.display_name, StanceRules.style_name(st.geometry), StanceRules.stance_name(st.stance)], Color("#9cc3e6")))
 	if summary.collection_total > 0 and not summary.skills_learned.is_empty():
 		out.append(_chip("Skills collected: %d / %d" % [summary.collection_have, summary.collection_total], HudStyle.HP))
+	for b in summary.bond_ups:  # a bond reached a new rank (Bonds)
+		out.append(_chip("Bond %s: %s & %s" % [b.rank, b.names[0], b.names[1]], Color("#f2a6c8")))
 	if rating != null and rating.biggest_hit > 0:
 		out.append(_chip("Biggest hit: %d (%s)" % [rating.biggest_hit, rating.biggest_hitter], Color("#ff9a52")))
 	return out
