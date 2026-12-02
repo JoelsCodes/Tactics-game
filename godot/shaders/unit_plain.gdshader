@@ -8,6 +8,8 @@ uniform sampler2D tex : source_color, filter_nearest, repeat_disable;
 uniform vec4 base : source_color = vec4(1.0);
 #include "res://shaders/upright_shear.gdshaderinc"
 
+#include "res://shaders/cloth_recolor.gdshaderinc"
+
 void vertex() {
 	if (shear_upright) {
 		upright_shear_vertex(VERTEX, MODELVIEW_MATRIX, PROJECTION_MATRIX, POSITION);
@@ -16,6 +18,7 @@ void vertex() {
 
 void fragment() {
 	vec4 c = texture(tex, UV);
+	c.rgb = cloth_recolor(c.rgb);  // the chassis's colours on the clothes (ChassisLook)
 	ALBEDO = c.rgb * base.rgb;
 	ALPHA = c.a * base.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;

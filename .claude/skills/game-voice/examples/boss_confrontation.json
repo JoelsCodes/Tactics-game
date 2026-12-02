@@ -1,0 +1,18 @@
+{
+  "scene": "boss_confrontation",
+  "title": "Throne of Ash",
+  "defaults": { "filter": ["hall", "ps2"] },
+  "cast": {
+    "KAI":      { "name": "Kai", "voice": "am_puck", "color": "#ffd34d" },
+    "LYRA":     { "name": "Lyra", "voice": "bf_isabella" },
+    "MALGRATH": { "name": "Malgrath", "voice": "am_fenrir:0.7+bm_lewis:0.3", "pitch": -3, "speed": 0.92, "filter": "monster", "emotion": "menacing" }
+  },
+  "lines": [
+    { "who": "MALGRATH", "text": "So. The little heroes finally climbed all those stairs. [pause 0.5] I almost admired the effort." },
+    { "who": "KAI",      "text": "It's over, Malgrath. Give back the crown!", "emotion": "angry" },
+    { "who": "MALGRATH", "text": "Over? Child... it hasn't even begun." },
+    { "who": "LYRA",     "text": "Kai, wait! Look at his hands. The crown is feeding on him.", "emotion": "urgent", "pause_before": -0.15 },
+    { "who": "KAI",      "text": "Then we take it off him. Together!", "emotion": "shout" },
+    { "who": "MALGRATH", "text": "Come, then. Let me show you what a king is.", "pause_before": 0.4 }
+  ]
+}

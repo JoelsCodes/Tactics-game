@@ -41,7 +41,7 @@ func _ready() -> void:
 	var centre := CenterContainer.new()
 	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(centre)
-	panel = PanelContainer.new()
+	panel = MenuKit.InkCard.new()  # parchment: whatever is put on it reads in ink (Dec 2026 menu redesign)
 	panel.theme = HudStyle.hud_theme()
 	panel.add_theme_stylebox_override("panel", MenuKit.panel_box(false, 34))
 	centre.add_child(panel)
@@ -173,6 +173,13 @@ func open() -> void:
 	_confirm = null
 	_refresh()
 	visible = true
+	# the sheet unfolds from its top edge and the page's rows come in one after another
+	panel.pivot_offset = Vector2(panel.size.x / 2.0, 0.0)
+	panel.scale = Vector2(1.0, 0.05)
+	panel.modulate.a = 0.0
+	var tw := panel.create_tween().set_parallel(true).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(panel, "scale", Vector2.ONE, 0.5)
+	tw.tween_property(panel, "modulate:a", 1.0, 0.18)
 	get_tree().paused = true
 	resume_button.grab_focus()
 

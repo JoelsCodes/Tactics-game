@@ -1,0 +1,13 @@
+{
+  "scene": "opening_narration",
+  "title": "Opening",
+  "defaults": { "filter": ["room", "ps1"], "gap": 0.9 },
+  "cast": {
+    "NARRATOR": { "name": "Narrator", "voice": "bm_fable", "speed": 0.9, "emotion": "serious" }
+  },
+  "lines": [
+    { "who": "NARRATOR", "text": "A thousand years ago, the sky cracked open. [pause 0.7] And from the wound, the stars began to fall." },
+    { "who": "NARRATOR", "text": "Those who caught them became kings. [beat] Those who did not... became their servants." },
+    { "who": "NARRATOR", "text": "This is the story of the last falling star. [pause 0.6] And the girl who refused to give it away.", "emotion": "warm" }
+  ]
+}

@@ -1,0 +1,5205 @@
+{
+ "scene": "enemy_barks",
+ "title": "Enemy battle lines",
+ "format_version": 1,
+ "sample_rate": 24000,
+ "duration": 176.002,
+ "cast": {
+  "SOLDIER": {
+   "name": "Soldier",
+   "voice": "am_michael:0.7+bm_george:0.3"
+  },
+  "THUG": {
+   "name": "Thug",
+   "voice": "am_fenrir:0.8+am_puck:0.2"
+  },
+  "CASTER": {
+   "name": "Caster",
+   "voice": "bf_emma:0.7+bf_isabella:0.3"
+  },
+  "SPECTRAL": {
+   "name": "Spirit",
+   "voice": "af_nicole:0.6+bm_daniel:0.4"
+  }
+ },
+ "mouth_shapes": "Rhubarb-style A-H,X; 'visemes' are [time_in_line_seconds, shape] pairs, each held until the next",
+ "mouth_open": {
+  "X": 0.0,
+  "A": 0.0,
+  "B": 0.25,
+  "C": 0.6,
+  "D": 1.0,
+  "E": 0.5,
+  "F": 0.35,
+  "G": 0.2,
+  "H": 0.4
+ },
+ "lines": [
+  {
+   "id": "soldier_start_0",
+   "who": "SOLDIER",
+   "name": "Soldier",
+   "text": "Form up! Hold the line!",
+   "file": "enemy_barks_soldier_start_0_soldier.ogg",
+   "start": 0.0,
+   "end": 2.421,
+   "duration": 2.421,
+   "pause_after": 0.5,
+   "emotion": "serious",
+   "cues": [
+    [
+     0.0,
+     0.973,
+     "Form up!"
+    ],
+    [
+     1.279,
+     2.421,
+     "Hold the line!"
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.17,
+     "G"
+    ],
+    [
+     0.22,
+     "E"
+    ],
+    [
+     0.39,
+     "B"
+    ],
+    [
+     0.44,
+     "A"
+    ],
+    [
+     0.55,
+     "C"
+    ],
+    [
+     0.72,
+     "A"
+    ],
+    [
+     0.82,
+     "X"
+    ],
+    [
+     1.35,
+     "A"
+    ],
+    [
+     1.38,
+     "B"
+    ],
+    [
+     1.43,
+     "E"
+    ],
+    [
+     1.54,
+     "F"
+    ],
+    [
+     1.6,
+     "H"
+    ],
+    [
+     1.65,
+     "B"
+    ],
+    [
+     1.73,
+     "C"
+    ],
+    [
+     1.87,
+     "H"
+    ],
+    [
+     1.92,
+     "D"
+    ],
+    [
+     2.2,
+     "B"
+    ],
+    [
+     2.33,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "soldier_start_1",
+   "who": "SOLDIER",
+   "name": "Soldier",
+   "text": "By order of the Watch, stand down!",
+   "file": "enemy_barks_soldier_start_1_soldier.ogg",
+   "start": 2.921,
+   "end": 5.263,
+   "duration": 2.342,
+   "pause_after": 0.5,
+   "emotion": "serious",
+   "cues": [
+    [
+     0.0,
+     2.342,
+     "By order of the Watch, stand down!"
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.06,
+     "A"
+    ],
+    [
+     0.11,
+     "D"
+    ],
+    [
+     0.17,
+     "B"
+    ],
+    [
+     0.28,
+     "E"
+    ],
+    [
+     0.38,
+     "B"
+    ],
+    [
+     0.47,
+     "E"
+    ],
+    [
+     0.52,
+     "B"
+    ],
+    [
+     0.57,
+     "C"
+    ],
+    [
+     0.63,
+     "G"
+    ],
+    [
+     0.71,
+     "C"
+    ],
+    [
+     0.82,
+     "F"
+    ],
+    [
+     0.88,
+     "D"
+    ],
+    [
+     1.12,
+     "B"
+    ],
+    [
+     1.2,
+     "X"
+    ],
+    [
+     1.37,
+     "B"
+    ],
+    [
+     1.6,
+     "C"
+    ],
+    [
+     1.76,
+     "B"
+    ],
+    [
+     1.93,
+     "D"
+    ],
+    [
+     2.17,
+     "F"
+    ],
+    [
+     2.21,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "soldier_start_2",
+   "who": "SOLDIER",
+   "name": "Soldier",
+   "text": "Shields up. Nobody gets past.",
+   "file": "enemy_barks_soldier_start_2_soldier.ogg",
+   "start": 5.763,
+   "end": 8.646,
+   "duration": 2.883,
+   "pause_after": 0.5,
+   "emotion": "serious",
+   "cues": [
+    [
+     0.0,
+     1.02,
+     "Shields up."
+    ],
+    [
+     1.325,
+     2.883,
+     "Nobody gets past."
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.18,
+     "B"
+    ],
+    [
+     0.4,
+     "H"
+    ],
+    [
+     0.45,
+     "B"
+    ],
+    [
+     0.61,
+     "C"
+    ],
+    [
+     0.75,
+     "X"
+    ],
+    [
+     0.83,
+     "A"
+    ],
+    [
+     0.91,
+     "X"
+    ],
+    [
+     1.37,
+     "A"
+    ],
+    [
+     1.46,
+     "B"
+    ],
+    [
+     1.51,
+     "E"
+    ],
+    [
+     1.62,
+     "F"
+    ],
+    [
+     1.68,
+     "A"
+    ],
+    [
+     1.76,
+     "D"
+    ],
+    [
+     1.81,
+     "B"
+    ],
+    [
+     2.03,
+     "C"
+    ],
+    [
+     2.14,
+     "B"
+    ],
+    [
+     2.33,
+     "A"
+    ],
+    [
+     2.41,
+     "C"
+    ],
+    [
+     2.71,
+     "B"
+    ],
+    [
+     2.74,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "soldier_start_3",
+   "who": "SOLDIER",
+   "name": "Soldier",
+   "text": "Take them alive if you can.",
+   "file": "enemy_barks_soldier_start_3_soldier.ogg",
+   "start": 9.146,
+   "end": 11.024,
+   "duration": 1.878,
+   "pause_after": 0.5,
+   "emotion": "serious",
+   "cues": [
+    [
+     0.0,
+     1.878,
+     "Take them alive if you can."
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.08,
+     "B"
+    ],
+    [
+     0.13,
+     "C"
+    ],
+    [
+     0.24,
+     "B"
+    ],
+    [
+     0.26,
+     "X"
+    ],
+    [
+     0.35,
+     "B"
+    ],
+    [
+     0.41,
+     "C"
+    ],
+    [
+     0.46,
+     "A"
+    ],
+    [
+     0.54,
+     "D"
+    ],
+    [
+     0.62,
+     "H"
+    ],
+    [
+     0.68,
+     "D"
+    ],
+    [
+     0.9,
+     "B"
+    ],
+    [
+     0.98,
+     "G"
+    ],
+    [
+     1.09,
+     "B"
+    ],
+    [
+     1.14,
+     "G"
+    ],
+    [
+     1.28,
+     "F"
+    ],
+    [
+     1.41,
+     "B"
+    ],
+    [
+     1.5,
+     "C"
+    ],
+    [
+     1.73,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "soldier_start_4",
+   "who": "SOLDIER",
+   "name": "Soldier",
+   "text": "On my mark. Advance!",
+   "file": "enemy_barks_soldier_start_4_soldier.ogg",
+   "start": 11.524,
+   "end": 13.832,
+   "duration": 2.308,
+   "pause_after": 0.5,
+   "emotion": "serious",
+   "cues": [
+    [
+     0.0,
+     1.122,
+     "On my mark."
+    ],
+    [
+     1.428,
+     2.308,
+     "Advance!"
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.09,
+     "E"
+    ],
+    [
+     0.22,
+     "B"
+    ],
+    [
+     0.33,
+     "A"
+    ],
+    [
+     0.41,
+     "D"
+    ],
+    [
+     0.49,
+     "B"
+    ],
+    [
+     0.6,
+     "A"
+    ],
+    [
+     0.66,
+     "D"
+    ],
+    [
+     0.86,
+     "X"
+    ],
+    [
+     1.46,
+     "B"
+    ],
+    [
+     1.54,
+     "D"
+    ],
+    [
+     1.63,
+     "B"
+    ],
+    [
+     1.71,
+     "G"
+    ],
+    [
+     1.79,
+     "C"
+    ],
+    [
+     2.01,
+     "B"
+    ],
+    [
+     2.21,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "soldier_attack_0",
+   "who": "SOLDIER",
+   "name": "Soldier",
+   "text": "Yield!",
+   "file": "enemy_barks_soldier_attack_0_soldier.ogg",
+   "start": 14.332,
+   "end": 15.083,
+   "duration": 0.751,
+   "pause_after": 0.5,
+   "emotion": "shout",
+   "cues": [
+    [
+     0.0,
+     0.751,
+     "Yield!"
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.13,
+     "B"
+    ],
+    [
+     0.47,
+     "H"
+    ],
+    [
+     0.54,
+     "B"
+    ],
+    [
+     0.65,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "soldier_attack_1",
+   "who": "SOLDIER",
+   "name": "Soldier",
+   "text": "Have at you!",
+   "file": "enemy_barks_soldier_attack_1_soldier.ogg",
+   "start": 15.583,
+   "end": 16.49,
+   "duration": 0.907,
+   "pause_after": 0.5,
+   "emotion": "shout",
+   "cues": [
+    [
+     0.0,
+     0.907,
+     "Have at you!"
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.1,
+     "B"
+    ],
+    [
+     0.15,
+     "C"
+    ],
+    [
+     0.28,
+     "G"
+    ],
+    [
+     0.38,
+     "C"
+    ],
+    [
+     0.44,
+     "B"
+    ],
+    [
+     0.64,
+     "F"
+    ],
+    [
+     0.83,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "soldier_attack_2",
+   "who": "SOLDIER",
+   "name": "Soldier",
+   "text": "Stand still!",
+   "file": "enemy_barks_soldier_attack_2_soldier.ogg",
+   "start": 16.99,
+   "end": 17.98,
+   "duration": 0.99,
+   "pause_after": 0.5,
+   "emotion": "shout",
+   "cues": [
+    [
+     0.0,
+     0.99,
+     "Stand still!"
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.12,
+     "B"
+    ],
+    [
+     0.22,
+     "C"
+    ],
+    [
+     0.37,
+     "B"
+    ],
+    [
+     0.78,
+     "H"
+    ],
+    [
+     0.89,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "soldier_attack_3",
+   "who": "SOLDIER",
+   "name": "Soldier",
+   "text": "Got you!",
+   "file": "enemy_barks_soldier_attack_3_soldier.ogg",
+   "start": 18.48,
+   "end": 19.31,
+   "duration": 0.83,
+   "pause_after": 0.5,
+   "emotion": "shout",
+   "cues": [
+    [
+     0.0,
+     0.83,
+     "Got you!"
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.13,
+     "B"
+    ],
+    [
+     0.18,
+     "D"
+    ],
+    [
+     0.36,
+     "B"
+    ],
+    [
+     0.57,
+     "F"
+    ],
+    [
+     0.75,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "soldier_attack_4",
+   "who": "SOLDIER",
+   "name": "Soldier",
+   "text": "Hold!",
+   "file": "enemy_barks_soldier_attack_4_soldier.ogg",
+   "start": 19.81,
+   "end": 20.508,
+   "duration": 0.698,
+   "pause_after": 0.5,
+   "emotion": "shout",
+   "cues": [
+    [
+     0.0,
+     0.698,
+     "Hold!"
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.13,
+     "B"
+    ],
+    [
+     0.18,
+     "E"
+    ],
+    [
+     0.34,
+     "F"
+    ],
+    [
+     0.44,
+     "H"
+    ],
+    [
+     0.52,
+     "B"
+    ],
+    [
+     0.61,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "soldier_attack_5",
+   "who": "SOLDIER",
+   "name": "Soldier",
+   "text": "For the Crown!",
+   "file": "enemy_barks_soldier_attack_5_soldier.ogg",
+   "start": 21.008,
+   "end": 22.005,
+   "duration": 0.997,
+   "pause_after": 0.5,
+   "emotion": "shout",
+   "cues": [
+    [
+     0.0,
+     0.997,
+     "For the Crown!"
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.1,
+     "G"
+    ],
+    [
+     0.16,
+     "E"
+    ],
+    [
+     0.23,
+     "B"
+    ],
+    [
+     0.28,
+     "C"
+    ],
+    [
+     0.41,
+     "B"
+    ],
+    [
+     0.54,
+     "D"
+    ],
+    [
+     0.77,
+     "F"
+    ],
+    [
+     0.85,
+     "B"
+    ],
+    [
+     0.92,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "soldier_hurt_0",
+   "who": "SOLDIER",
+   "name": "Soldier",
+   "text": "Ngh. Lucky strike.",
+   "file": "enemy_barks_soldier_hurt_0_soldier.ogg",
+   "start": 22.505,
+   "end": 24.875,
+   "duration": 2.37,
+   "pause_after": 0.5,
+   "emotion": "angry",
+   "cues": [
+    [
+     0.0,
+     0.988,
+     "Ngh."
+    ],
+    [
+     1.29,
+     2.37,
+     "Lucky strike."
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.07,
+     "C"
+    ],
+    [
+     0.18,
+     "B"
+    ],
+    [
+     0.56,
+     "C"
+    ],
+    [
+     0.69,
+     "B"
+    ],
+    [
+     0.88,
+     "X"
+    ],
+    [
+     1.33,
+     "B"
+    ],
+    [
+     1.43,
+     "H"
+    ],
+    [
+     1.48,
+     "C"
+    ],
+    [
+     1.59,
+     "B"
+    ],
+    [
+     1.99,
+     "D"
+    ],
+    [
+     2.15,
+     "B"
+    ],
+    [
+     2.17,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "soldier_hurt_1",
+   "who": "SOLDIER",
+   "name": "Soldier",
+   "text": "Still standing!",
+   "file": "enemy_barks_soldier_hurt_1_soldier.ogg",
+   "start": 25.375,
+   "end": 26.456,
+   "duration": 1.081,
+   "pause_after": 0.5,
+   "emotion": "angry",
+   "cues": [
+    [
+     0.0,
+     1.081,
+     "Still standing!"
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.11,
+     "B"
+    ],
+    [
+     0.32,
+     "H"
+    ],
+    [
+     0.46,
+     "B"
+    ],
+    [
+     0.56,
+     "C"
+    ],
+    [
+     0.73,
+     "B"
+    ],
+    [
+     1.0,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "soldier_hurt_2",
+   "who": "SOLDIER",
+   "name": "Soldier",
+   "text": "That stung.",
+   "file": "enemy_barks_soldier_hurt_2_soldier.ogg",
+   "start": 26.956,
+   "end": 27.791,
+   "duration": 0.835,
+   "pause_after": 0.5,
+   "emotion": "angry",
+   "cues": [
+    [
+     0.0,
+     0.835,
+     "That stung."
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.09,
+     "B"
+    ],
+    [
+     0.18,
+     "C"
+    ],
+    [
+     0.23,
+     "B"
+    ],
+    [
+     0.44,
+     "C"
+    ],
+    [
+     0.63,
+     "B"
+    ],
+    [
+     0.76,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "soldier_hurt_3",
+   "who": "SOLDIER",
+   "name": "Soldier",
+   "text": "I'm fine. Keep pressing!",
+   "file": "enemy_barks_soldier_hurt_3_soldier.ogg",
+   "start": 28.291,
+   "end": 30.419,
+   "duration": 2.128,
+   "pause_after": 0.5,
+   "emotion": "angry",
+   "cues": [
+    [
+     0.0,
+     0.846,
+     "I'm fine."
+    ],
+    [
+     1.147,
+     2.128,
+     "Keep pressing!"
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.09,
+     "D"
+    ],
+    [
+     0.14,
+     "B"
+    ],
+    [
+     0.2,
+     "A"
+    ],
+    [
+     0.36,
+     "G"
+    ],
+    [
+     0.41,
+     "D"
+    ],
+    [
+     0.63,
+     "B"
+    ],
+    [
+     0.77,
+     "X"
+    ],
+    [
+     1.19,
+     "B"
+    ],
+    [
+     1.44,
+     "A"
+    ],
+    [
+     1.6,
+     "B"
+    ],
+    [
+     1.66,
+     "C"
+    ],
+    [
+     1.79,
+     "B"
+    ],
+    [
+     2.05,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "soldier_low_0",
+   "who": "SOLDIER",
+   "name": "Soldier",
+   "text": "I need help over here!",
+   "file": "enemy_barks_soldier_low_0_soldier.ogg",
+   "start": 30.919,
+   "end": 32.208,
+   "duration": 1.289,
+   "pause_after": 0.5,
+   "emotion": "scared",
+   "cues": [
+    [
+     0.0,
+     1.289,
+     "I need help over here!"
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.08,
+     "D"
+    ],
+    [
+     0.13,
+     "B"
+    ],
+    [
+     0.43,
+     "C"
+    ],
+    [
+     0.53,
+     "H"
+    ],
+    [
+     0.58,
+     "A"
+    ],
+    [
+     0.66,
+     "E"
+    ],
+    [
+     0.74,
+     "F"
+    ],
+    [
+     0.79,
+     "G"
+    ],
+    [
+     0.86,
+     "E"
+    ],
+    [
+     0.96,
+     "B"
+    ],
+    [
+     1.21,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "soldier_low_1",
+   "who": "SOLDIER",
+   "name": "Soldier",
+   "text": "Fall back, fall back!",
+   "file": "enemy_barks_soldier_low_1_soldier.ogg",
+   "start": 32.708,
+   "end": 34.052,
+   "duration": 1.344,
+   "pause_after": 0.5,
+   "emotion": "scared",
+   "cues": [
+    [
+     0.0,
+     1.344,
+     "Fall back, fall back!"
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.11,
+     "G"
+    ],
+    [
+     0.16,
+     "E"
+    ],
+    [
+     0.28,
+     "H"
+    ],
+    [
+     0.39,
+     "A"
+    ],
+    [
+     0.44,
+     "C"
+    ],
+    [
+     0.59,
+     "B"
+    ],
+    [
+     0.74,
+     "E"
+    ],
+    [
+     0.87,
+     "H"
+    ],
+    [
+     0.97,
+     "A"
+    ],
+    [
+     1.02,
+     "C"
+    ],
+    [
+     1.15,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "soldier_low_2",
+   "who": "SOLDIER",
+   "name": "Soldier",
+   "text": "Anyone! I'm hit!",
+   "file": "enemy_barks_soldier_low_2_soldier.ogg",
+   "start": 34.552,
+   "end": 36.377,
+   "duration": 1.825,
+   "pause_after": 0.5,
+   "emotion": "scared",
+   "cues": [
+    [
+     0.0,
+     0.735,
+     "Anyone!"
+    ],
+    [
+     1.019,
+     1.825,
+     "I'm hit!"
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.08,
+     "C"
+    ],
+    [
+     0.18,
+     "B"
+    ],
+    [
+     0.33,
+     "F"
+    ],
+    [
+     0.38,
+     "C"
+    ],
+    [
+     0.54,
+     "B"
+    ],
+    [
+     0.62,
+     "X"
+    ],
+    [
+     1.05,
+     "B"
+    ],
+    [
+     1.12,
+     "D"
+    ],
+    [
+     1.19,
+     "B"
+    ],
+    [
+     1.27,
+     "A"
+    ],
+    [
+     1.4,
+     "B"
+    ],
+    [
+     1.72,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "soldier_ko_0",
+   "who": "SOLDIER",
+   "name": "Soldier",
+   "text": "Tell my captain...",
+   "file": "enemy_barks_soldier_ko_0_soldier.ogg",
+   "start": 36.877,
+   "end": 38.404,
+   "duration": 1.527,
+   "pause_after": 0.5,
+   "emotion": "dying",
+   "cues": [
+    [
+     0.0,
+     1.527,
+     "Tell my captain..."
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.13,
+     "B"
+    ],
+    [
+     0.21,
+     "C"
+    ],
+    [
+     0.32,
+     "H"
+    ],
+    [
+     0.44,
+     "A"
+    ],
+    [
+     0.52,
+     "D"
+    ],
+    [
+     0.6,
+     "B"
+    ],
+    [
+     0.83,
+     "C"
+    ],
+    [
+     0.95,
+     "X"
+    ],
+    [
+     1.05,
+     "A"
+    ],
+    [
+     1.08,
+     "B"
+    ],
+    [
+     1.44,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "soldier_ko_1",
+   "who": "SOLDIER",
+   "name": "Soldier",
+   "text": "Not like this...",
+   "file": "enemy_barks_soldier_ko_1_soldier.ogg",
+   "start": 38.904,
+   "end": 40.261,
+   "duration": 1.357,
+   "pause_after": 0.5,
+   "emotion": "dying",
+   "cues": [
+    [
+     0.0,
+     1.357,
+     "Not like this..."
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.18,
+     "B"
+    ],
+    [
+     0.24,
+     "D"
+    ],
+    [
+     0.43,
+     "B"
+    ],
+    [
+     0.57,
+     "D"
+    ],
+    [
+     0.69,
+     "B"
+    ],
+    [
+     1.25,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "soldier_ko_2",
+   "who": "SOLDIER",
+   "name": "Soldier",
+   "text": "Sorry, sir...",
+   "file": "enemy_barks_soldier_ko_2_soldier.ogg",
+   "start": 40.761,
+   "end": 42.013,
+   "duration": 1.252,
+   "pause_after": 0.5,
+   "emotion": "dying",
+   "cues": [
+    [
+     0.0,
+     1.252,
+     "Sorry, sir..."
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.2,
+     "B"
+    ],
+    [
+     0.28,
+     "D"
+    ],
+    [
+     0.48,
+     "B"
+    ],
+    [
+     0.81,
+     "C"
+    ],
+    [
+     1.16,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "soldier_ally_down_0",
+   "who": "SOLDIER",
+   "name": "Soldier",
+   "text": "Man down!",
+   "file": "enemy_barks_soldier_ally_down_0_soldier.ogg",
+   "start": 42.513,
+   "end": 43.374,
+   "duration": 0.861,
+   "pause_after": 0.5,
+   "emotion": "urgent",
+   "cues": [
+    [
+     0.0,
+     0.861,
+     "Man down!"
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.1,
+     "A"
+    ],
+    [
+     0.16,
+     "C"
+    ],
+    [
+     0.31,
+     "B"
+    ],
+    [
+     0.47,
+     "D"
+    ],
+    [
+     0.65,
+     "F"
+    ],
+    [
+     0.73,
+     "B"
+    ],
+    [
+     0.76,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "soldier_ally_down_1",
+   "who": "SOLDIER",
+   "name": "Soldier",
+   "text": "Close the gap!",
+   "file": "enemy_barks_soldier_ally_down_1_soldier.ogg",
+   "start": 43.874,
+   "end": 44.866,
+   "duration": 0.992,
+   "pause_after": 0.5,
+   "emotion": "urgent",
+   "cues": [
+    [
+     0.0,
+     0.992,
+     "Close the gap!"
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.08,
+     "B"
+    ],
+    [
+     0.16,
+     "E"
+    ],
+    [
+     0.26,
+     "F"
+    ],
+    [
+     0.31,
+     "B"
+    ],
+    [
+     0.47,
+     "C"
+    ],
+    [
+     0.57,
+     "B"
+    ],
+    [
+     0.65,
+     "C"
+    ],
+    [
+     0.8,
+     "X"
+    ],
+    [
+     0.88,
+     "A"
+    ],
+    [
+     0.89,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "soldier_ally_down_2",
+   "who": "SOLDIER",
+   "name": "Soldier",
+   "text": "They'll pay for that!",
+   "file": "enemy_barks_soldier_ally_down_2_soldier.ogg",
+   "start": 45.366,
+   "end": 46.486,
+   "duration": 1.12,
+   "pause_after": 0.5,
+   "emotion": "urgent",
+   "cues": [
+    [
+     0.0,
+     1.12,
+     "They'll pay for that!"
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.08,
+     "B"
+    ],
+    [
+     0.13,
+     "C"
+    ],
+    [
+     0.18,
+     "B"
+    ],
+    [
+     0.23,
+     "H"
+    ],
+    [
+     0.34,
+     "A"
+    ],
+    [
+     0.39,
+     "C"
+    ],
+    [
+     0.49,
+     "B"
+    ],
+    [
+     0.62,
+     "E"
+    ],
+    [
+     0.67,
+     "B"
+    ],
+    [
+     0.8,
+     "C"
+    ],
+    [
+     0.96,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "thug_start_0",
+   "who": "THUG",
+   "name": "Thug",
+   "text": "Well, look what walked in.",
+   "file": "enemy_barks_thug_start_0_thug.ogg",
+   "start": 46.986,
+   "end": 48.213,
+   "duration": 1.227,
+   "pause_after": 0.5,
+   "emotion": "playful",
+   "cues": [
+    [
+     0.0,
+     1.227,
+     "Well, look what walked in."
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.04,
+     "F"
+    ],
+    [
+     0.09,
+     "C"
+    ],
+    [
+     0.17,
+     "H"
+    ],
+    [
+     0.3,
+     "X"
+    ],
+    [
+     0.45,
+     "B"
+    ],
+    [
+     0.5,
+     "F"
+    ],
+    [
+     0.58,
+     "B"
+    ],
+    [
+     0.68,
+     "E"
+    ],
+    [
+     0.81,
+     "B"
+    ],
+    [
+     1.14,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "thug_start_1",
+   "who": "THUG",
+   "name": "Thug",
+   "text": "Empty your pockets. Then we'll talk.",
+   "file": "enemy_barks_thug_start_1_thug.ogg",
+   "start": 48.713,
+   "end": 50.832,
+   "duration": 2.119,
+   "pause_after": 0.5,
+   "emotion": "playful",
+   "cues": [
+    [
+     0.0,
+     1.009,
+     "Empty your pockets."
+    ],
+    [
+     1.304,
+     2.119,
+     "Then we'll talk."
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.04,
+     "C"
+    ],
+    [
+     0.11,
+     "A"
+    ],
+    [
+     0.19,
+     "B"
+    ],
+    [
+     0.46,
+     "A"
+    ],
+    [
+     0.51,
+     "D"
+    ],
+    [
+     0.69,
+     "B"
+    ],
+    [
+     0.93,
+     "X"
+    ],
+    [
+     1.34,
+     "B"
+    ],
+    [
+     1.38,
+     "C"
+    ],
+    [
+     1.43,
+     "B"
+    ],
+    [
+     1.56,
+     "H"
+    ],
+    [
+     1.67,
+     "B"
+    ],
+    [
+     1.75,
+     "E"
+    ],
+    [
+     1.91,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "thug_start_2",
+   "who": "THUG",
+   "name": "Thug",
+   "text": "Wrong alley, friends.",
+   "file": "enemy_barks_thug_start_2_thug.ogg",
+   "start": 51.332,
+   "end": 52.332,
+   "duration": 1.0,
+   "pause_after": 0.5,
+   "emotion": "playful",
+   "cues": [
+    [
+     0.0,
+     1.0,
+     "Wrong alley, friends."
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.04,
+     "B"
+    ],
+    [
+     0.09,
+     "E"
+    ],
+    [
+     0.19,
+     "B"
+    ],
+    [
+     0.27,
+     "C"
+    ],
+    [
+     0.38,
+     "H"
+    ],
+    [
+     0.43,
+     "B"
+    ],
+    [
+     0.47,
+     "X"
+    ],
+    [
+     0.55,
+     "B"
+    ],
+    [
+     0.56,
+     "G"
+    ],
+    [
+     0.61,
+     "B"
+    ],
+    [
+     0.67,
+     "C"
+    ],
+    [
+     0.8,
+     "B"
+    ],
+    [
+     0.94,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "thug_start_3",
+   "who": "THUG",
+   "name": "Thug",
+   "text": "Boys, we've got company.",
+   "file": "enemy_barks_thug_start_3_thug.ogg",
+   "start": 52.832,
+   "end": 54.053,
+   "duration": 1.221,
+   "pause_after": 0.5,
+   "emotion": "playful",
+   "cues": [
+    [
+     0.0,
+     1.221,
+     "Boys, we've got company."
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.04,
+     "A"
+    ],
+    [
+     0.09,
+     "E"
+    ],
+    [
+     0.22,
+     "B"
+    ],
+    [
+     0.46,
+     "G"
+    ],
+    [
+     0.51,
+     "B"
+    ],
+    [
+     0.56,
+     "D"
+    ],
+    [
+     0.64,
+     "B"
+    ],
+    [
+     0.77,
+     "C"
+    ],
+    [
+     0.85,
+     "A"
+    ],
+    [
+     0.96,
+     "C"
+    ],
+    [
+     1.01,
+     "B"
+    ],
+    [
+     1.16,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "thug_attack_0",
+   "who": "THUG",
+   "name": "Thug",
+   "text": "Hah!",
+   "file": "enemy_barks_thug_attack_0_thug.ogg",
+   "start": 54.553,
+   "end": 55.029,
+   "duration": 0.476,
+   "pause_after": 0.5,
+   "emotion": "shout",
+   "cues": [
+    [
+     0.0,
+     0.476,
+     "Hah!"
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.06,
+     "B"
+    ],
+    [
+     0.12,
+     "D"
+    ],
+    [
+     0.41,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "thug_attack_1",
+   "who": "THUG",
+   "name": "Thug",
+   "text": "Take that!",
+   "file": "enemy_barks_thug_attack_1_thug.ogg",
+   "start": 55.529,
+   "end": 56.241,
+   "duration": 0.712,
+   "pause_after": 0.5,
+   "emotion": "shout",
+   "cues": [
+    [
+     0.0,
+     0.712,
+     "Take that!"
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.04,
+     "B"
+    ],
+    [
+     0.09,
+     "C"
+    ],
+    [
+     0.19,
+     "B"
+    ],
+    [
+     0.4,
+     "C"
+    ],
+    [
+     0.55,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "thug_attack_2",
+   "who": "THUG",
+   "name": "Thug",
+   "text": "Hold still!",
+   "file": "enemy_barks_thug_attack_2_thug.ogg",
+   "start": 56.741,
+   "end": 57.472,
+   "duration": 0.731,
+   "pause_after": 0.5,
+   "emotion": "shout",
+   "cues": [
+    [
+     0.0,
+     0.731,
+     "Hold still!"
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.06,
+     "E"
+    ],
+    [
+     0.14,
+     "F"
+    ],
+    [
+     0.19,
+     "H"
+    ],
+    [
+     0.24,
+     "B"
+    ],
+    [
+     0.59,
+     "H"
+    ],
+    [
+     0.66,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "thug_attack_3",
+   "who": "THUG",
+   "name": "Thug",
+   "text": "Pay up!",
+   "file": "enemy_barks_thug_attack_3_thug.ogg",
+   "start": 57.972,
+   "end": 58.552,
+   "duration": 0.58,
+   "pause_after": 0.5,
+   "emotion": "shout",
+   "cues": [
+    [
+     0.0,
+     0.58,
+     "Pay up!"
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.04,
+     "A"
+    ],
+    [
+     0.09,
+     "C"
+    ],
+    [
+     0.19,
+     "B"
+    ],
+    [
+     0.3,
+     "C"
+    ],
+    [
+     0.39,
+     "X"
+    ],
+    [
+     0.47,
+     "A"
+    ],
+    [
+     0.48,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "thug_attack_4",
+   "who": "THUG",
+   "name": "Thug",
+   "text": "Here's a lesson!",
+   "file": "enemy_barks_thug_attack_4_thug.ogg",
+   "start": 59.052,
+   "end": 59.909,
+   "duration": 0.857,
+   "pause_after": 0.5,
+   "emotion": "shout",
+   "cues": [
+    [
+     0.0,
+     0.857,
+     "Here's a lesson!"
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.03,
+     "B"
+    ],
+    [
+     0.32,
+     "D"
+    ],
+    [
+     0.39,
+     "H"
+    ],
+    [
+     0.45,
+     "C"
+    ],
+    [
+     0.58,
+     "B"
+    ],
+    [
+     0.68,
+     "C"
+    ],
+    [
+     0.76,
+     "B"
+    ],
+    [
+     0.8,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "thug_hurt_0",
+   "who": "THUG",
+   "name": "Thug",
+   "text": "Oi! That's my good side!",
+   "file": "enemy_barks_thug_hurt_0_thug.ogg",
+   "start": 60.409,
+   "end": 62.212,
+   "duration": 1.803,
+   "pause_after": 0.5,
+   "emotion": "angry",
+   "cues": [
+    [
+     0.0,
+     0.437,
+     "Oi!"
+    ],
+    [
+     0.748,
+     1.803,
+     "That's my good side!"
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.06,
+     "E"
+    ],
+    [
+     0.25,
+     "B"
+    ],
+    [
+     0.36,
+     "X"
+    ],
+    [
+     0.79,
+     "B"
+    ],
+    [
+     0.83,
+     "C"
+    ],
+    [
+     0.89,
+     "B"
+    ],
+    [
+     1.0,
+     "A"
+    ],
+    [
+     1.06,
+     "D"
+    ],
+    [
+     1.11,
+     "B"
+    ],
+    [
+     1.22,
+     "F"
+    ],
+    [
+     1.3,
+     "B"
+    ],
+    [
+     1.47,
+     "D"
+    ],
+    [
+     1.66,
+     "B"
+    ],
+    [
+     1.68,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "thug_hurt_1",
+   "who": "THUG",
+   "name": "Thug",
+   "text": "You'll regret that.",
+   "file": "enemy_barks_thug_hurt_1_thug.ogg",
+   "start": 62.712,
+   "end": 63.657,
+   "duration": 0.945,
+   "pause_after": 0.5,
+   "emotion": "angry",
+   "cues": [
+    [
+     0.0,
+     0.945,
+     "You'll regret that."
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.07,
+     "F"
+    ],
+    [
+     0.13,
+     "H"
+    ],
+    [
+     0.21,
+     "B"
+    ],
+    [
+     0.44,
+     "C"
+    ],
+    [
+     0.49,
+     "X"
+    ],
+    [
+     0.58,
+     "B"
+    ],
+    [
+     0.68,
+     "C"
+    ],
+    [
+     0.81,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "thug_hurt_2",
+   "who": "THUG",
+   "name": "Thug",
+   "text": "Agh, that's blood!",
+   "file": "enemy_barks_thug_hurt_2_thug.ogg",
+   "start": 64.157,
+   "end": 65.109,
+   "duration": 0.952,
+   "pause_after": 0.5,
+   "emotion": "angry",
+   "cues": [
+    [
+     0.0,
+     0.952,
+     "Agh, that's blood!"
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.04,
+     "D"
+    ],
+    [
+     0.2,
+     "B"
+    ],
+    [
+     0.34,
+     "C"
+    ],
+    [
+     0.4,
+     "B"
+    ],
+    [
+     0.56,
+     "A"
+    ],
+    [
+     0.62,
+     "H"
+    ],
+    [
+     0.68,
+     "C"
+    ],
+    [
+     0.84,
+     "B"
+    ],
+    [
+     0.86,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "thug_low_0",
+   "who": "THUG",
+   "name": "Thug",
+   "text": "This ain't worth the coin...",
+   "file": "enemy_barks_thug_low_0_thug.ogg",
+   "start": 65.609,
+   "end": 66.703,
+   "duration": 1.094,
+   "pause_after": 0.5,
+   "emotion": "scared",
+   "cues": [
+    [
+     0.0,
+     1.094,
+     "This ain't worth the coin..."
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.05,
+     "B"
+    ],
+    [
+     0.2,
+     "C"
+    ],
+    [
+     0.26,
+     "B"
+    ],
+    [
+     0.38,
+     "C"
+    ],
+    [
+     0.49,
+     "B"
+    ],
+    [
+     0.59,
+     "C"
+    ],
+    [
+     0.67,
+     "B"
+    ],
+    [
+     0.72,
+     "E"
+    ],
+    [
+     0.88,
+     "B"
+    ],
+    [
+     1.02,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "thug_low_1",
+   "who": "THUG",
+   "name": "Thug",
+   "text": "Cover me, I'm bleeding!",
+   "file": "enemy_barks_thug_low_1_thug.ogg",
+   "start": 67.203,
+   "end": 68.239,
+   "duration": 1.036,
+   "pause_after": 0.5,
+   "emotion": "scared",
+   "cues": [
+    [
+     0.0,
+     1.036,
+     "Cover me, I'm bleeding!"
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.06,
+     "B"
+    ],
+    [
+     0.1,
+     "C"
+    ],
+    [
+     0.21,
+     "G"
+    ],
+    [
+     0.26,
+     "E"
+    ],
+    [
+     0.34,
+     "B"
+    ],
+    [
+     0.52,
+     "A"
+    ],
+    [
+     0.67,
+     "B"
+    ],
+    [
+     0.96,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "thug_low_2",
+   "who": "THUG",
+   "name": "Thug",
+   "text": "Somebody run!",
+   "file": "enemy_barks_thug_low_2_thug.ogg",
+   "start": 68.739,
+   "end": 69.513,
+   "duration": 0.774,
+   "pause_after": 0.5,
+   "emotion": "scared",
+   "cues": [
+    [
+     0.0,
+     0.774,
+     "Somebody run!"
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.06,
+     "B"
+    ],
+    [
+     0.11,
+     "C"
+    ],
+    [
+     0.16,
+     "A"
+    ],
+    [
+     0.26,
+     "D"
+    ],
+    [
+     0.32,
+     "B"
+    ],
+    [
+     0.52,
+     "C"
+    ],
+    [
+     0.68,
+     "B"
+    ],
+    [
+     0.71,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "thug_ko_0",
+   "who": "THUG",
+   "name": "Thug",
+   "text": "Should've... stayed in bed...",
+   "file": "enemy_barks_thug_ko_0_thug.ogg",
+   "start": 70.013,
+   "end": 72.295,
+   "duration": 2.282,
+   "pause_after": 0.5,
+   "emotion": "dying",
+   "cues": [
+    [
+     0.0,
+     0.844,
+     "Should've..."
+    ],
+    [
+     1.168,
+     2.282,
+     "stayed in bed..."
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.12,
+     "B"
+    ],
+    [
+     0.18,
+     "F"
+    ],
+    [
+     0.3,
+     "B"
+    ],
+    [
+     0.41,
+     "C"
+    ],
+    [
+     0.56,
+     "G"
+    ],
+    [
+     0.74,
+     "X"
+    ],
+    [
+     1.22,
+     "G"
+    ],
+    [
+     1.26,
+     "B"
+    ],
+    [
+     1.38,
+     "C"
+    ],
+    [
+     1.5,
+     "B"
+    ],
+    [
+     1.78,
+     "A"
+    ],
+    [
+     1.84,
+     "C"
+    ],
+    [
+     2.1,
+     "B"
+    ],
+    [
+     2.12,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "thug_ko_1",
+   "who": "THUG",
+   "name": "Thug",
+   "text": "Not... fair...",
+   "file": "enemy_barks_thug_ko_1_thug.ogg",
+   "start": 72.795,
+   "end": 74.679,
+   "duration": 1.884,
+   "pause_after": 0.5,
+   "emotion": "dying",
+   "cues": [
+    [
+     0.0,
+     0.79,
+     "Not..."
+    ],
+    [
+     1.113,
+     1.884,
+     "fair..."
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.12,
+     "B"
+    ],
+    [
+     0.21,
+     "D"
+    ],
+    [
+     0.53,
+     "B"
+    ],
+    [
+     0.68,
+     "X"
+    ],
+    [
+     1.21,
+     "B"
+    ],
+    [
+     1.22,
+     "G"
+    ],
+    [
+     1.3,
+     "C"
+    ],
+    [
+     1.56,
+     "B"
+    ],
+    [
+     1.77,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "thug_ko_2",
+   "who": "THUG",
+   "name": "Thug",
+   "text": "Ugh...",
+   "file": "enemy_barks_thug_ko_2_thug.ogg",
+   "start": 75.179,
+   "end": 75.941,
+   "duration": 0.762,
+   "pause_after": 0.5,
+   "emotion": "dying",
+   "cues": [
+    [
+     0.0,
+     0.762,
+     "Ugh..."
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.08,
+     "C"
+    ],
+    [
+     0.37,
+     "B"
+    ],
+    [
+     0.61,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "thug_ally_down_0",
+   "who": "THUG",
+   "name": "Thug",
+   "text": "They got one of ours!",
+   "file": "enemy_barks_thug_ally_down_0_thug.ogg",
+   "start": 76.441,
+   "end": 77.392,
+   "duration": 0.951,
+   "pause_after": 0.5,
+   "emotion": "urgent",
+   "cues": [
+    [
+     0.0,
+     0.951,
+     "They got one of ours!"
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.08,
+     "B"
+    ],
+    [
+     0.19,
+     "D"
+    ],
+    [
+     0.27,
+     "B"
+    ],
+    [
+     0.35,
+     "C"
+    ],
+    [
+     0.41,
+     "B"
+    ],
+    [
+     0.49,
+     "G"
+    ],
+    [
+     0.57,
+     "D"
+    ],
+    [
+     0.65,
+     "F"
+    ],
+    [
+     0.73,
+     "E"
+    ],
+    [
+     0.84,
+     "B"
+    ],
+    [
+     0.89,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "thug_ally_down_1",
+   "who": "THUG",
+   "name": "Thug",
+   "text": "Every man for himself!",
+   "file": "enemy_barks_thug_ally_down_1_thug.ogg",
+   "start": 77.892,
+   "end": 79.054,
+   "duration": 1.162,
+   "pause_after": 0.5,
+   "emotion": "urgent",
+   "cues": [
+    [
+     0.0,
+     1.162,
+     "Every man for himself!"
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.03,
+     "C"
+    ],
+    [
+     0.14,
+     "G"
+    ],
+    [
+     0.19,
+     "B"
+    ],
+    [
+     0.3,
+     "A"
+    ],
+    [
+     0.35,
+     "C"
+    ],
+    [
+     0.48,
+     "B"
+    ],
+    [
+     0.56,
+     "E"
+    ],
+    [
+     0.62,
+     "B"
+    ],
+    [
+     0.72,
+     "A"
+    ],
+    [
+     0.8,
+     "B"
+    ],
+    [
+     0.86,
+     "C"
+    ],
+    [
+     0.99,
+     "H"
+    ],
+    [
+     1.0,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "thug_ally_down_2",
+   "who": "THUG",
+   "name": "Thug",
+   "text": "Get 'em!",
+   "file": "enemy_barks_thug_ally_down_2_thug.ogg",
+   "start": 79.554,
+   "end": 80.1,
+   "duration": 0.546,
+   "pause_after": 0.5,
+   "emotion": "urgent",
+   "cues": [
+    [
+     0.0,
+     0.546,
+     "Get 'em!"
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.05,
+     "B"
+    ],
+    [
+     0.1,
+     "C"
+    ],
+    [
+     0.16,
+     "B"
+    ],
+    [
+     0.24,
+     "C"
+    ],
+    [
+     0.4,
+     "A"
+    ],
+    [
+     0.47,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "caster_start_0",
+   "who": "CASTER",
+   "name": "Caster",
+   "text": "Let's see what your steel does against this.",
+   "file": "enemy_barks_caster_start_0_caster.ogg",
+   "start": 80.6,
+   "end": 83.031,
+   "duration": 2.431,
+   "pause_after": 0.5,
+   "emotion": "menacing",
+   "cues": [
+    [
+     0.0,
+     2.431,
+     "Let's see what your steel does against this."
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.11,
+     "H"
+    ],
+    [
+     0.17,
+     "C"
+    ],
+    [
+     0.28,
+     "B"
+    ],
+    [
+     0.64,
+     "F"
+    ],
+    [
+     0.69,
+     "E"
+    ],
+    [
+     0.75,
+     "B"
+    ],
+    [
+     0.88,
+     "E"
+    ],
+    [
+     1.05,
+     "B"
+    ],
+    [
+     1.32,
+     "H"
+    ],
+    [
+     1.46,
+     "C"
+    ],
+    [
+     1.57,
+     "B"
+    ],
+    [
+     1.66,
+     "D"
+    ],
+    [
+     1.71,
+     "B"
+    ],
+    [
+     1.77,
+     "C"
+    ],
+    [
+     1.88,
+     "B"
+    ],
+    [
+     2.35,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "caster_start_1",
+   "who": "CASTER",
+   "name": "Caster",
+   "text": "Stay back. I won't warn you twice.",
+   "file": "enemy_barks_caster_start_1_caster.ogg",
+   "start": 83.531,
+   "end": 86.484,
+   "duration": 2.953,
+   "pause_after": 0.5,
+   "emotion": "menacing",
+   "cues": [
+    [
+     0.0,
+     1.012,
+     "Stay back."
+    ],
+    [
+     1.321,
+     2.953,
+     "I won't warn you twice."
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.16,
+     "B"
+    ],
+    [
+     0.27,
+     "C"
+    ],
+    [
+     0.38,
+     "B"
+    ],
+    [
+     0.49,
+     "A"
+    ],
+    [
+     0.55,
+     "D"
+    ],
+    [
+     0.8,
+     "B"
+    ],
+    [
+     0.82,
+     "X"
+    ],
+    [
+     1.43,
+     "D"
+    ],
+    [
+     1.49,
+     "B"
+    ],
+    [
+     1.6,
+     "F"
+    ],
+    [
+     1.65,
+     "C"
+    ],
+    [
+     1.71,
+     "F"
+    ],
+    [
+     1.76,
+     "B"
+    ],
+    [
+     1.93,
+     "F"
+    ],
+    [
+     1.98,
+     "E"
+    ],
+    [
+     2.12,
+     "B"
+    ],
+    [
+     2.23,
+     "F"
+    ],
+    [
+     2.34,
+     "B"
+    ],
+    [
+     2.4,
+     "F"
+    ],
+    [
+     2.45,
+     "D"
+    ],
+    [
+     2.62,
+     "B"
+    ],
+    [
+     2.85,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "caster_start_2",
+   "who": "CASTER",
+   "name": "Caster",
+   "text": "The air's thick tonight. Good.",
+   "file": "enemy_barks_caster_start_2_caster.ogg",
+   "start": 86.984,
+   "end": 89.9,
+   "duration": 2.916,
+   "pause_after": 0.5,
+   "emotion": "menacing",
+   "cues": [
+    [
+     0.0,
+     1.672,
+     "The air's thick tonight."
+    ],
+    [
+     1.981,
+     2.916,
+     "Good."
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.13,
+     "B"
+    ],
+    [
+     0.32,
+     "C"
+    ],
+    [
+     0.57,
+     "B"
+    ],
+    [
+     1.04,
+     "C"
+    ],
+    [
+     1.09,
+     "B"
+    ],
+    [
+     1.15,
+     "D"
+    ],
+    [
+     1.31,
+     "B"
+    ],
+    [
+     1.56,
+     "X"
+    ],
+    [
+     2.02,
+     "B"
+    ],
+    [
+     2.21,
+     "F"
+    ],
+    [
+     2.46,
+     "B"
+    ],
+    [
+     2.53,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "caster_attack_0",
+   "who": "CASTER",
+   "name": "Caster",
+   "text": "Burn!",
+   "file": "enemy_barks_caster_attack_0_caster.ogg",
+   "start": 90.4,
+   "end": 91.273,
+   "duration": 0.873,
+   "pause_after": 0.5,
+   "emotion": "angry",
+   "cues": [
+    [
+     0.0,
+     0.873,
+     "Burn!"
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.06,
+     "A"
+    ],
+    [
+     0.12,
+     "C"
+    ],
+    [
+     0.38,
+     "B"
+    ],
+    [
+     0.49,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "caster_attack_1",
+   "who": "CASTER",
+   "name": "Caster",
+   "text": "Feel this!",
+   "file": "enemy_barks_caster_attack_1_caster.ogg",
+   "start": 91.773,
+   "end": 92.657,
+   "duration": 0.884,
+   "pause_after": 0.5,
+   "emotion": "angry",
+   "cues": [
+    [
+     0.0,
+     0.884,
+     "Feel this!"
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.11,
+     "G"
+    ],
+    [
+     0.16,
+     "B"
+    ],
+    [
+     0.32,
+     "H"
+    ],
+    [
+     0.43,
+     "B"
+    ],
+    [
+     0.77,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "caster_attack_2",
+   "who": "CASTER",
+   "name": "Caster",
+   "text": "Hold still. It hurts less.",
+   "file": "enemy_barks_caster_attack_2_caster.ogg",
+   "start": 93.157,
+   "end": 95.457,
+   "duration": 2.3,
+   "pause_after": 0.5,
+   "emotion": "angry",
+   "cues": [
+    [
+     0.0,
+     0.941,
+     "Hold still."
+    ],
+    [
+     1.234,
+     2.3,
+     "It hurts less."
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.13,
+     "C"
+    ],
+    [
+     0.2,
+     "F"
+    ],
+    [
+     0.26,
+     "H"
+    ],
+    [
+     0.31,
+     "B"
+    ],
+    [
+     0.68,
+     "H"
+    ],
+    [
+     0.8,
+     "X"
+    ],
+    [
+     1.26,
+     "H"
+    ],
+    [
+     1.32,
+     "B"
+    ],
+    [
+     1.48,
+     "C"
+    ],
+    [
+     1.64,
+     "B"
+    ],
+    [
+     1.79,
+     "H"
+    ],
+    [
+     1.84,
+     "C"
+    ],
+    [
+     2.0,
+     "B"
+    ],
+    [
+     2.19,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "caster_attack_3",
+   "who": "CASTER",
+   "name": "Caster",
+   "text": "Down you go!",
+   "file": "enemy_barks_caster_attack_3_caster.ogg",
+   "start": 95.957,
+   "end": 96.953,
+   "duration": 0.996,
+   "pause_after": 0.5,
+   "emotion": "angry",
+   "cues": [
+    [
+     0.0,
+     0.996,
+     "Down you go!"
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.07,
+     "B"
+    ],
+    [
+     0.12,
+     "D"
+    ],
+    [
+     0.22,
+     "F"
+    ],
+    [
+     0.28,
+     "B"
+    ],
+    [
+     0.38,
+     "F"
+    ],
+    [
+     0.48,
+     "B"
+    ],
+    [
+     0.54,
+     "C"
+    ],
+    [
+     0.72,
+     "F"
+    ],
+    [
+     0.79,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "caster_attack_4",
+   "who": "CASTER",
+   "name": "Caster",
+   "text": "Again!",
+   "file": "enemy_barks_caster_attack_4_caster.ogg",
+   "start": 97.453,
+   "end": 98.438,
+   "duration": 0.985,
+   "pause_after": 0.5,
+   "emotion": "angry",
+   "cues": [
+    [
+     0.0,
+     0.985,
+     "Again!"
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.13,
+     "D"
+    ],
+    [
+     0.21,
+     "B"
+    ],
+    [
+     0.28,
+     "C"
+    ],
+    [
+     0.47,
+     "B"
+    ],
+    [
+     0.56,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "caster_hurt_0",
+   "who": "CASTER",
+   "name": "Caster",
+   "text": "My focus!",
+   "file": "enemy_barks_caster_hurt_0_caster.ogg",
+   "start": 98.938,
+   "end": 99.98,
+   "duration": 1.042,
+   "pause_after": 0.5,
+   "emotion": "angry",
+   "cues": [
+    [
+     0.0,
+     1.042,
+     "My focus!"
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.09,
+     "A"
+    ],
+    [
+     0.14,
+     "D"
+    ],
+    [
+     0.22,
+     "B"
+    ],
+    [
+     0.35,
+     "G"
+    ],
+    [
+     0.41,
+     "C"
+    ],
+    [
+     0.51,
+     "F"
+    ],
+    [
+     0.59,
+     "B"
+    ],
+    [
+     0.69,
+     "C"
+    ],
+    [
+     0.8,
+     "B"
+    ],
+    [
+     0.91,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "caster_hurt_1",
+   "who": "CASTER",
+   "name": "Caster",
+   "text": "How dare you!",
+   "file": "enemy_barks_caster_hurt_1_caster.ogg",
+   "start": 100.48,
+   "end": 101.509,
+   "duration": 1.029,
+   "pause_after": 0.5,
+   "emotion": "angry",
+   "cues": [
+    [
+     0.0,
+     1.029,
+     "How dare you!"
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.09,
+     "B"
+    ],
+    [
+     0.14,
+     "D"
+    ],
+    [
+     0.25,
+     "F"
+    ],
+    [
+     0.35,
+     "B"
+    ],
+    [
+     0.4,
+     "C"
+    ],
+    [
+     0.66,
+     "B"
+    ],
+    [
+     0.72,
+     "F"
+    ],
+    [
+     0.9,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "caster_hurt_2",
+   "who": "CASTER",
+   "name": "Caster",
+   "text": "Ah! Too close!",
+   "file": "enemy_barks_caster_hurt_2_caster.ogg",
+   "start": 102.009,
+   "end": 103.763,
+   "duration": 1.754,
+   "pause_after": 0.5,
+   "emotion": "angry",
+   "cues": [
+    [
+     0.0,
+     0.575,
+     "Ah!"
+    ],
+    [
+     0.868,
+     1.754,
+     "Too close!"
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.16,
+     "D"
+    ],
+    [
+     0.43,
+     "X"
+    ],
+    [
+     0.9,
+     "D"
+    ],
+    [
+     0.94,
+     "B"
+    ],
+    [
+     1.0,
+     "F"
+    ],
+    [
+     1.18,
+     "B"
+    ],
+    [
+     1.23,
+     "H"
+    ],
+    [
+     1.28,
+     "C"
+    ],
+    [
+     1.39,
+     "F"
+    ],
+    [
+     1.47,
+     "B"
+    ],
+    [
+     1.66,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "caster_low_0",
+   "who": "CASTER",
+   "name": "Caster",
+   "text": "I can't hold the weave!",
+   "file": "enemy_barks_caster_low_0_caster.ogg",
+   "start": 104.263,
+   "end": 105.559,
+   "duration": 1.296,
+   "pause_after": 0.5,
+   "emotion": "scared",
+   "cues": [
+    [
+     0.0,
+     1.296,
+     "I can't hold the weave!"
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.09,
+     "D"
+    ],
+    [
+     0.14,
+     "B"
+    ],
+    [
+     0.28,
+     "D"
+    ],
+    [
+     0.38,
+     "B"
+    ],
+    [
+     0.5,
+     "C"
+    ],
+    [
+     0.6,
+     "F"
+    ],
+    [
+     0.65,
+     "H"
+    ],
+    [
+     0.7,
+     "B"
+    ],
+    [
+     0.78,
+     "C"
+    ],
+    [
+     0.85,
+     "F"
+    ],
+    [
+     0.9,
+     "B"
+    ],
+    [
+     1.12,
+     "G"
+    ],
+    [
+     1.2,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "caster_low_1",
+   "who": "CASTER",
+   "name": "Caster",
+   "text": "Guard me, you fools!",
+   "file": "enemy_barks_caster_low_1_caster.ogg",
+   "start": 106.059,
+   "end": 107.256,
+   "duration": 1.197,
+   "pause_after": 0.5,
+   "emotion": "scared",
+   "cues": [
+    [
+     0.0,
+     1.197,
+     "Guard me, you fools!"
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.07,
+     "B"
+    ],
+    [
+     0.12,
+     "D"
+    ],
+    [
+     0.29,
+     "B"
+    ],
+    [
+     0.54,
+     "F"
+    ],
+    [
+     0.66,
+     "G"
+    ],
+    [
+     0.71,
+     "F"
+    ],
+    [
+     0.9,
+     "H"
+    ],
+    [
+     0.98,
+     "B"
+    ],
+    [
+     1.08,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "caster_ko_0",
+   "who": "CASTER",
+   "name": "Caster",
+   "text": "The light... is going...",
+   "file": "enemy_barks_caster_ko_0_caster.ogg",
+   "start": 107.756,
+   "end": 110.183,
+   "duration": 2.427,
+   "pause_after": 0.5,
+   "emotion": "dying",
+   "cues": [
+    [
+     0.0,
+     1.013,
+     "The light..."
+    ],
+    [
+     1.318,
+     2.427,
+     "is going..."
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.18,
+     "B"
+    ],
+    [
+     0.24,
+     "C"
+    ],
+    [
+     0.35,
+     "H"
+    ],
+    [
+     0.4,
+     "D"
+    ],
+    [
+     0.62,
+     "B"
+    ],
+    [
+     0.82,
+     "X"
+    ],
+    [
+     1.35,
+     "B"
+    ],
+    [
+     1.76,
+     "C"
+    ],
+    [
+     1.92,
+     "F"
+    ],
+    [
+     2.05,
+     "B"
+    ],
+    [
+     2.24,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "caster_ko_1",
+   "who": "CASTER",
+   "name": "Caster",
+   "text": "I... miscalculated...",
+   "file": "enemy_barks_caster_ko_1_caster.ogg",
+   "start": 110.683,
+   "end": 113.925,
+   "duration": 3.242,
+   "pause_after": 0.5,
+   "emotion": "dying",
+   "cues": [
+    [
+     0.0,
+     1.184,
+     "I..."
+    ],
+    [
+     1.489,
+     3.242,
+     "miscalculated..."
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.22,
+     "D"
+    ],
+    [
+     0.49,
+     "B"
+    ],
+    [
+     0.62,
+     "X"
+    ],
+    [
+     1.66,
+     "A"
+    ],
+    [
+     1.71,
+     "B"
+    ],
+    [
+     2.01,
+     "D"
+    ],
+    [
+     2.12,
+     "H"
+    ],
+    [
+     2.2,
+     "B"
+    ],
+    [
+     2.34,
+     "F"
+    ],
+    [
+     2.39,
+     "H"
+    ],
+    [
+     2.45,
+     "C"
+    ],
+    [
+     2.56,
+     "B"
+    ],
+    [
+     3.13,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "caster_ko_2",
+   "who": "CASTER",
+   "name": "Caster",
+   "text": "No... the spell...",
+   "file": "enemy_barks_caster_ko_2_caster.ogg",
+   "start": 114.425,
+   "end": 116.885,
+   "duration": 2.46,
+   "pause_after": 0.5,
+   "emotion": "dying",
+   "cues": [
+    [
+     0.0,
+     1.218,
+     "No..."
+    ],
+    [
+     1.523,
+     2.46,
+     "the spell..."
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.24,
+     "B"
+    ],
+    [
+     0.3,
+     "C"
+    ],
+    [
+     0.57,
+     "F"
+    ],
+    [
+     0.67,
+     "X"
+    ],
+    [
+     1.71,
+     "B"
+    ],
+    [
+     1.76,
+     "C"
+    ],
+    [
+     1.9,
+     "B"
+    ],
+    [
+     1.98,
+     "A"
+    ],
+    [
+     2.04,
+     "C"
+    ],
+    [
+     2.28,
+     "H"
+    ],
+    [
+     2.34,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "caster_ally_down_0",
+   "who": "CASTER",
+   "name": "Caster",
+   "text": "Keep them off me!",
+   "file": "enemy_barks_caster_ally_down_0_caster.ogg",
+   "start": 117.385,
+   "end": 118.419,
+   "duration": 1.034,
+   "pause_after": 0.5,
+   "emotion": "urgent",
+   "cues": [
+    [
+     0.0,
+     1.034,
+     "Keep them off me!"
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.07,
+     "B"
+    ],
+    [
+     0.25,
+     "A"
+    ],
+    [
+     0.35,
+     "C"
+    ],
+    [
+     0.4,
+     "A"
+    ],
+    [
+     0.45,
+     "E"
+    ],
+    [
+     0.55,
+     "G"
+    ],
+    [
+     0.68,
+     "B"
+    ],
+    [
+     0.87,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "caster_ally_down_1",
+   "who": "CASTER",
+   "name": "Caster",
+   "text": "Useless steel.",
+   "file": "enemy_barks_caster_ally_down_1_caster.ogg",
+   "start": 118.919,
+   "end": 119.958,
+   "duration": 1.039,
+   "pause_after": 0.5,
+   "emotion": "urgent",
+   "cues": [
+    [
+     0.0,
+     1.039,
+     "Useless steel."
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.1,
+     "B"
+    ],
+    [
+     0.15,
+     "F"
+    ],
+    [
+     0.26,
+     "B"
+    ],
+    [
+     0.33,
+     "H"
+    ],
+    [
+     0.38,
+     "C"
+    ],
+    [
+     0.43,
+     "B"
+    ],
+    [
+     0.81,
+     "H"
+    ],
+    [
+     0.9,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "spectral_start_0",
+   "who": "SPECTRAL",
+   "name": "Spirit",
+   "text": "...you walk where the dead keep watch...",
+   "file": "enemy_barks_spectral_start_0_spectral.ogg",
+   "start": 120.458,
+   "end": 124.195,
+   "duration": 3.737,
+   "pause_after": 0.5,
+   "emotion": "quiet",
+   "cues": [
+    [
+     0.0,
+     2.257,
+     "...you walk where the dead keep watch..."
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.17,
+     "F"
+    ],
+    [
+     0.4,
+     "E"
+    ],
+    [
+     0.63,
+     "B"
+    ],
+    [
+     0.78,
+     "C"
+    ],
+    [
+     0.84,
+     "B"
+    ],
+    [
+     0.95,
+     "C"
+    ],
+    [
+     1.07,
+     "B"
+    ],
+    [
+     1.12,
+     "C"
+    ],
+    [
+     1.24,
+     "B"
+    ],
+    [
+     1.59,
+     "A"
+    ],
+    [
+     1.7,
+     "F"
+    ],
+    [
+     1.76,
+     "D"
+    ],
+    [
+     1.94,
+     "X"
+    ],
+    [
+     2.04,
+     "D"
+    ],
+    [
+     2.05,
+     "B"
+    ],
+    [
+     2.19,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "spectral_start_1",
+   "who": "SPECTRAL",
+   "name": "Spirit",
+   "text": "...stay... with us...",
+   "file": "enemy_barks_spectral_start_1_spectral.ogg",
+   "start": 124.695,
+   "end": 128.289,
+   "duration": 3.594,
+   "pause_after": 0.5,
+   "emotion": "quiet",
+   "cues": [
+    [
+     0.0,
+     0.899,
+     "...stay..."
+    ],
+    [
+     1.222,
+     2.18,
+     "with us..."
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.18,
+     "B"
+    ],
+    [
+     0.33,
+     "C"
+    ],
+    [
+     0.59,
+     "B"
+    ],
+    [
+     0.67,
+     "X"
+    ],
+    [
+     1.28,
+     "B"
+    ],
+    [
+     1.32,
+     "F"
+    ],
+    [
+     1.37,
+     "B"
+    ],
+    [
+     1.58,
+     "C"
+    ],
+    [
+     1.81,
+     "B"
+    ],
+    [
+     1.99,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "spectral_start_2",
+   "who": "SPECTRAL",
+   "name": "Spirit",
+   "text": "...the cold remembers you...",
+   "file": "enemy_barks_spectral_start_2_spectral.ogg",
+   "start": 128.789,
+   "end": 132.135,
+   "duration": 3.346,
+   "pause_after": 0.5,
+   "emotion": "quiet",
+   "cues": [
+    [
+     0.0,
+     1.923,
+     "...the cold remembers you..."
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.48,
+     "C"
+    ],
+    [
+     0.55,
+     "B"
+    ],
+    [
+     0.64,
+     "E"
+    ],
+    [
+     0.75,
+     "F"
+    ],
+    [
+     0.84,
+     "H"
+    ],
+    [
+     0.93,
+     "B"
+    ],
+    [
+     1.16,
+     "A"
+    ],
+    [
+     1.22,
+     "C"
+    ],
+    [
+     1.33,
+     "A"
+    ],
+    [
+     1.48,
+     "E"
+    ],
+    [
+     1.56,
+     "B"
+    ],
+    [
+     1.74,
+     "F"
+    ],
+    [
+     1.77,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "spectral_attack_0",
+   "who": "SPECTRAL",
+   "name": "Spirit",
+   "text": "...join us...",
+   "file": "enemy_barks_spectral_attack_0_spectral.ogg",
+   "start": 132.635,
+   "end": 135.163,
+   "duration": 2.528,
+   "pause_after": 0.5,
+   "emotion": "whisper",
+   "cues": [
+    [
+     0.0,
+     1.13,
+     "...join us..."
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.18,
+     "B"
+    ],
+    [
+     0.29,
+     "E"
+    ],
+    [
+     0.46,
+     "B"
+    ],
+    [
+     0.64,
+     "C"
+    ],
+    [
+     0.84,
+     "B"
+    ],
+    [
+     0.94,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "spectral_attack_1",
+   "who": "SPECTRAL",
+   "name": "Spirit",
+   "text": "...fade...",
+   "file": "enemy_barks_spectral_attack_1_spectral.ogg",
+   "start": 135.663,
+   "end": 138.02,
+   "duration": 2.357,
+   "pause_after": 0.5,
+   "emotion": "whisper",
+   "cues": [
+    [
+     0.0,
+     0.979,
+     "...fade..."
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.23,
+     "G"
+    ],
+    [
+     0.29,
+     "C"
+    ],
+    [
+     0.58,
+     "B"
+    ],
+    [
+     0.81,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "spectral_attack_2",
+   "who": "SPECTRAL",
+   "name": "Spirit",
+   "text": "...so cold...",
+   "file": "enemy_barks_spectral_attack_2_spectral.ogg",
+   "start": 138.52,
+   "end": 141.18,
+   "duration": 2.66,
+   "pause_after": 0.5,
+   "emotion": "whisper",
+   "cues": [
+    [
+     0.0,
+     1.245,
+     "...so cold..."
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.18,
+     "B"
+    ],
+    [
+     0.23,
+     "E"
+    ],
+    [
+     0.35,
+     "F"
+    ],
+    [
+     0.49,
+     "B"
+    ],
+    [
+     0.58,
+     "E"
+    ],
+    [
+     0.75,
+     "F"
+    ],
+    [
+     0.93,
+     "H"
+    ],
+    [
+     1.04,
+     "B"
+    ],
+    [
+     1.12,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "spectral_attack_3",
+   "who": "SPECTRAL",
+   "name": "Spirit",
+   "text": "...rest now...",
+   "file": "enemy_barks_spectral_attack_3_spectral.ogg",
+   "start": 141.68,
+   "end": 144.234,
+   "duration": 2.554,
+   "pause_after": 0.5,
+   "emotion": "whisper",
+   "cues": [
+    [
+     0.0,
+     1.175,
+     "...rest now..."
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.2,
+     "B"
+    ],
+    [
+     0.25,
+     "C"
+    ],
+    [
+     0.43,
+     "B"
+    ],
+    [
+     0.69,
+     "D"
+    ],
+    [
+     0.95,
+     "F"
+    ],
+    [
+     1.06,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "spectral_hurt_0",
+   "who": "SPECTRAL",
+   "name": "Spirit",
+   "text": "...it hurts... still...",
+   "file": "enemy_barks_spectral_hurt_0_spectral.ogg",
+   "start": 144.734,
+   "end": 148.494,
+   "duration": 3.76,
+   "pause_after": 0.5,
+   "emotion": "sad",
+   "cues": [
+    [
+     0.0,
+     1.142,
+     "...it hurts..."
+    ],
+    [
+     1.481,
+     2.351,
+     "still..."
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.18,
+     "B"
+    ],
+    [
+     0.46,
+     "C"
+    ],
+    [
+     0.73,
+     "B"
+    ],
+    [
+     1.01,
+     "X"
+    ],
+    [
+     1.55,
+     "B"
+    ],
+    [
+     1.99,
+     "H"
+    ],
+    [
+     2.14,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "spectral_hurt_1",
+   "who": "SPECTRAL",
+   "name": "Spirit",
+   "text": "...the light... burns...",
+   "file": "enemy_barks_spectral_hurt_1_spectral.ogg",
+   "start": 148.994,
+   "end": 152.712,
+   "duration": 3.718,
+   "pause_after": 0.5,
+   "emotion": "sad",
+   "cues": [
+    [
+     0.0,
+     1.126,
+     "...the light..."
+    ],
+    [
+     1.465,
+     2.489,
+     "burns..."
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.19,
+     "B"
+    ],
+    [
+     0.25,
+     "C"
+    ],
+    [
+     0.4,
+     "H"
+    ],
+    [
+     0.46,
+     "D"
+    ],
+    [
+     0.64,
+     "B"
+    ],
+    [
+     0.92,
+     "X"
+    ],
+    [
+     1.55,
+     "B"
+    ],
+    [
+     1.58,
+     "A"
+    ],
+    [
+     1.64,
+     "C"
+    ],
+    [
+     2.0,
+     "B"
+    ],
+    [
+     2.32,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "spectral_low_0",
+   "who": "SPECTRAL",
+   "name": "Spirit",
+   "text": "...not again... not again...",
+   "file": "enemy_barks_spectral_low_0_spectral.ogg",
+   "start": 153.212,
+   "end": 156.945,
+   "duration": 3.733,
+   "pause_after": 0.5,
+   "emotion": "scared",
+   "cues": [
+    [
+     0.0,
+     0.965,
+     "...not again..."
+    ],
+    [
+     1.274,
+     2.239,
+     "not again..."
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.18,
+     "D"
+    ],
+    [
+     0.31,
+     "B"
+    ],
+    [
+     0.4,
+     "D"
+    ],
+    [
+     0.45,
+     "B"
+    ],
+    [
+     0.51,
+     "C"
+    ],
+    [
+     0.7,
+     "B"
+    ],
+    [
+     0.81,
+     "X"
+    ],
+    [
+     1.33,
+     "B"
+    ],
+    [
+     1.43,
+     "D"
+    ],
+    [
+     1.6,
+     "B"
+    ],
+    [
+     1.68,
+     "D"
+    ],
+    [
+     1.73,
+     "B"
+    ],
+    [
+     1.79,
+     "C"
+    ],
+    [
+     1.98,
+     "B"
+    ],
+    [
+     2.09,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "spectral_ko_0",
+   "who": "SPECTRAL",
+   "name": "Spirit",
+   "text": "...free... at last...",
+   "file": "enemy_barks_spectral_ko_0_spectral.ogg",
+   "start": 157.445,
+   "end": 161.2,
+   "duration": 3.755,
+   "pause_after": 0.5,
+   "emotion": "quiet",
+   "cues": [
+    [
+     0.0,
+     0.937,
+     "...free..."
+    ],
+    [
+     1.26,
+     2.33,
+     "at last..."
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.24,
+     "G"
+    ],
+    [
+     0.32,
+     "B"
+    ],
+    [
+     0.71,
+     "X"
+    ],
+    [
+     1.3,
+     "B"
+    ],
+    [
+     1.38,
+     "C"
+    ],
+    [
+     1.44,
+     "B"
+    ],
+    [
+     1.55,
+     "H"
+    ],
+    [
+     1.61,
+     "C"
+    ],
+    [
+     1.9,
+     "B"
+    ],
+    [
+     2.15,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "spectral_ko_1",
+   "who": "SPECTRAL",
+   "name": "Spirit",
+   "text": "...thank... you...",
+   "file": "enemy_barks_spectral_ko_1_spectral.ogg",
+   "start": 161.7,
+   "end": 164.888,
+   "duration": 3.188,
+   "pause_after": 0.5,
+   "emotion": "quiet",
+   "cues": [
+    [
+     0.0,
+     0.901,
+     "...thank..."
+    ],
+    [
+     1.225,
+     1.957,
+     "you..."
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.27,
+     "B"
+    ],
+    [
+     0.33,
+     "C"
+    ],
+    [
+     0.53,
+     "B"
+    ],
+    [
+     0.74,
+     "X"
+    ],
+    [
+     1.3,
+     "B"
+    ],
+    [
+     1.46,
+     "F"
+    ],
+    [
+     1.76,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "spectral_ko_2",
+   "who": "SPECTRAL",
+   "name": "Spirit",
+   "text": "...the dark... lifts...",
+   "file": "enemy_barks_spectral_ko_2_spectral.ogg",
+   "start": 165.388,
+   "end": 168.935,
+   "duration": 3.547,
+   "pause_after": 0.5,
+   "emotion": "quiet",
+   "cues": [
+    [
+     0.0,
+     1.098,
+     "...the dark..."
+    ],
+    [
+     1.422,
+     2.351,
+     "lifts..."
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.21,
+     "C"
+    ],
+    [
+     0.35,
+     "B"
+    ],
+    [
+     0.41,
+     "D"
+    ],
+    [
+     0.67,
+     "B"
+    ],
+    [
+     0.68,
+     "X"
+    ],
+    [
+     0.78,
+     "B"
+    ],
+    [
+     0.9,
+     "X"
+    ],
+    [
+     1.47,
+     "B"
+    ],
+    [
+     1.58,
+     "H"
+    ],
+    [
+     1.64,
+     "B"
+    ],
+    [
+     1.87,
+     "G"
+    ],
+    [
+     1.96,
+     "B"
+    ],
+    [
+     2.2,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "spectral_ally_down_0",
+   "who": "SPECTRAL",
+   "name": "Spirit",
+   "text": "...another one goes...",
+   "file": "enemy_barks_spectral_ally_down_0_spectral.ogg",
+   "start": 169.435,
+   "end": 172.44,
+   "duration": 3.005,
+   "pause_after": 0.5,
+   "emotion": "sad",
+   "cues": [
+    [
+     0.0,
+     1.569,
+     "...another one goes..."
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.15,
+     "D"
+    ],
+    [
+     0.21,
+     "B"
+    ],
+    [
+     0.27,
+     "C"
+    ],
+    [
+     0.39,
+     "B"
+    ],
+    [
+     0.45,
+     "E"
+    ],
+    [
+     0.57,
+     "F"
+    ],
+    [
+     0.63,
+     "C"
+    ],
+    [
+     0.75,
+     "B"
+    ],
+    [
+     0.94,
+     "E"
+    ],
+    [
+     1.18,
+     "F"
+    ],
+    [
+     1.36,
+     "B"
+    ],
+    [
+     1.48,
+     "X"
+    ]
+   ]
+  },
+  {
+   "id": "spectral_ally_down_1",
+   "who": "SPECTRAL",
+   "name": "Spirit",
+   "text": "...don't leave...",
+   "file": "enemy_barks_spectral_ally_down_1_spectral.ogg",
+   "start": 172.94,
+   "end": 175.502,
+   "duration": 2.562,
+   "pause_after": 0.5,
+   "emotion": "sad",
+   "cues": [
+    [
+     0.0,
+     1.271,
+     "...don't leave..."
+    ]
+   ],
+   "visemes": [
+    [
+     0.0,
+     "X"
+    ],
+    [
+     0.21,
+     "E"
+    ],
+    [
+     0.33,
+     "F"
+    ],
+    [
+     0.4,
+     "B"
+    ],
+    [
+     0.58,
+     "H"
+    ],
+    [
+     0.64,
+     "B"
+    ],
+    [
+     1.03,
+     "G"
+    ],
+    [
+     1.15,
+     "X"
+    ]
+   ]
+  }
+ ]
+}

@@ -176,6 +176,10 @@ static func damage_percent(grid: TacticalGrid, bu: BattleUnit, target: BattleUni
 ## (a stand-in until reactions can be equipped).
 static func reactions(bu: BattleUnit) -> Array[String]:
 	var out: Array[String] = ["guard"]
+	if bu.data != null and bu.data.stats != null and bu.data.stats.chassis != null:  # a chassis: the equipped reaction decides (Chassis)
+		if ChassisField.counter_percent(bu) > 0:
+			out.append("counter")
+		return out
 	var rank := TacticalMath.Rank.C
 	if bu.data != null and bu.data.stats != null:
 		rank = bu.data.stats.rank_of(Proficiency.Category.PHYSICAL)

@@ -25,7 +25,7 @@ func _ready() -> void:
 	var members := b._members()
 	ok(b.card_buttons.size() == members.size() and members.size() > 0, "a row for every member (%d)" % members.size())
 	ok(b.card_buttons[0].button_pressed and b.selected_unit == b.roster.king, "the King is selected at first")
-	ok(b.nav_buttons.size() == BarracksScreen.SECTIONS.size() and BarracksScreen.SECTIONS.size() == 7 and BarracksScreen.SECTIONS.has("Codex") and not BarracksScreen.SECTIONS.has("Formation"), "seven tabs along the top (the Codex too), and no Formation")
+	ok(b.nav_buttons.size() == BarracksScreen.SECTIONS.size() and BarracksScreen.SECTIONS.size() == 8 and BarracksScreen.SECTIONS.has("Codex") and BarracksScreen.SECTIONS.has("Chassis") and not BarracksScreen.SECTIONS.has("Formation"), "eight tabs along the top (the Chassis and the Codex too), and no Formation")
 	for name in ["Campaign", "Records", "System", "Roster"]:
 		b.show_section(name)
 		ok(b._pages[name].visible and b._pages.keys().filter(func(k): return b._pages[k].visible).size() == 1, "%s shows alone" % name)
@@ -58,6 +58,11 @@ func _ready() -> void:
 	ok(b.skills_menu.visible and b.skills_menu.unit == members[vi] and not b.main.visible, "Abilities opens the selected member's skills")
 	b.skills_menu.closed.emit()
 	ok(b.main.visible, "closing it returns to the Headquarters")
+	b.show_section("Chassis")
+	ok(b.chassis_screen.visible and b.chassis_screen.unit == members[vi] and not b.main.visible, "Chassis opens the selected member's chassis screen")
+	b.chassis_screen.closed.emit()
+	b.chassis_screen.visible = false
+	ok(b.main.visible, "closing it returns to the Headquarters")
 	b.show_section("Equipment")
 	ok(b.loadout_menu.visible and not b.main.visible, "Equipment opens the selected member's loadout")
 	b.loadout_menu.closed.emit()
@@ -83,7 +88,8 @@ func _ready() -> void:
 	ok(centre.contains(k.display_name) and centre.contains("Level %d" % k.level) and centre.contains("%d / %d" % [k.stats.max_hp(k.loadout), k.stats.max_hp(k.loadout)]), "the centre shows his name, level and HP")
 	for a in BarracksScreen.ATTRIBUTES:
 		ok(centre.contains(a[0]) and centre.contains(str(k.stats.final_stat(a[1], k.loadout))), "the centre shows %s" % a[0])
-	ok(b._detail.find_children("*", "TextureRect", true, false).any(func(t): return (t as TextureRect).texture is AtlasTexture and (t as TextureRect).custom_minimum_size.y > (t as TextureRect).custom_minimum_size.x * 2), "the portrait is a tall strip, not a full figure")
+	ok(b._stage != null and b._stage.unit == k and b._stage._hero.sprite_frames != null, "the middle shows the member standing before their chassis's plate")
+	ok(b._detail.find_children("*", "Control", true, false).any(func(n): return n is BarracksScreen.SealMark), "the card carries a wax seal with the level")
 	var gear := _texts(b._equip_box)
 	ok(gear.contains("Main weapon") and gear.contains("Weapon style") and gear.contains("Relic 1") and gear.contains("Relic 2"), "the equipment panel shows the four slots")
 	ok(_texts(b._skills_box).contains("Abilities"), "the skills panel is there")

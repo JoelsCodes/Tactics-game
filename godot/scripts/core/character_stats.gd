@@ -1,7 +1,10 @@
 class_name CharacterStats
 extends Resource
-## A character's core numbers. Classless: there are no jobs, only stats, a level (1-99, earned with
-## experience) and a fixed proficiency rank (S-F) in each of the six proficiencies.
+## A character's core numbers: stats, a level (1-99, earned with experience) and a proficiency rank (S-F) in each of the six
+## proficiencies. The chassis worn (Chassis, Dec 2026) shifts ranks by one step and adds its stat changes after equipment.
+## Party members all start from the same numbers (owner, Dec 1 2026: "what determines stats now is leveling up and what class you have
+## equipped"): `standard` (set for the King and every companion, see UnitData.stats) makes STANDARD stand in for the own attributes. The
+## own numbers are kept untouched (the old per-character stat chart), and enemies, which are never standard, still use theirs.
 ##
 ## Scale (kept small and readable on purpose):
 ##   Max HP  = base_max_hp x (1 + 0.02 x level)            base 25-100, so 25..100 at the start, up to 300
@@ -49,6 +52,22 @@ var exp_to_next_level: int:
 @export var tactical_rank: TacticalMath.Rank = TacticalMath.Rank.C
 @export var status_rank: TacticalMath.Rank = TacticalMath.Rank.C
 @export var void_rank: TacticalMath.Rank = TacticalMath.Rank.C
+## The chassis worn, its points and equipped passives (Chassis). Null for enemies and anyone who never had one (no effect).
+@export var chassis: ChassisState
+## True for party members: STANDARD replaces the own attributes below (derived from the unit's role, never saved).
+var standard := false
+## How a party member has grown (Dec 2026, after Final Fantasy Tactics: growth is earned in the chassis worn at each level-up and is
+## kept for good; the chassis worn now multiplies it). Stat name -> growth factor since level 1; `grown_level` is the level it has
+## been grown to (a level set by hand catches up in the chassis worn). Party members have no other level growth.
+@export var grown := {}
+@export var grown_level := 1
+## The party's shared starting numbers (Dec 2026 balance: about the old party's average; the chassis then pulls them apart).
+const STANDARD := {"base_max_hp": 88, "attack": 7, "defense": 6, "magic": 6, "resistance": 6, "speed": 6, "will": 8, "move": 4, "jump": 2}
+
+
+## An attribute as it counts: the party's standard number, or the character's own.
+func attr(field: String) -> int:
+	return int(STANDARD[field]) if standard and STANDARD.has(field) else int(get(field))
 
 
 ## Adds experience, levelling up as many times as it allows: leftover XP carries into the next level,
@@ -108,32 +127,54 @@ const ENEMY_HP_CAP := 300.0
 
 ## How much `stat` has grown with level: 1.0 at level 1.
 func growth(stat: StatModifier.Stat) -> float:
+	if standard and grows:
+		return _chassis_growth(stat)
 	if not grows:
 		return TacticalMath.multiplier(level) if stat == StatModifier.Stat.MAX_HP else 1.0
 	var g := 1.0 + float(GROWTH.get(stat, 0.0)) * (level - 1)
 	return g + TacticalMath.LEVEL_STEP if stat == StatModifier.Stat.MAX_HP else g  # HP at level 1 is the old x1.02
 
 
+## A party member's growth: each level-up from L to L + 1 multiplies a stat by (C + L + 1) / (C + L), C being the growth number of
+## the chassis worn at that level-up (Chassis.growth_c; lower grows faster, as in Final Fantasy Tactics). Gains taper as levels rise,
+## and a whole career in one chassis telescopes to (C + level) / (C + 1).
+func _chassis_growth(stat: StatModifier.Stat) -> float:
+	if not GROWN.has(stat):
+		return 1.0
+	if grown_level > level:  # the level was lowered by hand: grow again from level 1
+		grown.clear()
+		grown_level = 1
+	while grown_level < level:
+		var l := grown_level
+		for st in GROWN:
+			var k := String(StatModifier.Stat.keys()[st])
+			var cc := Chassis.growth_c(chassis, st)
+			grown[k] = float(grown.get(k, 1.0)) * (cc + l + 1.0) / (cc + l)
+		grown_level += 1
+	var g := float(grown.get(String(StatModifier.Stat.keys()[stat]), 1.0))
+	return g + TacticalMath.LEVEL_STEP if stat == StatModifier.Stat.MAX_HP else g
+
+
 ## A stat before equipment, grown with level (growth). SP scales by the old 2% a level.
 func base_stat(stat: StatModifier.Stat) -> float:
 	match stat:
-		StatModifier.Stat.MAX_HP: return base_max_hp * growth(stat)
+		StatModifier.Stat.MAX_HP: return attr("base_max_hp") * growth(stat)
 		StatModifier.Stat.MAX_SP: return sp_from_stats()
-		StatModifier.Stat.ATTACK: return attack * growth(stat)
-		StatModifier.Stat.DEFENSE: return defense * growth(stat)
-		StatModifier.Stat.MAGIC: return magic * growth(stat)
-		StatModifier.Stat.RESISTANCE: return resistance * growth(stat)
-		StatModifier.Stat.SPEED: return speed * growth(stat)
-		StatModifier.Stat.WILL: return will * growth(stat)
-		StatModifier.Stat.MOVE: return move
-		StatModifier.Stat.JUMP: return jump
+		StatModifier.Stat.ATTACK: return attr("attack") * growth(stat)
+		StatModifier.Stat.DEFENSE: return attr("defense") * growth(stat)
+		StatModifier.Stat.MAGIC: return attr("magic") * growth(stat)
+		StatModifier.Stat.RESISTANCE: return attr("resistance") * growth(stat)
+		StatModifier.Stat.SPEED: return attr("speed") * growth(stat)
+		StatModifier.Stat.WILL: return attr("will") * growth(stat)
+		StatModifier.Stat.MOVE: return attr("move")
+		StatModifier.Stat.JUMP: return attr("jump")
 		StatModifier.Stat.PROF_EFFICIENCY: return proficiency_efficiency
 	return 0.0
 
 
 ## SP pool from stats alone: (SP_BASE + will / 2 + magic / 4) x level multiplier.
 func sp_from_stats() -> float:
-	return (SP_BASE + will * 0.5 + magic * 0.25) * TacticalMath.multiplier(level)
+	return (SP_BASE + attr("will") * 0.5 + attr("magic") * 0.25) * TacticalMath.multiplier(level)
 
 
 ## A whole-number stat after equipment, clamped to its limits. Pass null for no equipment.
@@ -147,10 +188,12 @@ func _final(stat: StatModifier.Stat, loadout: EquipmentLoadout) -> float:
 		# Will and Magic feed SP, so their equipment changes count toward SP too.
 		if stat == StatModifier.Stat.MAX_SP:
 			# SP uses the starting Will and Magic plus equipment, not their level growth (SP keeps its old 2% a level)
-			var wv := will + _final(StatModifier.Stat.WILL, loadout) - base_stat(StatModifier.Stat.WILL)
-			var mv := magic + _final(StatModifier.Stat.MAGIC, loadout) - base_stat(StatModifier.Stat.MAGIC)
+			var wv := attr("will") + _final(StatModifier.Stat.WILL, loadout) - base_stat(StatModifier.Stat.WILL)
+			var mv := attr("magic") + _final(StatModifier.Stat.MAGIC, loadout) - base_stat(StatModifier.Stat.MAGIC)
 			v = (SP_BASE + wv * 0.5 + mv * 0.25) * TacticalMath.multiplier(level)
 		v = TacticalMath.apply_modifiers(v, stat, loadout.all_modifiers())
+	if chassis != null:
+		v = TacticalMath.apply_modifiers(v, stat, Chassis.modifiers(chassis))  # the chassis's body, movement passives, masteries
 	if not grows and stat == StatModifier.Stat.MAX_HP:
 		v = minf(v, ENEMY_HP_CAP)
 	return StatModifier.clamp_stat(stat, v)
@@ -205,7 +248,14 @@ func efficiency(loadout: EquipmentLoadout = null) -> float:
 
 # ---------- proficiency ranks ----------
 
+## The rank in effect: the character's own, shifted one step by the chassis worn (never past S or F).
 func rank_of(category: Proficiency.Category) -> TacticalMath.Rank:
+	var r := int(base_rank_of(category)) - Chassis.rank_shift(chassis, category)
+	return clampi(r, 0, TacticalMath.Rank.F) as TacticalMath.Rank
+
+
+## The character's own rank, before the chassis.
+func base_rank_of(category: Proficiency.Category) -> TacticalMath.Rank:
 	match category:
 		Proficiency.Category.PHYSICAL: return physical_rank
 		Proficiency.Category.ELEMENTAL: return elemental_rank

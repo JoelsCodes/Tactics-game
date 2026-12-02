@@ -21,8 +21,11 @@ vec3 hsv2rgb(vec3 c) {
 	return c.z * mix(vec3(1.0), clamp(p - 1.0, 0.0, 1.0), c.y);
 }
 
+#include "res://shaders/cloth_recolor.gdshaderinc"
+
 void fragment() {
 	vec4 c = texture(TEXTURE, UV);
+	c.rgb = cloth_recolor(c.rgb);  // the chassis's colours on the clothes (ChassisLook)
 	c.a *= 1.0 - smoothstep(cut - 0.004, cut + 0.004, UV.y);
 	if (hue_shift != 0.0) {
 		vec3 h = rgb2hsv(c.rgb);

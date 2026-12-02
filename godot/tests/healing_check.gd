@@ -130,6 +130,7 @@ func _ready() -> void:
 
 	# SP Finisher: 110% at no SP, +5% per 10% of SP left, all of it spent
 	var f := _unit(true, 1)
+	f.data.stats.standard = false  # the King's own SP pool (the scale is checked against it)
 	f.sp = 0
 	var at_zero := SupportRules.finisher_percent(f)
 	f.sp = f.max_sp()

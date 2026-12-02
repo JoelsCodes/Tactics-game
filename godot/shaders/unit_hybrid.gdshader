@@ -22,6 +22,8 @@ uniform vec4 rim_color : source_color = vec4(0.62, 0.74, 1.0, 1.0);
 varying vec2 v_uv;
 #include "res://shaders/upright_shear.gdshaderinc"
 
+#include "res://shaders/cloth_recolor.gdshaderinc"
+
 void vertex() {
 	if (shear_upright) {
 		upright_shear_vertex(VERTEX, MODELVIEW_MATRIX, PROJECTION_MATRIX, POSITION);
@@ -30,6 +32,7 @@ void vertex() {
 
 void fragment() {
 	vec4 c = texture(tex, UV);
+	c.rgb = cloth_recolor(c.rgb);  // the chassis's colours on the clothes (ChassisLook)
 	ALBEDO = c.rgb * base.rgb;
 	ALPHA = c.a * base.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;   // cut-out like the original sprite: opaque pass, writes depth (fog, SSAO and depth of field see it)

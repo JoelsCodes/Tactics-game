@@ -40,6 +40,8 @@ func rules() -> void:
 	for k in EnemyVoice.LINES:
 		for m in ["start", "attack", "hurt", "low", "ko", "ally_down"]:
 			ok(not EnemyVoice.LINES[k].get(m, []).is_empty(), "%s has %s lines" % [k, m])
+			for i in EnemyVoice.LINES[k].get(m, []).size():
+				ok(ResourceLoader.exists("res://assets/audio/voice/enemy_barks/enemy_barks_%s_%s_%d_%s.ogg" % [k, m, i, k]), "%s %s line %d is voiced" % [k, m, i])
 
 
 func stage() -> void:
@@ -58,14 +60,15 @@ func stage() -> void:
 	if foe == null:
 		s.queue_free()
 		return
-	v.chance_scale = 2.0  # every chance lands
+	v.chance_scale = 100.0  # every chance lands (2.0 left a strike's chance under 1 and flaked)
 	v.said.clear()
 	v._next_ok = 0.0  # an enemy may already have spoken while the battle opened: start this check off the cooldown
 	v._clock = 1.0
 	CombatAudio.played.clear()
 	v.on_strike(foe)
 	ok(not v.said.is_empty() and v.said[-1][1] == "attack", "a strike gives a battle cry (%s)" % [v.said])
-	ok(CombatAudio.played.has("voice_%s_attack" % EnemyVoice.kind_of(foe.data.display_name)), "and its sound")
+	ok(not v.voiced.is_empty() and v.voiced[-1].contains("_attack_") and ResourceLoader.exists(v.voiced[-1]), "and it is spoken aloud (%s)" % [v.voiced])
+	ok(not CombatAudio.played.has("voice_%s_attack" % EnemyVoice.kind_of(foe.data.display_name)), "the spoken line takes the grunt's place")
 	ok(v.get_children().any(func(n): return n is Label3D), "the line shows in a bubble")
 	v.on_strike(foe)
 	eq(v.said.size(), 1, "a second line waits for the cooldown")
@@ -81,7 +84,7 @@ func stage() -> void:
 	foe.hp = 0
 	v.on_hit(h, s.battle.all_units())
 	eq(v.said[-1][1], "ko", "a fall gives its last words")
-	ok(CombatAudio.played.has("voice_%s_ko" % EnemyVoice.kind_of(foe.data.display_name)), "and its cry")
+	ok(v.voiced[-1].contains("_ko_"), "and its last words are spoken")
 	v.chance_scale = 0.0
 	v.said.clear()
 	var other: BattleUnit = null

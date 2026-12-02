@@ -21,14 +21,16 @@ var load_button: Button
 var battle_button: Button
 var base_button: Button  ## back to the base
 ## the new layout
-const SECTIONS := ["Roster", "Equipment", "Abilities", "Campaign", "Records", "Codex", "System"]
-const PAGES := ["Roster", "Campaign", "Records", "Codex", "System"]  ## the tabs that show a page (Equipment and Abilities open the selected member's menus)
+const SECTIONS := ["Roster", "Equipment", "Abilities", "Chassis", "Campaign", "Records", "Codex", "System"]
+const PAGES := ["Roster", "Campaign", "Records", "Codex", "System"]  ## the tabs that show a page (Equipment, Abilities and Chassis open the selected member's screens)  ## the tabs that show a page (Equipment and Abilities open the selected member's menus)
 var nav_buttons: Array[Button] = []
 var card_buttons: Array[Button] = []  ## one per member in the Roster's list, in _members() order
 var selected_unit: UnitData  ## the member shown in the centre, and the one Equipment and Abilities open (the King until another is chosen)
 var section := "Roster"
 var _pages := {}  ## section -> Control
 var _list: VBoxContainer
+var _room: MenuKit.Room  ## the room behind the Headquarters: lit in the colour of the selected member's chassis
+var _stage: HQStage  ## the Roster's middle: the member before the plate of their chassis
 var _list_title: Label
 var _detail: VBoxContainer
 var _equip_box: VBoxContainer
@@ -38,6 +40,7 @@ var _records: VBoxContainer
 var _records_b: VBoxContainer
 var _records_units: GridContainer
 var codex: Codex  ## the Codex page: foes met, places, bonds
+var chassis_screen: ChassisScreen  ## the chassis select (Gallery Slides): wear a chassis, fill the passive slots (Chassis)
 var _journal_box: VBoxContainer  ## Records: the Skill Journal (newest first)
 var _world_box: VBoxContainer
 var _system_box: VBoxContainer
@@ -85,6 +88,11 @@ func refresh() -> void:
 func open_skills(unit: UnitData) -> void:
 	main.hide()
 	skills_menu.open(unit)
+
+
+func open_chassis(unit: UnitData) -> void:
+	main.hide()
+	chassis_screen.open(unit, _members())
 
 
 func open_loadout(unit: UnitData) -> void:
@@ -210,56 +218,60 @@ static func _role_line(u: UnitData) -> String:
 	return FormationPopup.role_text(u)
 
 
-## One member's row in the Roster's company list: a focusable toggle (the lit one is shown in the centre and is the one Equipment and Abilities open).
+## One member's card on the Roster's rail (Dec 2026 redesign): a lacquer card with a gilt medallion portrait, the name, the chassis and level
+## in the chassis's colour, and a thin HP line. A focusable toggle: the lit one is shown in the middle and is the one Equipment, Abilities and
+## Chassis open.
 func _row(u: UnitData) -> Button:
 	var b := Button.new()
 	b.toggle_mode = true
 	b.button_pressed = u == selected_unit
-	b.custom_minimum_size = Vector2(0, 96)
+	b.custom_minimum_size = Vector2(0, 98)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.focus_mode = Control.FOCUS_ALL
-	b.tooltip_text = "%s: shown on the right; Equipment and Abilities open this member" % u.display_name
+	b.tooltip_text = "%s: shown in the middle; Equipment, Abilities and Chassis open this member" % u.display_name
 	var h := HBoxContainer.new()
 	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	h.offset_left = 10
-	h.offset_right = -12
-	h.offset_top = 8
-	h.offset_bottom = -8
-	h.add_theme_constant_override("separation", 12)
+	h.offset_left = 14
+	h.offset_right = -14
+	h.offset_top = 10
+	h.offset_bottom = -10
+	h.add_theme_constant_override("separation", 14)
 	b.add_child(h)
-	h.add_child(_portrait(u, 66))
+	h.add_child(_portrait(u, 70))
 	var v := VBoxContainer.new()
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_theme_constant_override("separation", 1)
+	v.add_theme_constant_override("separation", 2)
 	h.add_child(v)
-	var top := HBoxContainer.new()
-	var name := MenuKit.label(u.display_name, MenuKit.HEADING - 6, MenuKit.GOLD_BRIGHT, true, true)
-	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name.clip_text = true
-	top.add_child(name)
-	top.add_child(MenuKit.label("LV %d" % u.level, MenuKit.SMALL, MenuKit.TEAL, true))
-	v.add_child(top)
-	v.add_child(_thin_bar(u.stats.max_hp(u.loadout), u.stats.max_hp(u.loadout), MenuKit.HP))
-	v.add_child(_thin_bar(u.stats.max_sp(u.loadout), u.stats.max_sp(u.loadout), MenuKit.SP))
+	var nm := MenuKit.label(u.display_name, MenuKit.HEADING - 6, MenuKit.GOLD_BRIGHT, true, true)
+	nm.clip_text = true
+	v.add_child(nm)
+	var cid := String(Chassis.state_of(u).id)
+	var ccol := Color(String(Chassis.def(cid).get("color", "#c9a45c"))).lightened(0.35)
+	v.add_child(MenuKit.label("%s  ·  LV %d" % [Chassis.display_name(cid).to_upper(), u.level], MenuKit.SMALL, ccol, true))
+	v.add_child(_thin_bar(u.stats.max_hp(u.loadout), u.stats.max_hp(u.loadout), MenuKit.HP, 180.0))
 	for c in b.find_children("*", "Control", true, false):
 		(c as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var off := HudStyle.slim_panel(0, 0)
-	var lit := HudStyle.lit_panel(0, 0)
-	b.add_theme_stylebox_override("normal", off)
+	b.add_theme_stylebox_override("normal", MenuKit.steel_plate(0, false))
+	var lit := MenuKit.steel_plate(0, true)
 	b.add_theme_stylebox_override("hover", lit)
 	b.add_theme_stylebox_override("pressed", lit)
 	b.add_theme_stylebox_override("hover_pressed", lit)
 	b.add_theme_stylebox_override("focus", MenuKit.focus_box())
 	b.toggled.connect(func(on): if on: _select(u))
-	b.focus_entered.connect(func(): if selected_unit != u: _select(u))  # arrowing down the list browses the members
+	b.focus_entered.connect(func(): if selected_unit != u: _select(u))  # arrowing down the rail browses the members
 	MenuKit.liven(b)
 	return b
 
 
 func _select(u: UnitData) -> void:
-	selected_unit = u
 	var members := _members()
+	var dir := signi(members.find(u) - members.find(selected_unit)) if selected_unit != null else 0
+	selected_unit = u
+	if _stage != null:
+		_stage.show_unit(u, dir)
+		if _room != null:
+			_room.set_accent(_stage.accent())
 	for i in card_buttons.size():
 		card_buttons[i].set_pressed_no_signal(members[i] == u)
 	_fill_detail()
@@ -322,7 +334,8 @@ func _stat_row(caption: String, value: String) -> Control:
 	return h
 
 
-## The centre and the right of the Roster for the selected member.
+## The parchment card on the right of the Roster for the selected member (Dec 2026 redesign): the chassis and level over the name, a wax
+## seal with the level, HP, SP and XP, the attributes as brush strokes, the equipment and the skills. Its rows hand over one after another.
 func _fill_detail() -> void:
 	if _detail == null:
 		return
@@ -330,37 +343,61 @@ func _fill_detail() -> void:
 		for c in box.get_children():
 			c.queue_free()
 	var u := selected_unit if selected_unit != null else roster.king
+	if _stage != null and _stage.unit != u:  # the first fill (and a load): the middle shows the member too
+		_stage.show_unit(u)
+		if _room != null:
+			_room.set_accent(Color(String(Chassis.def(String(Chassis.state_of(u).id)).get("color", "#c9a45c"))))
+	var cid := String(Chassis.state_of(u).id)
+	var ccol := Color(String(Chassis.def(cid).get("color", "#c9a45c")))
 	var head := HBoxContainer.new()
-	var nm := MenuKit.label(u.display_name, MenuKit.TITLE - 8, MenuKit.GOLD_BRIGHT, true, true)
-	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(nm)
-	head.add_child(MenuKit.label("%s  ·  Level %d" % [_role_line(u), u.level], MenuKit.BODY, MenuKit.TEAL, true))
+	var titles := VBoxContainer.new()
+	titles.add_theme_constant_override("separation", 0)
+	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	titles.add_child(MenuKit.label("%s CHASSIS" % Chassis.display_name(cid).to_upper(), MenuKit.SMALL, ccol.lightened(0.3), true))
+	titles.add_child(MenuKit.label(u.display_name, MenuKit.TITLE - 6, MenuKit.GOLD_BRIGHT, true, true))
+	titles.add_child(MenuKit.label("%s  ·  Level %d" % [_role_line(u), u.level], MenuKit.SMALL, MenuKit.PARCHMENT_DIM, true))
+	head.add_child(titles)
+	var seal := SealMark.new()
+	seal.text = str(u.level)
+	seal.color = ccol
+	seal.custom_minimum_size = Vector2(80, 80)
+	head.add_child(seal)
 	_detail.add_child(head)
 	_detail.add_child(MenuKit.Rule.new())
-	var body := HBoxContainer.new()
-	body.add_theme_constant_override("separation", 22)
-	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_detail.add_child(body)
-	body.add_child(_strip(u, Vector2(250, 640)))
-	var nums := VBoxContainer.new()
-	nums.add_theme_constant_override("separation", 6)
-	nums.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	body.add_child(nums)
-	nums.add_child(MenuKit.stat_bar("HP", u.stats.max_hp(u.loadout), u.stats.max_hp(u.loadout), MenuKit.HP))
-	nums.add_child(MenuKit.stat_bar("SP", u.stats.max_sp(u.loadout), u.stats.max_sp(u.loadout), MenuKit.SP))
-	nums.add_child(MenuKit.stat_bar("XP", u.exp, u.exp_to_next_level, MenuKit.XP))
-	nums.add_child(Control.new())
+	_detail.add_child(MenuKit.stat_bar("HP", u.stats.max_hp(u.loadout), u.stats.max_hp(u.loadout), MenuKit.HP))
+	_detail.add_child(MenuKit.stat_bar("SP", u.stats.max_sp(u.loadout), u.stats.max_sp(u.loadout), MenuKit.SP))
+	_detail.add_child(MenuKit.stat_bar("XP", u.exp, u.exp_to_next_level, MenuKit.XP))
+	_detail.add_child(MenuKit.Rule.new())
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 26)
+	grid.add_theme_constant_override("v_separation", 4)
+	_detail.add_child(grid)
 	for a in ATTRIBUTES:
-		nums.add_child(_stat_row(a[0], str(u.stats.final_stat(a[1], u.loadout))))
-		nums.add_child(MenuKit.Rule.new())
-	if _class_line(u) != "":
-		nums.add_child(MenuKit.label("Weapon style   " + _class_line(u), MenuKit.BODY, MenuKit.PARCHMENT, true))
+		var v := u.stats.final_stat(a[1], u.loadout)
+		var row := HBoxContainer.new()
+		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_theme_constant_override("separation", 8)
+		var cap := MenuKit.label(a[0], MenuKit.SMALL, MenuKit.PARCHMENT_DIM, true)
+		cap.custom_minimum_size.x = 98
+		row.add_child(cap)
+		var br := MenuKit.Brush.new()
+		br.color = ccol
+		br.value = clampf(float(v) / (10.0 if a[1] in [StatModifier.Stat.MOVE, StatModifier.Stat.JUMP] else 40.0), 0.05, 1.0)
+		br.custom_minimum_size = Vector2(60, 16)
+		br.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(br)
+		var num := MenuKit.label(str(v), MenuKit.BODY, MenuKit.PARCHMENT, true)
+		num.custom_minimum_size.x = 34
+		num.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		row.add_child(num)
+		grid.add_child(row)
 	# equipment
 	_equip_box.add_child(MenuKit.heading("Equipment"))
 	var g := GridContainer.new()
 	g.columns = 2
-	g.add_theme_constant_override("h_separation", 10)
-	g.add_theme_constant_override("v_separation", 10)
+	g.add_theme_constant_override("h_separation", 26)
+	g.add_theme_constant_override("v_separation", 8)
 	_equip_box.add_child(g)
 	var l := u.loadout
 	var weapon: String = l.main_weapon.display_name if l != null and l.main_weapon != null else "None"
@@ -375,41 +412,59 @@ func _fill_detail() -> void:
 	var learned := SkillTree.of(u).learned_skills()
 	if learned.is_empty():
 		_skills_box.add_child(_label("No skills learned yet."))
+	var flow := HFlowContainer.new()
+	flow.add_theme_constant_override("h_separation", 8)
+	flow.add_theme_constant_override("v_separation", 6)
+	_skills_box.add_child(flow)
 	var shown := 0
 	for sk in learned:
-		if shown >= 7:
+		if shown >= 8:
 			break
-		_skills_box.add_child(_skill_row(sk))
+		flow.add_child(_skill_row(sk))
 		shown += 1
 	if learned.size() > shown:
 		_skills_box.add_child(MenuKit.label("+ %d more in Abilities" % (learned.size() - shown), MenuKit.SMALL, MenuKit.PARCHMENT_DIM))
+	MenuKit.stagger(_detail.get_children() + _equip_box.get_children() + _skills_box.get_children(), 0.03)
+
+
+## A wax seal with the level in it, pressed in when the card fills.
+class SealMark extends Control:
+	var text := ""
+	var color := Color.GRAY
+	var _k := 0.0
+
+	func _process(delta: float) -> void:
+		if _k < 1.0:
+			_k = minf(1.0, _k + delta / 0.5)
+			queue_redraw()
+
+	func _draw() -> void:
+		var s := 1.0 + 0.7 * pow(1.0 - _k, 3.0)
+		MenuKit.draw_seal(self, size / 2.0, 34.0 * s, color.darkened(0.15), clampf(_k * 2.5, 0.0, 1.0), text)
 
 
 func _slot_tile(caption: String, text: String) -> Control:
-	var f := MenuKit.frame(true, 10)
-	f[1].add_theme_constant_override("separation", 2)
-	f[1].add_child(MenuKit.label(caption, MenuKit.SMALL, MenuKit.PARCHMENT_DIM, true))
-	var t := MenuKit.label(text, MenuKit.BODY, MenuKit.GOLD_BRIGHT if text not in ["Empty", "None"] else MenuKit.GOLD_DIM, true)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 0)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_child(MenuKit.label(caption, MenuKit.SMALL, MenuKit.PARCHMENT_DIM, true))
+	var t := MenuKit.label(text, MenuKit.BODY, MenuKit.GOLD_BRIGHT if text not in ["Empty", "None"] else MenuKit.PARCHMENT_DIM, true)
 	t.clip_text = true
-	f[1].add_child(t)
-	f[0].size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	return f[0]
+	v.add_child(t)
+	return v
 
 
 func _skill_row(sk: SkillData) -> Control:
-	var f := MenuKit.frame(true, 8)
+	var f := MenuKit.frame(true, 6)  # a small chip on the card
 	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 12)
-	var badge := MenuKit.label(String(SkillData.Rank.keys()[sk.rank]), MenuKit.HEADING - 4, MenuKit.rank_color(int(sk.rank)), true, true)
-	badge.custom_minimum_size.x = 30
+	h.add_theme_constant_override("separation", 8)
+	var badge := MenuKit.label(String(SkillData.Rank.keys()[sk.rank]), MenuKit.BODY, MenuKit.rank_color(int(sk.rank)), true, true)
+	badge.custom_minimum_size.x = 18
 	h.add_child(badge)
 	var n := MenuKit.label(sk.display_name, MenuKit.BODY, MenuKit.PARCHMENT, true)
-	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	n.clip_text = true
 	h.add_child(n)
-	h.add_child(MenuKit.label(String(Proficiency.Category.keys()[sk.category]).capitalize(), MenuKit.SMALL, MenuKit.PARCHMENT_DIM, true))
 	f[1].add_child(h)
-	f[0].size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	f[0].tooltip_text = String(Proficiency.Category.keys()[sk.category]).capitalize()
 	return f[0]
 
 
@@ -557,6 +612,9 @@ func show_section(name: String) -> void:
 		"Equipment":
 			open_loadout(selected_unit if selected_unit != null else roster.king)
 			return
+		"Chassis":
+			open_chassis(selected_unit if selected_unit != null else roster.king)
+			return
 	section = name
 	if name == "Codex" and codex != null:
 		codex.game = game
@@ -632,12 +690,13 @@ func _focus_page() -> void:
 func _build() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = MenuKit.theme()
-	add_child(MenuKit.backdrop())
+	_room = MenuKit.backdrop()
+	add_child(_room)
 	main = MarginContainer.new()
 	main.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right"]:
 		main.add_theme_constant_override("margin_" + side, 40)
-	main.add_theme_constant_override("margin_top", 22)
+	main.add_theme_constant_override("margin_top", 0)  # the ribbons hang from the top edge
 	main.add_theme_constant_override("margin_bottom", 18)
 	add_child(main)
 	var page := VBoxContainer.new()
@@ -646,13 +705,20 @@ func _build() -> void:
 	# header: the tabs, and the chapter on the right
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 10)
+	var place := VBoxContainer.new()
+	place.add_theme_constant_override("separation", 0)
+	place.alignment = BoxContainer.ALIGNMENT_CENTER
+	place.custom_minimum_size.x = 300
+	place.add_child(MenuKit.label("HEADQUARTERS", MenuKit.HEADING, MenuKit.PARCHMENT, true, true))
+	_subtitle = MenuKit.label("", MenuKit.SMALL, MenuKit.TEAL, true)
+	place.add_child(_subtitle)
+	head.add_child(place)
 	for name in SECTIONS:
-		var b := Button.new()
+		var b := RibbonTab.new()
 		b.text = name
-		b.toggle_mode = true
-		b.custom_minimum_size = Vector2(170, 52)
 		b.tooltip_text = {"Roster": "Your company at a glance", "Equipment": "The selected member's loadout", "Abilities": "The selected member's skills",
-			"Campaign": "Deploy, or return to the base", "Records": "The campaign so far", "Codex": "Foes met, places, the company's bonds",
+			"Chassis": "The selected member's chassis and passives", "Campaign": "Deploy, or return to the base", "Records": "The campaign so far",
+			"Codex": "Foes met, places, the company's bonds",
 			"System": "Save and load"}[name]
 		b.pressed.connect(show_section.bind(name))
 		MenuKit.liven(b)
@@ -664,9 +730,6 @@ func _build() -> void:
 	var ch := VBoxContainer.new()
 	ch.add_theme_constant_override("separation", 0)
 	ch.alignment = BoxContainer.ALIGNMENT_CENTER
-	_subtitle = MenuKit.label("", MenuKit.SMALL, MenuKit.TEAL, true)
-	_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	ch.add_child(_subtitle)
 	_chapter_name = MenuKit.label("", MenuKit.BODY, MenuKit.PARCHMENT, true, true)
 	_chapter_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	ch.add_child(_chapter_name)
@@ -678,34 +741,43 @@ func _build() -> void:
 	stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	page.add_child(stack)
-	# Roster: the company list | the selected member | equipment and skills
+	# Roster: the rail of members | the member before their chassis's plate | the parchment card
 	var roster_page := HBoxContainer.new()
 	roster_page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	roster_page.add_theme_constant_override("separation", 22)
 	stack.add_child(roster_page)
 	_pages["Roster"] = roster_page
-	var left := MenuKit.column(roster_page, "Company", 420, 0.0)
-	_list_title = left.get_child(0).get_child(0)
+	var left := VBoxContainer.new()
+	left.custom_minimum_size.x = 340
+	left.add_theme_constant_override("separation", 10)
+	roster_page.add_child(left)
+	_list_title = MenuKit.label("", MenuKit.SMALL, MenuKit.PARCHMENT_DIM, true)
+	left.add_child(_list_title)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	left.add_child(scroll)
 	_list = VBoxContainer.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.add_theme_constant_override("separation", 10)
+	_list.add_theme_constant_override("separation", 12)
 	scroll.add_child(_list)
-	_detail = MenuKit.column(roster_page, "", 0, 1.1)
-	var right := VBoxContainer.new()
-	right.custom_minimum_size.x = 478
-	right.add_theme_constant_override("separation", 16)
-	roster_page.add_child(right)
-	var eq := MenuKit.frame(false, 20)
-	_equip_box = eq[1]
-	right.add_child(eq[0])
-	var sk := MenuKit.frame(false, 20)
-	sk[0].size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_skills_box = sk[1]
-	right.add_child(sk[0])
+	_stage = HQStage.new()
+	_stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	roster_page.add_child(_stage)
+	var card := MenuKit.frame(false, 30)
+	card[0].custom_minimum_size.x = 560
+	roster_page.add_child(card[0])
+	card[1].add_theme_constant_override("separation", 14)
+	_detail = VBoxContainer.new()
+	_detail.add_theme_constant_override("separation", 8)
+	card[1].add_child(_detail)
+	_equip_box = VBoxContainer.new()
+	_equip_box.add_theme_constant_override("separation", 8)
+	card[1].add_child(_equip_box)
+	_skills_box = VBoxContainer.new()
+	_skills_box.add_theme_constant_override("separation", 8)
+	card[1].add_child(_skills_box)
 	# Campaign: the next mission, deploy, the base
 	var campaign := _page(stack, "Campaign")
 	campaign[1].add_child(MenuKit.heading("Next mission"))
@@ -786,6 +858,9 @@ func _build() -> void:
 	skills_menu.hide()
 	skills_menu.closed.connect(_on_sub_menu_closed)
 	add_child(skills_menu)
+	chassis_screen = ChassisScreen.new()
+	chassis_screen.closed.connect(_on_sub_menu_closed)
+	add_child(chassis_screen)
 	loadout_menu = LoadoutMenu.new()
 	loadout_menu.hide()
 	loadout_menu.closed.connect(_on_sub_menu_closed)

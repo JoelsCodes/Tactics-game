@@ -66,6 +66,7 @@ func make(cls, name: String, speed := 6, st: WeaponStyle = null) -> UnitData:
 	var u: UnitData = cls.new()
 	u.display_name = name
 	u.stats = CharacterStats.new()
+	u.stats.standard = false  # these checks read the numbers set here (the party's shared base is checked in units_check)
 	u.stats.speed = speed
 	var w := WeaponItem.new()
 	w.base_power = 8

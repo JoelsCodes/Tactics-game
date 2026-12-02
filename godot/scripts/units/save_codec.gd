@@ -225,8 +225,13 @@ class Writer:
 			d[k] = s.get(k)
 		var ranks := {}
 		for c in Proficiency.all():
-			ranks[String(Proficiency.id(c))] = TacticalMath.rank_letter(s.rank_of(c))
+			ranks[String(Proficiency.id(c))] = TacticalMath.rank_letter(s.base_rank_of(c))  # the own rank: the chassis's shift is not saved into it
 		d["ranks"] = ranks
+		if not s.grown.is_empty():
+			d["grown"] = s.grown.duplicate()
+			d["grown_level"] = s.grown_level
+		if s.chassis != null:
+			d["chassis"] = {"id": String(s.chassis.id), "points": s.chassis.points.duplicate(), "equipped": s.chassis.equipped.duplicate()}
 		return d
 
 	func _loadout(l: EquipmentLoadout) -> Variant:
@@ -431,6 +436,27 @@ class Reader:
 		var ranks := SaveCodec.get_d(d, "ranks")
 		for c in Proficiency.all():
 			s.set_rank(c, SaveCodec.rank_of_letter(ranks.get(String(Proficiency.id(c)))))
+		if d.get("grown") is Dictionary:  # how a party member has grown, chassis by chassis (older saves: grown again in the chassis worn)
+			for k in d.grown:
+				if StatModifier.Stat.has(String(k)) and (d.grown[k] is float or d.grown[k] is int):
+					s.grown[String(k)] = clampf(float(d.grown[k]), 0.1, 20.0)
+			s.grown_level = clampi(SaveCodec.get_i(d, "grown_level", 1, 1, 99), 1, s.level)
+		if d.get("chassis") is Dictionary:  # saves from before the chassis system have none: the Squire, with nothing earned
+			var cd: Dictionary = d.chassis
+			var cs := ChassisState.new()
+			var pts = cd.get("points", {})
+			if pts is Dictionary:
+				for k in pts:
+					if Chassis.LIST.has(String(k)) and (pts[k] is int or pts[k] is float):
+						cs.points[String(k)] = maxi(0, int(pts[k]))
+			var eq = cd.get("equipped", {})
+			if eq is Dictionary:
+				for slot in Chassis.SLOTS:
+					var pid := String(eq.get(slot, ""))
+					cs.equipped[slot] = pid if Chassis.PASSIVES.has(pid) and String(Chassis.passive(pid).slot) == slot else ""
+			s.chassis = cs
+			var id := String(cd.get("id", "squire"))
+			cs.id = StringName(id) if Chassis.is_open(s, id) else &"squire"
 		return s
 
 	func _loadout(d: Dictionary) -> EquipmentLoadout:

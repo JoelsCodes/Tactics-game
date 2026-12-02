@@ -119,6 +119,9 @@ func earn(a: BattleUnit, b: BattleUnit, n: int) -> int:
 	var wb := who(b)
 	if wa == "" or wb == "" or wa == wb or n <= 0:
 		return 0
+	for u in [a, b]:  # Rally Cry (a chassis passive)
+		for p in ChassisField.with_key(u, "bond_plus"):
+			n += int(p.bond_plus)
 	var k := key(wa, wb)
 	var room := PER_BATTLE - int(gained.get(k, 0))
 	var add := mini(n, maxi(0, room))
@@ -141,7 +144,7 @@ func _on_action(r: ActionResult) -> void:
 		return
 	for h in r.hits:
 		if h.target != user and h.target != null and h.target.team == user.team and not h.missed:
-			earn(user, h.target, TEND)  # a heal, a cure, a blessing (SupportRules, items)
+			earn(user, h.target, TEND * (2 if ChassisField.has(user, "tend_double") else 1))  # a heal, a cure, a blessing (SupportRules, items); Tend Bond doubles it
 	for f in r.followups:
 		if f.unit != null and f.unit != user and f.unit.team == user.team:
 			earn(user, f.unit, PINCER)

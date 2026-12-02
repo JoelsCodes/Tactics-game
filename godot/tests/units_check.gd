@@ -41,6 +41,7 @@ func unit(cls, name: String) -> UnitData:
 	var u: UnitData = cls.new()
 	u.display_name = name
 	u.stats = CharacterStats.new()
+	u.stats.standard = false  # these checks read the character's own numbers (the party's shared ones are checked in roles())
 	u.loadout = EquipmentLoadout.make(WeaponItem.new(), WeaponStyle.new())
 	return u
 
@@ -70,6 +71,13 @@ func roles() -> void:
 	var bu := BattleUnit.new(unit(KingData, "K"))
 	eq(bu.hp, 31, "battle unit hp from stats (level 1)")
 	eq(bu.sp, 9, "battle unit sp from stats")
+	var party := CoCaptainData.new()
+	party.stats = CharacterStats.new()
+	party.stats.attack = 25
+	ok(party.stats.standard and party.stats.final_stat(StatModifier.Stat.ATTACK) == roundi(CharacterStats.STANDARD.attack * party.stats.growth(StatModifier.Stat.ATTACK)), "a party member starts from the party's shared numbers, not its own")
+	var foe := EnemyData.new()
+	foe.stats = CharacterStats.new()
+	ok(not foe.stats.standard, "an enemy keeps its own numbers")
 
 
 func deployment() -> void:

@@ -114,6 +114,7 @@ var outcome := Outcome.ONGOING
 ## and units react (Counter). Off: every rule is exactly the classic one.
 var realtime := false
 var bonds: Bonds  ## the party's bonds for this battle (set by Bonds.new): a bonded ally beside the attacker adds to its damage
+var chassis: ChassisField  ## the chassis passives and points for this battle (set by ChassisField.new); null = no chassis rules
 ## The unit that dodged the next performed blow in a real-time Clash (RealtimeBurst.clash): its hit misses. The stage sets it around one `perform`.
 var force_miss: BattleUnit
 ## The unit whose Counter reaction does not fire on the next performed blow (a Clash already decided that exchange).
@@ -613,7 +614,7 @@ func highlights(bu: BattleUnit, action: BattleAction) -> Array[Vector2i]:
 func _sp_spent(bu: BattleUnit, action: BattleAction) -> int:
 	if action.skill != null and action.skill.support == "sp_finisher":
 		return bu.sp
-	return action.sp_cost()
+	return ChassisField.sp_less(bu, action.sp_cost()) if chassis != null else action.sp_cost()
 
 
 ## Why `bu` cannot do `action` at `aim` now, or "".
@@ -752,6 +753,10 @@ func preview(bu: BattleUnit, action: BattleAction, aim: Vector2i, mult := -1.0, 
 		h.amount = int(ground[0])
 		if bonds != null and not h.heal and effect == DamageFormula.Effect.DAMAGE and target.team != bu.team:
 			h.amount = bonds.boost(bu, h.amount)  # side by side with a bonded ally (Bonds)
+		if chassis != null and not h.heal and effect == DamageFormula.Effect.DAMAGE and target.team != bu.team:
+			h.amount = chassis.adjust_damage(bu, target, action, h.amount)  # chassis passives and a preferred style (ChassisField)
+		elif chassis != null and h.heal and h.amount > 0:
+			h.amount = chassis.adjust_heal(bu, h.amount)
 		h.terrain_note = String(ground[1])
 		if realtime and not h.heal and h.amount > 0 and effect == DamageFormula.Effect.DAMAGE:  # no hit chance: the target's guard by direction cuts it
 			h.amount = maxi(1, h.amount * RealtimeRules.damage_percent(grid, bu, target, action) / 100)
@@ -839,6 +844,8 @@ func perform(bu: BattleUnit, action: BattleAction, aim: Vector2i) -> ActionResul
 			h.knocked_out = h.amount >= h.target.hp
 	if r.surged:
 		surge_unit = null  # spent on this blow
+	if chassis != null:
+		chassis.before_apply(bu, action, r)  # once-a-battle wards and Last Prayer (ChassisField)
 	bu.sp -= r.sp_spent  # in a classic battle attacking does not turn the unit: its facing is its last step (or where it was placed)
 	acted = true
 	if not _landing:
@@ -870,8 +877,9 @@ func perform(bu: BattleUnit, action: BattleAction, aim: Vector2i) -> ActionResul
 			if fleeing.has(h.target) and h.target.hp * 100 <= h.target.max_hp() * int(fleeing[h.target]):
 				_flee(h.target)
 	_flank_followups(bu, r)
-	if realtime:
-		_counters(bu, action, r)
+	_counters(bu, action, r)  # real time: everyone with Counter; a turn battle: only a chassis Counter
+	if chassis != null:
+		chassis.after_hits(bu, action, r)
 	if SkillFx.has(action.skill):
 		SkillFx.apply(self, bu, action.skill, r, rng)
 	_push_back(bu, action, r)
@@ -938,7 +946,7 @@ func _flank_followups(bu: BattleUnit, r: ActionResult) -> void:
 			if full > 0 and rng.randf() < miss_chance_for(f, h.target, atk):
 				fh.missed = true
 			elif full > 0:
-				fh.amount = maxi(1, full * FOLLOWUP_PERCENT / 100)
+				fh.amount = maxi(1, full * ChassisField.followup_percent(f, FOLLOWUP_PERCENT) / 100)  # Pincer Master
 				fh.amount = mini(fh.amount, h.target.hp - 1 if fleeing.has(h.target) else h.target.hp)
 				fh.blocked = h.target.guarding
 				fh.knocked_out = fh.amount >= h.target.hp and not fleeing.has(h.target)
@@ -1072,8 +1080,11 @@ func _counters(bu: BattleUnit, action: BattleAction, r: ActionResult) -> void:
 			continue
 		if not _melee(bu, t, action) or not RealtimeRules.can_react(t) or not RealtimeRules.has_reaction(t, "counter"):
 			continue
+		var pct := ChassisField.counter_percent(t)
+		if not realtime and pct <= 0:
+			continue  # in a turn battle only a chassis Counter strikes back
 		done[t] = true
-		var fu := reaction_strike(t, bu, RealtimeRules.COUNTER_PERCENT, "Counter!", false)
+		var fu := reaction_strike(t, bu, pct if pct > 0 else RealtimeRules.COUNTER_PERCENT, "Counter!", false)
 		if fu != null:
 			r.followups.append(fu)
 
@@ -1255,7 +1266,7 @@ func _push_back(bu: BattleUnit, action: BattleAction, r: ActionResult) -> void:
 		if h.missed or h.heal or t.is_down() or absi(off.x) + absi(off.y) != 1:
 			continue
 		var dest := t.cell + off * push
-		if not grid.can_stand(dest):
+		if not grid.can_stand(dest) or not ChassisField.pushable(t):  # Heavy Step
 			continue
 		var from := t.cell
 		grid.move_occupant(t, dest)
@@ -1344,6 +1355,8 @@ func hit_percent_for(bu: BattleUnit, target: BattleUnit, action: BattleAction) -
 	h += clampf(float(bu.stat(StatModifier.Stat.SPEED) - target.stat(StatModifier.Stat.SPEED)) / 4.0, -5.0, 5.0)
 	if target.has_status(BattleUnit.MARKED) and action.category() == Proficiency.Category.PHYSICAL:
 		h += MARK_HIT
+	if chassis != null:
+		h += ChassisField.hit_bonus(bu)  # Steady, Sovereign
 	var floor_hit := float(MIN_HIT)
 	if bu.has_status(BattleUnit.BLIND):
 		h -= BLIND_HIT
@@ -1362,7 +1375,7 @@ func _inflict(bu: BattleUnit, action: BattleAction, r: ActionResult) -> void:
 	for h in r.hits:
 		if h.missed or h.heal or h.target.is_down():
 			continue
-		var turns := s.status_turns if s.status_turns > 0 else rng.randi_range(1, 3)
+		var turns := (s.status_turns if s.status_turns > 0 else rng.randi_range(1, 3)) + (ChassisField.linger(bu) if chassis != null else 0)
 		h.target.add_status(s.status, turns)
 
 

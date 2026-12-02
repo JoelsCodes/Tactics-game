@@ -66,6 +66,8 @@ const LINES := {
 var views: Dictionary = {}  ## BattleUnit -> UnitView3D (the stage's)
 var rng := RandomNumberGenerator.new()
 var chance_scale := 1.0  ## tests set it high to make every chance land, or 0 for none
+const VOICE_DB := -4.0  ## the spoken lines sit a little under the blows
+var voiced: Array = []  ## the voiced files played (tests read it; capped)
 var said: Array = []  ## [unit name, moment, text] of every line shown (tests read it; capped)
 var _next_ok := 0.0  ## time (s) the next bubble may show
 var _bubbles := {}  ## BattleUnit -> Label3D
@@ -114,8 +116,8 @@ func on_start(enemies: Array) -> void:
 func on_strike(bu: BattleUnit) -> void:
 	if not _enemy(bu):
 		return
-	_sound(bu, "attack")
-	say(bu, "attack")
+	if not say(bu, "attack"):  # a spoken line takes the place of the grunt
+		_sound(bu, "attack")
 
 
 ## A blow lands (HitFeedback.landed): cries from the enemy struck, and a reaction from its side when it falls.
@@ -124,8 +126,8 @@ func on_hit(h: ActionResult.Hit, all_units: Array) -> void:
 	if not _enemy(bu) or h.heal or h.missed:
 		return
 	if h.knocked_out or bu.is_down():
-		_sound(bu, "ko")
-		say(bu, "ko", true)
+		if not say(bu, "ko", true):
+			_sound(bu, "ko")
 		var mates: Array = all_units.filter(func(o): return o != bu and _enemy(o) and not o.is_down() and has_words(o.data.display_name))
 		if not mates.is_empty():
 			var m: BattleUnit = mates[rng.randi() % mates.size()]
@@ -134,12 +136,14 @@ func on_hit(h: ActionResult.Hit, all_units: Array) -> void:
 					say(m, "ally_down"))
 		return
 	if h.amount >= int(ceil(bu.max_hp() * HURT_SHARE)):
-		_sound(bu, "hurt")
+		var spoke := false
 		if bu.hp <= int(bu.max_hp() * LOW) and not _low_said.has(bu):
 			_low_said[bu] = true
-			say(bu, "low", true)
+			spoke = say(bu, "low", true)
 		else:
-			say(bu, "hurt")
+			spoke = say(bu, "hurt")
+		if not spoke:
+			_sound(bu, "hurt")
 
 
 func _sound(bu: BattleUnit, moment: String) -> void:
@@ -158,13 +162,33 @@ func say(bu: BattleUnit, moment: String, urgent := false) -> bool:
 	var pool: Array = LINES[kind_of(bu.data.display_name)].get(moment, [])
 	if pool.is_empty():
 		return false
-	var text: String = pool[rng.randi() % pool.size()]
+	var at := rng.randi() % pool.size()
+	var text: String = pool[at]
+	_speak(kind_of(bu.data.display_name), moment, at)
 	_next_ok = _clock + COOLDOWN
 	said.append([bu.data.display_name, moment, text])
 	if said.size() > 40:
 		said.pop_front()
 	_bubble(bu, text)
 	return true
+
+
+## Plays the voiced read of a line (Dec 2026: the game-voice kit, Kokoro; voice/make_enemy_barks.py renders every line of LINES to
+## assets/audio/voice/enemy_barks/enemy_barks_<kind>_<moment>_<n>_<kind>.ogg). A line without a file is shown without a voice.
+func _speak(kind: String, moment: String, n: int) -> void:
+	var path := "res://assets/audio/voice/enemy_barks/enemy_barks_%s_%s_%d_%s.ogg" % [kind, moment, n, kind]
+	if not ResourceLoader.exists(path):
+		return
+	voiced.append(path)
+	if voiced.size() > 40:
+		voiced.pop_front()
+	var p := AudioStreamPlayer.new()
+	p.stream = load(path)
+	p.bus = CombatAudio.ensure_bus()
+	p.volume_db = VOICE_DB
+	add_child(p)
+	p.play()
+	p.finished.connect(p.queue_free)
 
 
 func _bubble(bu: BattleUnit, text: String) -> void:

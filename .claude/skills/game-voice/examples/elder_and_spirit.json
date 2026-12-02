@@ -1,0 +1,19 @@
+{
+  "scene": "elder_and_spirit",
+  "title": "The Shrine Beneath the Hollow",
+  "defaults": { "filter": ["ps2"], "gap": 0.45 },
+  "pronounce": { "Aelra": "Ell-rah" },
+  "cast": {
+    "ELDER":  { "name": "Elder Bram", "voice": "bm_george", "speed": 0.92, "filter": "cave" },
+    "MIRA":   { "name": "Mira", "voice": "af_heart", "filter": "cave" },
+    "SPIRIT": { "name": "The Spirit", "voice": "bf_emma:0.6+af_nicole:0.4", "pitch": 1.5, "speed": 0.9, "filter": "ghost" }
+  },
+  "lines": [
+    { "who": "ELDER",  "text": "This is as far as I go, child. The shrine only answers to the young.", "emotion": "tired" },
+    { "who": "MIRA",   "text": "You never told me there was anything down here.", "emotion": "warm" },
+    { "who": "ELDER",  "text": "Some things are only true when you find them yourself." },
+    { "who": "SPIRIT", "text": "Who wakes the Hollow? [long pause] Speak your name, little flame.", "pause_before": 1.0 },
+    { "who": "MIRA",   "text": "I'm Mira. Mira of Aelra. [beat] Are you... the guardian?", "emotion": "scared" },
+    { "who": "SPIRIT", "text": "I was. Now I am only a memory, waiting for someone brave enough to carry it.", "emotion": "sad" }
+  ]
+}

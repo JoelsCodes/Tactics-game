@@ -40,6 +40,7 @@ func make(cls, name: String, hp := 100, attack := 10) -> UnitData:
 	var u: UnitData = cls.new()
 	u.display_name = name
 	u.stats = CharacterStats.new()
+	u.stats.standard = false  # these checks read the numbers set here (the party's shared base is checked in units_check)
 	u.stats.attack = attack
 	u.stats.base_max_hp = hp
 	var w := WeaponItem.new()

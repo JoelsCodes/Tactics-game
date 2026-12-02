@@ -45,6 +45,7 @@ func make(cls, name: String, speed := 6) -> UnitData:
 	var u: UnitData = cls.new()
 	u.display_name = name
 	u.stats = CharacterStats.new()
+	u.stats.standard = false  # the turn order here is set by the speeds given
 	u.stats.speed = speed
 	var s := WeaponStyle.new()
 	s.geometry = TacticalMath.Geometry.ROOK

@@ -42,6 +42,7 @@ var battle: BattleController
 var board: Board3D
 var highlights: TileHighlights
 var bond_table: Bonds  ## the party's bonds, earned as they fight side by side
+var chassis_field: ChassisField  ## the chassis passives and points (Chassis)
 var angle_guide: AngleGuide  ## the facing ring and height tag on an aimed foe
 var hud: BattleHud
 var pause_menu: PauseMenu
@@ -101,6 +102,7 @@ func _ready() -> void:
 	add_child(battle)
 	battle.setup(grid)
 	bond_table = Bonds.new(battle, game.campaign.bonds if game != null else {})
+	chassis_field = ChassisField.new(battle)
 	battle.turn_ended.connect(_on_turn_ended)
 	battle.fires_changed.connect(_sync_fire)
 	battle.deployment.unit_deployed.connect(_add_view)
@@ -1299,6 +1301,7 @@ func _check_end() -> bool:
 			battle.summary.new_best = game.campaign.record_grade(setup.map_id, rating.grade)
 	commit_story_win(game, setup, battle.outcome)  # a story mission won: the map, its unlocks and the story it still owes, before the autosave
 	if battle.outcome != BattleController.Outcome.LOST and bond_table != null:
+		battle.summary.chassis_learned = chassis_field.learned.duplicate() if chassis_field != null else []
 		battle.summary.bond_ups = bond_table.commit(game.campaign, won)  # what fighting side by side earned (a lost battle gives it back anyway)
 	battle.summary.collection_have = SkillCollection.collected(game)
 	battle.summary.collection_total = SkillCollection.total()
@@ -1415,6 +1418,7 @@ func _add_view(bu: BattleUnit) -> void:
 	var v := UnitView3D.new()
 	board.add_child(v)
 	v.setup(UnitLook.sheet_for(bu.data), UnitLook.tint_for(bu.data))
+	v.set_chassis_look(ChassisLook.worn(bu.data))  # the chassis's colours and hat
 	board.add_upright(v)
 	v.set_ghost(GHOST_ALLY if bu.team == 0 else GHOST_FOE)  # seen through the ground when it hides the unit
 	views[bu] = v

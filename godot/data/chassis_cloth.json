@@ -1,0 +1,154 @@
+{
+ "about": "Which colours of each party sheet are cloth, for the chassis recolour (Dec 2026, ChassisLook; shaders/cloth_recolor.gdshaderinc). A pixel is cloth when its hue is within a band (lo..hi, 0..1, may wrap past 1), its saturation is at least smin and its value is within vmin..vmax. Cloth takes the hue of the chassis worn (the Squire keeps the sheet's own colours).",
+ "sheets": {
+  "king": {
+   "bands": [
+    {
+     "lo": 0.56,
+     "hi": 0.72,
+     "smin": 0.38
+    }
+   ]
+  },
+  "rex": {
+   "bands": [
+    {
+     "lo": 0.7,
+     "hi": 0.86,
+     "smin": 0.24
+    }
+   ]
+  },
+  "mira": {
+   "bands": [
+    {
+     "lo": 0.95,
+     "hi": 0.005,
+     "smin": 0.62,
+     "vmax": 0.72
+    }
+   ]
+  },
+  "squire": {
+   "bands": [
+    {
+     "lo": 0.57,
+     "hi": 0.7,
+     "smin": 0.3
+    }
+   ]
+  },
+  "choir": {
+   "bands": [
+    {
+     "lo": 0.74,
+     "hi": 0.93,
+     "smin": 0.15
+    }
+   ]
+  },
+  "wraith": {
+   "bands": [
+    {
+     "lo": 0.93,
+     "hi": 0.03,
+     "smin": 0.5
+    }
+   ]
+  },
+  "warden": {
+   "bands": [
+    {
+     "lo": 0.06,
+     "hi": 0.13,
+     "smin": 0.45,
+     "vmax": 0.5
+    }
+   ]
+  },
+  "gideon": {
+   "bands": [
+    {
+     "lo": 0.04,
+     "hi": 0.1,
+     "smin": 0.6,
+     "vmax": 0.72
+    }
+   ]
+  },
+  "kaelen": {
+   "bands": [
+    {
+     "lo": 0.93,
+     "hi": 0.03,
+     "smin": 0.5
+    }
+   ]
+  },
+  "merc": {
+   "bands": [
+    {
+     "lo": 0.94,
+     "hi": 0.03,
+     "smin": 0.5
+    }
+   ]
+  },
+  "seraphine": {
+   "bands": [
+    {
+     "lo": 0.94,
+     "hi": 0.03,
+     "smin": 0.5
+    }
+   ]
+  },
+  "spectral_duelist": {
+   "bands": [
+    {
+     "lo": 0.76,
+     "hi": 0.9,
+     "smin": 0.2
+    }
+   ]
+  },
+  "sorc": {
+   "bands": [
+    {
+     "lo": 0.88,
+     "hi": 0.985,
+     "smin": 0.55,
+     "vmax": 0.72
+    }
+   ]
+  },
+  "shade": {
+   "bands": [
+    {
+     "lo": 0.72,
+     "hi": 0.88,
+     "smin": 0.15
+    }
+   ]
+  },
+  "lancer": {
+   "bands": [
+    {
+     "lo": 0.93,
+     "hi": 0.03,
+     "smin": 0.5
+    }
+   ]
+  },
+  "blade": {
+   "bands": [
+    {
+     "lo": 0.93,
+     "hi": 0.02,
+     "smin": 0.6,
+     "vmax": 0.6
+    }
+   ]
+  }
+ }
+}

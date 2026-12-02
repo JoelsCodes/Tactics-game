@@ -27,6 +27,12 @@ static func make() -> SaveGame:
 	roster.co_captains.append(SampleParty.bram())
 	roster.co_captains.append(SampleParty.lyra())
 	Rex.recruit(g)
+	# everyone starts from the same numbers (CharacterStats.STANDARD), so each starts in a chassis of their own (owner can change these)
+	for pair in [[roster.king, "crown"], [roster.co_captains[0], "knight"], [roster.co_captains[1], "mage"]]:
+		Chassis.wear(pair[0].stats, pair[1])
+	for u in roster.co_captains:
+		if u.display_name == "Rex":
+			Chassis.wear(u.stats, "brawler")
 	for id in WorldData.OPEN_FROM_START:
 		g.campaign.unlock_area(id)
 	return g

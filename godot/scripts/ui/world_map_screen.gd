@@ -89,8 +89,8 @@ func select(id: StringName) -> void:
 
 
 func _build_panel() -> void:
-	panel = PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", HudStyle.box(Color(0.04, 0.06, 0.11, 0.88), Color(0.91, 0.78, 0.47, 0.6), 10, 2, 26, 22))
+	panel = MenuKit.InkCard.new()  # a parchment card on the painted map (Dec 2026 menu redesign): its words read in ink
+	panel.add_theme_stylebox_override("panel", MenuKit.panel_box(false, 26))
 	panel.anchor_left = 1.0
 	panel.anchor_right = 1.0
 	panel.anchor_top = 0.5

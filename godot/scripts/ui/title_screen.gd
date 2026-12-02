@@ -76,37 +76,63 @@ func _build_menu() -> void:
 	col.grow_vertical = Control.GROW_DIRECTION_BOTH
 	col.offset_left = 130
 	ui.add_child(col)
-	var title := Label.new()
-	title.text = "HOLLOWMARK"
-	title.add_theme_font_override("font", HudStyle.font(true, true))
-	title.add_theme_font_size_override("font_size", 118)
-	title.add_theme_color_override("font_color", Color("#f3e6c4"))
-	title.add_theme_color_override("font_outline_color", Color(0.03, 0.04, 0.08, 0.95))
-	title.add_theme_constant_override("outline_size", 18)
+	# the title: its letters rise out of a blur one after another (Dec 2026 menu redesign)
+	var title := HBoxContainer.new()
+	title.add_theme_constant_override("separation", 6)
 	col.add_child(title)
+	var word := "HOLLOWMARK"
+	for i in word.length():
+		var ch := Label.new()
+		ch.text = word[i]
+		ch.add_theme_font_override("font", HudStyle.font(true, true))
+		ch.add_theme_font_size_override("font_size", 112)
+		ch.add_theme_color_override("font_color", Color("#f1e7cf"))
+		ch.add_theme_color_override("font_outline_color", Color(0.03, 0.04, 0.08, 0.9))
+		ch.add_theme_constant_override("outline_size", 16)
+		ch.modulate.a = 0.0
+		title.add_child(ch)
+		ch.create_tween().tween_property(ch, "modulate:a", 1.0, 0.9).set_delay(0.5 + i * 0.07).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	var sub := Label.new()
-	sub.text = "T  A  C  T  I  C  S"
+	sub.text = "A   T A C T I C S   C H R O N I C L E"
 	sub.add_theme_font_override("font", HudStyle.font(false, true))
-	sub.add_theme_font_size_override("font_size", 38)
-	sub.add_theme_color_override("font_color", MenuKit.GOLD_BRIGHT)
+	sub.add_theme_font_size_override("font_size", 24)
+	sub.add_theme_color_override("font_color", Color(MenuKit.GOLD_BRIGHT, 0.7))
+	sub.modulate.a = 0.0
 	col.add_child(sub)
+	sub.create_tween().tween_property(sub, "modulate:a", 1.0, 1.2).set_delay(1.4)
 	var gap := Control.new()
-	gap.custom_minimum_size.y = 56
+	gap.custom_minimum_size.y = 48
 	col.add_child(gap)
+	# the choices on a parchment card that slides in, a wax seal beside the one chosen
+	var card := MenuKit.frame(false, 28)
+	card[0].size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	card[0].custom_minimum_size.x = 460
+	card[1].add_theme_constant_override("separation", 6)
+	col.add_child(card[0])
+	var marker := TitleSeal.new()
+	marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card[0].add_child(marker, false, Node.INTERNAL_MODE_BACK)
 	if has_save():
-		_choice(col, "Continue", _continue)
-	new_button = _choice(col, "New Game", _new_game)
-	_choice(col, "Quit", _quit)
+		_choice(card[1], "Continue", _continue)
+	new_button = _choice(card[1], "New Game", _new_game)
+	_choice(card[1], "Quit", _quit)
+	for b in buttons:
+		b.focus_entered.connect(func(): marker.go_to(b))
+	card[0].modulate.a = 0.0
+	var tw: Tween = (card[0] as Control).create_tween().set_parallel(true).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	tw.tween_property(card[0], "modulate:a", 1.0, 0.8).set_delay(1.3)
 	buttons[0].grab_focus.call_deferred()
 
 
 func _choice(parent: Control, text: String, act: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(380, 58)
-	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	b.custom_minimum_size = Vector2(380, 56)
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	for st in ["normal", "hover", "focus", "pressed", "disabled"]:
-		b.add_theme_stylebox_override(st, MenuKit.button_box(st))
+		b.add_theme_stylebox_override(st, MenuKit.paper_button_box(st))
+	b.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+	b.add_theme_constant_override("h_separation", 0)
 	b.add_theme_font_override("font", HudStyle.font(true, true))
 	b.add_theme_font_size_override("font_size", 28)
 	b.pressed.connect(act)
@@ -147,3 +173,29 @@ func _leave() -> void:
 		b.disabled = true
 	await fade_to(1.0, 0.8)
 	get_tree().change_scene_to_file(BASE_SCENE)
+
+
+## The wax seal beside the chosen line of the title's card: it glides from one to the next on a spring.
+class TitleSeal extends Control:
+	var _y := -1.0
+	var _to := 0.0
+	var _v := 0.0
+
+	func _ready() -> void:
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	func go_to(b: Control) -> void:
+		_to = b.position.y + b.get_parent().position.y + b.size.y / 2.0
+		if _y < 0.0:
+			_y = _to
+
+	func _process(delta: float) -> void:
+		var dt := minf(delta, 1.0 / 30.0)
+		_v += (_to - _y) * 220.0 * dt
+		_v *= exp(-22.0 * dt)
+		_y += _v * dt
+		queue_redraw()
+
+	func _draw() -> void:
+		if _y >= 0.0:
+			MenuKit.draw_seal(self, Vector2(-16, _y), 17.0, Color("#8a3b2e"), 1.0, "H")

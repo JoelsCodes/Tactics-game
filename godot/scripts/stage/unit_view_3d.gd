@@ -74,6 +74,7 @@ static var _fade_shaders := {}  ## cut-out shader -> its copy without the cut-ou
 var _contact: MeshInstance3D
 var _contact_mat: ShaderMaterial
 var _hybrid_tex: Texture2D
+var look_chassis := ""  ## the chassis whose colours it wears on its clothes (ChassisLook)
 
 
 static func _mode_from_args() -> int:
@@ -145,6 +146,15 @@ func _sync_material() -> void:
 			_hybrid_mat.set_shader_parameter("use_normal", nm != null)
 			_hybrid_mat.set_shader_parameter("normal_tex", nm)
 	_sprite_mat.set_shader_parameter("base", sprite.modulate)
+
+
+## Dresses the unit in `chassis`'s colours (ChassisLook): the clothes take its colour. "" undresses.
+func set_chassis_look(chassis: String) -> void:
+	look_chassis = chassis
+	ChassisLook.apply_cloth(_sprite_mat, char_name, chassis)
+	if _hybrid_mat != null and _hybrid_mat != _sprite_mat:
+		ChassisLook.apply_cloth(_hybrid_mat, char_name, chassis)
+	_hybrid_tex = null
 
 
 ## A copy of `sh` without its alpha cut-out, so a fading unit is drawn see-through (what ALPHA_CUT_DISABLED did for the plain sprite).

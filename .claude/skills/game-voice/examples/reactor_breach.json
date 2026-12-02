@@ -1,0 +1,20 @@
+{
+  "scene": "reactor_breach",
+  "title": "Chapter 3: Reactor Breach",
+  "defaults": { "filter": "ps2", "gap": 0.35 },
+  "pronounce": { "Vasquez": "Vahs-kez", "Kestrel": "Kess-trel" },
+  "cast": {
+    "KANE":  { "name": "Commander Kane", "voice": "am_michael", "pitch": -0.5, "color": "#7fb3ff" },
+    "ROOK":  { "name": "Rook", "voice": "af_bella", "filter": "radio", "color": "#ffb36b" },
+    "VESTA": { "name": "VESTA", "voice": "af_nova", "pitch": -1, "filter": "robot", "emotion": "calm", "color": "#9cff9c" }
+  },
+  "lines": [
+    { "who": "VESTA", "text": "Warning. Core temperature at ninety-four percent. [beat] Containment failure in ten minutes." },
+    { "who": "KANE",  "text": "Rook, talk to me. What's happening down there?", "emotion": "urgent" },
+    { "who": "ROOK",  "text": "The coolant lines are fried, sir! I can reroute through the Kestrel's backup pumps, but somebody has to open the valve by hand.", "emotion": "scared" },
+    { "who": "KANE",  "text": "Then I'll do it.", "emotion": "serious", "pause_before": 0.3 },
+    { "who": "ROOK",  "text": "Commander, that section is flooded with radiation. You won't make it back.", "emotion": "sad" },
+    { "who": "KANE",  "text": "Vasquez made it back from worse. [pause 0.6] Keep the door open for me, Rook.", "emotion": "calm", "pause_after": 0.8 },
+    { "who": "VESTA", "text": "Commander Kane has left the bridge." }
+  ]
+}

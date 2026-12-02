@@ -63,6 +63,9 @@ func make_unit(sheet: String, cell: Vector2i, tint := Color(1, 1, 1, 0)) -> Unit
 	var v := UnitView3D.new()
 	board.add_child(v)
 	v.setup(sheet, tint)
+	var who := ChassisLook.member_for_sheet(sheet)  # a scene asks for a sheet: the party member drawn with it wears their chassis's colours
+	if who != null:
+		v.set_chassis_look(ChassisLook.worn(who))
 	board.add_upright(v)
 	v.position = board.top_point(cell.x, cell.y)
 	v.play("idle")

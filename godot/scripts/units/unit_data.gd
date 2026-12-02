@@ -8,7 +8,11 @@ enum Role { KING, CO_CAPTAIN, ENEMY }  ## CO_CAPTAIN is the party member type: e
 
 @export var id: StringName
 @export var display_name := ""
-@export var stats: CharacterStats
+@export var stats: CharacterStats:
+	set(value):
+		stats = value
+		if stats != null and role() != Role.ENEMY:
+			stats.standard = true  # party members all start from the same numbers (CharacterStats.STANDARD)
 @export var loadout: EquipmentLoadout
 ## The skills this unit has learned and is training (relic learning; see SkillTree).
 @export var skill_tree: SkillTree
